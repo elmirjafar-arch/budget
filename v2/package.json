@@ -1,0 +1,11 @@
+{
+  "name": "budget-v2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:db": "sh supabase/tests/run.sh",
+    "test:inbox": "node shared/test/inbox.test.mjs",
+    "sync": "sh tools/sync_shared.sh"
+  },
+  "devDependencies": { "postgres": "3.4.5" }
+}

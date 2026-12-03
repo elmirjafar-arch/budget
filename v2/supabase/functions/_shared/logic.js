@@ -1,0 +1,175 @@
+// The parts of the Google Sheets script that worked on sheet rows, rewritten for plain objects.
+// Used by the inbox (server) and by the app (to show categories instantly, even offline).
+import {
+  norm_, escape_, money_, LEND_WORDS, REIMB_CAT, personOf_, DEDUPE_MINUTES, AUTO_SOURCES,
+  titleCase_, isAutoNotice_, isTransferWord_, hasSender_, mergeReceiptText_, receiptNewLines_, parseReceipt_,
+} from './readers.js';
+
+const NOT_SPENDING = ['Saving', 'Repayment', 'Reimbursable', 'Transfer'];
+const digits = (v) => String(v || '').replace(/\D/g, '');
+
+// rules: [{ keyword, category, subcategory, display_name, kind, sort }] → ready to match, in "sort" order (first match wins,
+// like the rows of the Mapping tab: a rule learned from your fix gets the lowest number, so it is tried first).
+export function compileRules(rules) {
+  return rules
+    .filter(r => String(r.keyword || '').trim() && r.category)
+    .map(r => ({
+      kw: String(r.keyword).trim(), cat: r.category, sub: r.subcategory || 'General', display: r.display_name || '',
+      sort: Number(r.sort) || 0, reimb: r.kind === 'Reimbursable' || r.category === REIMB_CAT,
+      re: new RegExp('(^|[^\\p{L}\\d])' + escape_(norm_(r.keyword)) + '($|[^\\p{L}\\d])', 'u'),
+    }))
+    .map((r, i) => ({ r, i })).sort((a, b) => (a.r.sort - b.r.sort) || (a.i - b.i)).map(x => x.r);
+}
+
+// tx: { type, merchant, what, note, raw, category?, subcategory? (set by a person) } → { category, subcategory, display }
+export function classify(tx, rules) {
+  const manSub = String(tx.manualSub || '').trim();
+  if (tx.manualCat) return { category: tx.manualCat, subcategory: manSub || 'General', display: '' };
+  const type = String(tx.type || '').toLowerCase();
+  const mine = (String(tx.what || '') + ' ' + String(tx.note || '')).trim();
+  const out = (c, s, d) => ({ category: c, subcategory: s, display: d || '' });
+  if ((type === 'expense' || type === 'income') && LEND_WORDS.test(mine)) return out(REIMB_CAT, manSub || personOf_(mine));
+  if (type === 'income') {
+    const texts = [mine, tx.merchant, tx.raw].map(norm_);
+    for (let k = 0; k < texts.length; k++) {
+      if (!texts[k]) continue;
+      for (const r of rules) if (r.reimb && r.re.test(texts[k])) return out(r.cat, manSub || r.sub, k > 0 ? r.display : '');
+    }
+    return out('Income', manSub || 'General');
+  }
+  if (type === 'transfer') {
+    const m = String(tx.merchant || '');
+    if (m === 'ATM withdrawal') return out('Cash', 'ATM withdrawal');
+    if (m === 'Cash deposit') return out('Cash', 'Cash deposit');
+    if (m === 'Cash found') return out('Cash', 'Cash found');
+    if (m === 'Between my cards') return out('Own transfer', 'Between my cards');
+    return out('Family transfers', manSub || 'Own accounts');
+  }
+  // what you wrote beats the shop name, which beats the raw bank text
+  const texts = [String(tx.what || '') + ' ' + String(tx.note || ''), tx.merchant, tx.raw].map(norm_);
+  for (let k = 0; k < texts.length; k++) {
+    if (!texts[k]) continue;
+    for (const r of rules) if (r.re.test(texts[k])) return out(r.cat, manSub || r.sub, k > 0 ? r.display : '');
+  }
+  return out('Uncategorized', manSub || 'Unmapped');
+}
+
+// One payment often arrives 2–3 times (Apple Pay tap, bank push, SMS). Returns the earlier record it repeats, and what to update on it.
+// recent: the family's payments from the last ~15 minutes: { id, ts, amount, source ('push+applepay'), raw, card, type, merchant, what }
+export function findSamePayment(tx, recent) {
+  if (AUTO_SOURCES.indexOf(tx.source) === -1) return null;   // cash and typed entries are never merged
+  const list = recent.slice().sort((a, b) => new Date(b.ts) - new Date(a.ts));
+  for (const r of list) {
+    if (Math.abs(new Date(tx.ts) - new Date(r.ts)) / 60000 > DEDUPE_MINUTES) continue;
+    if (Math.abs(Number(r.amount) - tx.amount) > 0.005) continue;
+    const have = String(r.source || '').split('+');
+    if (!have.every(x => AUTO_SOURCES.indexOf(x) !== -1)) continue;
+    const oneIsNotice = isAutoNotice_(tx.raw) !== isAutoNotice_(String(r.raw || ''));
+    if (have.indexOf(tx.source) !== -1 && !oneIsNotice) continue;
+    const involvesApplePay = tx.source === 'applepay' || have.indexOf('applepay') !== -1;
+    const c1 = digits(r.card).slice(-4), c2 = digits(tx.card).slice(-4);
+    if (!involvesApplePay && c1.length === 4 && c2.length === 4 && c1 !== c2) continue;
+    const ownLeg = r.type === 'transfer' && r.merchant === 'Between my cards';
+    if (r.type !== tx.type && !ownLeg) continue;
+    const patch = {};
+    if (tx.source === 'applepay') {
+      if (tx.merchant) patch.merchant = tx.merchant;
+      if (tx.card) patch.card = tx.card;
+    } else {
+      if (!r.raw || /^Original name: /.test(String(r.raw))) patch.raw = tx.raw;
+      if (!r.merchant && tx.merchant) patch.merchant = tx.merchant;
+      if (!r.what && tx.what) patch.what = tx.what;
+      if (!r.card && tx.card) patch.card = tx.card;
+      if (isAutoNotice_(String(r.raw || '')) && !isAutoNotice_(tx.raw)) { patch.raw = tx.raw; if (tx.merchant) patch.merchant = tx.merchant; }
+    }
+    patch.source = AUTO_SOURCES.filter(x => have.indexOf(x) !== -1 || x === tx.source).join('+');
+    return { id: r.id, patch };
+  }
+  return null;
+}
+
+// Money left one of your cards and the same amount arrived on another: moving money, not spending.
+// Returns the id of the other half, or null.
+export function findOwnTransfer(tx, recent, ownCards) {
+  const bank = (src) => String(src || '').split('+').every(x => x === 'sms' || x === 'push');
+  if (!bank(tx.source) || (tx.type !== 'expense' && tx.type !== 'income')) return null;
+  const list = recent.slice().sort((a, b) => new Date(b.ts) - new Date(a.ts));
+  for (const r of list) {
+    if (Math.abs(new Date(tx.ts) - new Date(r.ts)) / 60000 > DEDUPE_MINUTES) continue;
+    if (Math.abs(Number(r.amount) - tx.amount) > 0.005) continue;
+    if (!bank(r.source)) continue;
+    const otherType = tx.type === 'expense' ? 'income' : 'expense';
+    const c1 = digits(r.card), c2 = digits(tx.card);
+    if (c1 && c2 && c1 === c2) continue;
+    const ownLeg = r.type === 'transfer' && r.merchant === 'Between my cards';
+    if (r.type !== otherType && !ownLeg) continue;
+    const bothMine = c1.length >= 4 && c2.length >= 4 && ownCards.indexOf(c1.slice(-4)) !== -1 && ownCards.indexOf(c2.slice(-4)) !== -1;
+    const outRaw = tx.type === 'expense' ? tx.raw : String(r.raw || '');
+    const inRaw = tx.type === 'expense' ? String(r.raw || '') : tx.raw;
+    if (!ownLeg && !isTransferWord_(outRaw)) continue;
+    if (!ownLeg && !bothMine && !isTransferWord_(inRaw)) continue;
+    if (!ownLeg && !bothMine && hasSender_(inRaw)) continue;
+    return r.id;
+  }
+  return null;
+}
+
+// The reply the phone shows after a payment is recorded.
+export function paymentMessage(tx, merged, kind) {
+  const amount = (tx.currency || 'AZN') === 'AZN' ? money_(tx.amount) : (Math.round(Number(tx.amount) * 100) / 100) + ' ' + tx.currency;
+  const place = String(tx.what || tx.merchant || '').trim();
+  const at = place ? ' · ' + place : '';
+  const cat = tx.category, sub = tx.subcategory || '';
+  const catText = cat + (sub && sub !== 'General' ? ' › ' + sub : '');
+  if (merged) return '↺ Same payment, counted once · ' + amount + at;
+  if (tx.type === 'transfer' && tx.merchant === 'Between my cards') return '↔ ' + amount + ' moved between your cards · not spending';
+  if (tx.type === 'transfer' && tx.merchant === 'ATM withdrawal') return '💵 ' + amount + ' ATM withdrawal · added to cash in pocket';
+  if (tx.type === 'transfer' && tx.merchant === 'Cash deposit') return '💵 ' + amount + ' cash put on card · not income';
+  if (tx.type === 'income' && kind === 'Reimbursable') return '↩ ' + amount + ' paid back · ' + (sub || 'Others') + ' · not income';
+  if (tx.type === 'income') return '➕ Income ' + amount + at;
+  if (cat === 'Uncategorized') return '⚠ ' + amount + at + ' · no category yet';
+  if (tx.one_off) return '✅ ' + amount + at + ' → ' + catText + ' · one-off';
+  if (kind === 'Saving') return '💰 ' + amount + at + ' → ' + catText + ' · saved, not spending';
+  if (kind === 'Reimbursable') return '🤝 ' + amount + at + ' · paid for ' + (sub || 'others') + ' · they owe you, not spending';
+  if (kind === 'Repayment') return '💳 ' + amount + at + ' → ' + catText + ' · repaid, not spending';
+  return '✅ ' + amount + at + ' → ' + catText;
+}
+export const isSpending = (kind) => NOT_SPENDING.indexOf(kind) === -1;
+
+// Receipt screenshots arrive one part at a time. Given the part waiting (or null) and the new text, decide what to do.
+// Returns { step: 'same' | 'wait' | 'done', text, n, parsed?, message? }
+export function receiptStep(pending, data, now = Date.now()) {
+  const full = /^(yes|true|1)$/i.test(String(data.full || '')) || /^receipt-?full$/i.test(String(data.source || ''));
+  const clean = (x) => String(x || '').replace(/\r/g, '').replace(/[\t ]+/g, ' ').replace(/[​-‏‪-‮⁦-⁩﻿]/g, '');
+  const pend = full ? null : pending;
+  let text = clean(data.text);
+  const live = pend && now - pend.ts < 10 * 60000 && text.trim();
+  if (live) {
+    const hasFoot = /na[ğg]ds[ıi]z|na[ğg]d\s*:|fiskal id|[öo]d[əeaәo3@]ni[şs] n[öo]v/i.test(text);
+    if (!hasFoot && receiptNewLines_(pend.text, text) < 2)
+      return { step: 'same', text: pend.text, n: pend.n || 1, message: '↺ Same part as before · scroll down until "Cəmi" (the total) is on screen, then triple-tap. Easier: open the receipt in Safari → Share → Receipt (full)' };
+    text = mergeReceiptText_(pend.text, text);
+  }
+  const part = parseReceipt_(text);
+  // the total "Cəmi" comes after the last item's VAT line ("*ƏDV: 18%"); a "Cəmi" column title above the items is not it
+  const TL = text.split('\n');
+  const lastVat = TL.reduce((m, l, i) => /^\s*\*?\s*[əeaәo3@]dv\s*:\s*\d+\s*%\s*$/i.test(l) ? i : m, -1);
+  const hasTotal = TL.some((l, i) => i > lastVat && /^\s*c[əeaәo3@]mi\b/i.test(l) && !/qiym[əeaәo3@]t|\bsay\b/i.test(l))
+    || /na[ğg]ds[ıi]z|na[ğg]d\s*:|fiskal id|bank kart|[öo]d[əeaәo3@]nil/i.test(text);
+  if (!hasTotal && (part.items.length || /m[əeaәo3@]hsulun ad[ıi]|obyektin ad[ıi]|vergi [öo]d[əeaәo3@]yici/i.test(text))) {
+    const n = live ? (pend.n || 1) + 1 : 1;
+    return { step: 'wait', text: text.slice(0, 30000), n,
+      message: '🧾 Part ' + n + ' · ' + part.items.length + ' item' + (part.items.length === 1 ? '' : 's') + ' so far · scroll down and triple-tap again (the last part must show "Cəmi")' };
+  }
+  const r = part;
+  const namesLost = r.namesLost || r.items.some(x => /m\S?hsulun ad/i.test(x.name));
+  if (namesLost) return { step: 'done', text, parsed: r, ok: false, message: '⚠ The phone could not read the product names · open the receipt in Safari → Share → Receipt (full)' };
+  if (!r.items.length) return { step: 'done', text, parsed: r, ok: false, message: '⚠ Could not read the items on this receipt' };
+  if (r.missing) return { step: 'done', text, parsed: r, ok: false, message: '⚠ Read ' + r.items.length + ' of ' + (r.items.length + r.missing) + ' items, so nothing was saved · try a screenshot with the whole table' };
+  return { step: 'done', text, parsed: r, ok: true };
+}
+
+export function shopName(raw) {
+  const t = String(raw || '').toLowerCase().replace(/m[əeaәo3@]hdud m[əeaәo3@]suliyy[əeaәo3@]tli c[əeaәo3@]miyy[əeaәo3@]ti|mmc|asc|qsc|llc/gi, '').replace(/["«»]/g, '').trim();
+  return titleCase_(t) || 'Receipt';
+}
