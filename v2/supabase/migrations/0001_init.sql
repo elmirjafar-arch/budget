@@ -32,11 +32,11 @@ create index on public.members(user_id);
 
 -- is the logged-in user part of this family? (used by every access rule)
 create or replace function public.is_member(hid uuid) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select exists (select 1 from public.members m where m.household_id = hid and m.user_id = auth.uid())
 $$;
 create or replace function public.is_owner(hid uuid) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select exists (select 1 from public.members m where m.household_id = hid and m.user_id = auth.uid() and m.role = 'owner')
 $$;
 
@@ -248,7 +248,7 @@ end $$;
 
 -- a new family for the logged-in user, filled with the default categories, budgets and shop rules
 create or replace function public.create_household(p_name text default 'My family', p_person text default 'Me')
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare hid uuid; begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
   insert into households(name) values (coalesce(nullif(p_name, ''), 'My family')) returning id into hid;
@@ -272,7 +272,7 @@ end $$;
 
 -- invite someone into your family: returns a short code they type in the app
 create or replace function public.create_invite(p_household uuid, p_person text default 'Member')
-returns text language plpgsql security definer set search_path = public as $$
+returns text language plpgsql security definer set search_path = public, extensions as $$
 declare c text; begin
   if not is_owner(p_household) then raise exception 'only the family owner can invite'; end if;
   c := upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 8));
@@ -281,7 +281,7 @@ declare c text; begin
 end $$;
 
 create or replace function public.join_household(p_code text)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare i invites; begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
   select * into i from invites where code = upper(trim(p_code)) and used_by is null and expires_at > now();
@@ -294,7 +294,7 @@ end $$;
 
 -- a personal key for the shortcuts on one phone; returned once, only its hash is kept
 create or replace function public.new_ingest_key(p_household uuid, p_label text default 'iPhone')
-returns text language plpgsql security definer set search_path = public as $$
+returns text language plpgsql security definer set search_path = public, extensions as $$
 declare k text; begin
   if not is_member(p_household) then raise exception 'not a member of this family'; end if;
   k := 'bk_' || encode(gen_random_bytes(24), 'hex');
@@ -307,7 +307,7 @@ revoke all on function public.create_household(text, text), public.create_invite
 grant execute on function public.create_household(text, text), public.create_invite(uuid, text), public.join_household(text), public.new_ingest_key(uuid, text) to authenticated;
 
 -- a row may only point at categories of its own family (stops mixing families through a copied id)
-create or replace function public.same_family() returns trigger language plpgsql security definer set search_path = public as $$
+create or replace function public.same_family() returns trigger language plpgsql security definer set search_path = public, extensions as $$
 declare j jsonb := to_jsonb(new); c uuid := (j->>'category_id')::uuid; s uuid := (j->>'subcategory_id')::uuid;
 begin
   if c is not null and not exists (select 1 from categories where id = c and household_id = new.household_id) then

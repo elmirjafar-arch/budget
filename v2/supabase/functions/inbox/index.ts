@@ -2,7 +2,7 @@
 // Body (JSON): { key, source, text?, amount?, merchant?, card?, note?, what?, where?, full? } — the same fields the shortcuts send today,
 // with "key" (the phone's personal key from the app) instead of the shared secret.
 import postgres from 'npm:postgres@3.4.5';
-import { handleInbox, cbarRate } from '../_shared/inbox.js';
+import { handleInbox, cbarRate } from './lib/inbox.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3, idle_timeout: 20 });
 const rates = new Map<string, number>();
