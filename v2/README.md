@@ -22,3 +22,12 @@ Your own exported data is only read from a folder outside this repo; it is never
 ```
 node tools/extract_readers.cjs path/to/expense_tracker.gs && node tools/gen_seed.cjs path/to/expense_tracker.gs && sh tools/sync_shared.sh
 ```
+
+## The app (`v2/app/`)
+Same screens as the current app (built from `App.html` by `tools/build_app.py`), with a new data layer:
+`backend.js` keeps the family's data on the phone, syncs with the database and receives new payments live;
+`ui.js` adds sign-in, family invites, the phone's shortcut key and the history import.
+Open it at `https://elmirjafar-arch.github.io/budget/v2/app/`.
+
+Test in a browser against the local database: `node app/test/fake_supabase.mjs 8124 &` then
+`REPO=.. DATA=<export folder> SB=<supabase-js esm bundle> node app/test/app.test.cjs`.

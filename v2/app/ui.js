@@ -1,0 +1,142 @@
+// Budget v2 — sign in, family, phones & shortcuts, and starting the app. The rest of the screens are the existing app.
+import * as V2 from './backend.js';
+window.V2 = V2;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = (m) => window.toast(String(m && m.message ? m.message : m));
+
+function screen(html) {
+  document.body.classList.add('setup-mode');
+  $('loading').hidden = false; $('loading').className = '';
+  $('loading').innerHTML = `<div class="setup">${html}</div>`;
+}
+
+function loginScreen(msg) {
+  screen(`<h2>Budget</h2><p>${msg || 'Sign in to your family budget.'}</p>
+    <label>Email</label><input id="lEmail" type="email" autocomplete="username" autocapitalize="off" autocorrect="off">
+    <label>Password</label><input id="lPass" type="password" autocomplete="current-password">
+    <button id="lIn">Sign in</button>
+    <p style="margin-top:18px;text-align:center"><a href="#" id="lNew">New here? Create an account</a> · <a href="#" id="lForgot">Forgot password</a></p>`);
+  const vals = () => [$('lEmail').value.trim(), $('lPass').value];
+  $('lIn').onclick = async () => { const [e, p] = vals(); try { await V2.signIn(e, p); boot(); } catch (x) { toast(x); } };
+  $('lNew').onclick = (ev) => { ev.preventDefault(); signUpScreen(); };
+  $('lForgot').onclick = async (ev) => { ev.preventDefault(); const e = vals()[0]; if (!e) return toast('Type your email first'); try { await V2.resetPassword(e); toast('Email sent — open the link, then set a new password'); } catch (x) { toast(x); } };
+}
+function signUpScreen() {
+  screen(`<h2>Create your account</h2><p>Use your email and a password (8+ characters). Your family's data is private to your family.</p>
+    <label>Email</label><input id="sEmail" type="email" autocomplete="username" autocapitalize="off" autocorrect="off">
+    <label>Password</label><input id="sPass" type="password" autocomplete="new-password">
+    <button id="sGo">Create account</button>
+    <p style="margin-top:18px;text-align:center"><a href="#" id="sBack">I already have an account</a></p>`);
+  $('sBack').onclick = (ev) => { ev.preventDefault(); loginScreen(); };
+  $('sGo').onclick = async () => {
+    const e = $('sEmail').value.trim(), p = $('sPass').value;
+    if (p.length < 8) return toast('Use at least 8 characters');
+    try { const inNow = await V2.signUp(e, p); if (inNow) boot(); else loginScreen('Check your email and tap the confirmation link, then come back here and sign in.'); } catch (x) { toast(x); }
+  };
+}
+function familyScreen() {
+  screen(`<h2>Your family</h2><p>Start a new family budget, or join one with the code someone in your family gave you.</p>
+    <label>Your name (shown on your payments)</label><input id="fPerson" placeholder="e.g. Elmir">
+    <button id="fNew">Start a new family budget</button>
+    <p style="margin:22px 0 6px">— or —</p>
+    <label>Invite code</label><input id="fCode" autocapitalize="characters" autocorrect="off" placeholder="8 letters and digits">
+    <button id="fJoin">Join my family</button>
+    <p style="margin-top:18px;text-align:center"><a href="#" id="fOut">Sign out</a></p>`);
+  $('fNew').onclick = async () => { const n = $('fPerson').value.trim(); if (!n) return toast('Type your name'); try { await V2.createFamily('My family', n); boot(); } catch (x) { toast(x); } };
+  $('fJoin').onclick = async () => { const c = $('fCode').value.trim(); if (!c) return toast('Type the invite code'); try { await V2.joinFamily(c); boot(); } catch (x) { toast(x); } };
+  $('fOut').onclick = (ev) => { ev.preventDefault(); V2.signOut(); };
+}
+
+// ---------- Family, phones & shortcuts ----------
+async function openFamily() {
+  const f = V2.family();
+  const keys = await V2.myKeys().catch(() => []);
+  const old = V2.oldSheetConfig();
+  window.openSheet(`<div class="navbar"><span></span><div class="nt">Family & shortcuts</div><button id="fmDone">Done</button></div>
+    <div class="ghead">Family</div>
+    <div class="form">${(f.members || []).map(m => `<div class="fr"><span>${esc(m.person)}${m.person === f.person ? ' (you)' : ''}</span><span style="margin-left:auto;color:var(--text-2)">${m.role === 'owner' ? 'owner' : 'member'}</span></div>`).join('')}
+      <div class="fr" id="fmInvite" style="color:var(--accent);cursor:pointer">＋ Invite someone</div></div>
+    <div class="gfoot">They install this app, create an account and type the code. They see and add to the same budget.</div>
+
+    <div class="ghead">Your phone's shortcuts</div>
+    <div class="form">${keys.filter(k => !k.revoked_at).map(k => `<div class="fr"><span>🔑 ${esc(k.label)}<small style="display:block;color:var(--text-2);font-size:12px">${k.last_used_at ? 'last used ' + new Date(k.last_used_at).toLocaleString() : 'not used yet'}</small></span><button data-revoke="${k.id}" style="margin-left:auto;color:var(--bad);background:none;border:0;font-size:15px">Turn off</button></div>`).join('')}
+      <div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up shortcuts on this phone</div></div>
+    <div class="gfoot">Each phone has its own key. A lost phone's key can be turned off here without touching the others.</div>
+
+    <div class="ghead">History</div>
+    <div class="form"><div class="fr" id="fmImport" style="color:var(--accent);cursor:pointer">⤓ Copy my history from Google Sheets</div></div>
+    <div class="gfoot">${old ? 'Uses the Google script this phone already knows.' : 'You will paste the old script address and secret.'} Safe to run again: nothing is copied twice.</div>
+
+    <div class="form" style="margin-top:22px"><div class="fr danger" id="fmOut">Sign out</div></div>`);
+  $('fmDone').onclick = window.closeSheet;
+  $('fmOut').onclick = () => V2.signOut();
+  $('fmInvite').onclick = async () => {
+    const who = prompt('Their name (shown on their payments)'); if (!who) return;
+    try { const code = await V2.invite(who.trim()); invitedSheet(who.trim(), code); } catch (x) { toast(x); }
+  };
+  $('fmKey').onclick = async () => {
+    const label = prompt('Name this phone', 'iPhone'); if (!label) return;
+    try { const key = await V2.newShortcutKey(label.trim()); keySheet(key); } catch (x) { toast(x); }
+  };
+  $('sheetBody').onclick = async (ev) => {
+    const b = ev.target.closest('[data-revoke]'); if (!b) return;
+    if (!confirm('Turn off this key? Shortcuts using it will stop recording.')) return;
+    try { await V2.revokeKey(b.dataset.revoke); toast('Turned off'); openFamily(); } catch (x) { toast(x); }
+  };
+  $('fmImport').onclick = () => importSheet(old);
+}
+function invitedSheet(who, code) {
+  window.openSheet(`<div class="navbar"><span></span><div class="nt">Invite ${esc(who)}</div><button id="ivDone">Done</button></div>
+    <div style="padding:24px 16px;text-align:center"><div style="font-size:15px;color:var(--text-2)">Invite code (valid 7 days, works once)</div>
+    <div id="ivCode" style="font-size:34px;font-weight:700;letter-spacing:4px;margin:10px 0" class="num">${esc(code)}</div>
+    <button id="ivShare" style="padding:12px 20px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:16px">Send to ${esc(who)}</button></div>`);
+  $('ivDone').onclick = openFamily;
+  const text = `Join our family budget: open ${location.origin + location.pathname} , create an account, then type the code ${code}`;
+  $('ivShare').onclick = () => navigator.share ? navigator.share({ text }).catch(() => {}) : navigator.clipboard.writeText(text).then(() => toast('Copied'));
+}
+function keySheet(key) {
+  const row = (label, val, id) => `<div class="fr" style="flex-direction:column;align-items:stretch;gap:6px"><span style="font-size:13px;color:var(--text-2)">${label}</span>
+    <code style="font-size:13px;word-break:break-all;user-select:all">${esc(val)}</code><button data-copy="${id}" style="align-self:flex-start;border:0;background:none;color:var(--accent);font-size:15px;padding:0">Copy</button></div>`;
+  window.openSheet(`<div class="navbar"><span></span><div class="nt">Shortcuts on this phone</div><button id="kyDone">Done</button></div>
+    <div class="ghead">1 · The two things your shortcuts need</div>
+    <div class="form">${row('Address', V2.INBOX_URL, 'u')}${row('Your key (shown only now — copy it)', key, 'k')}</div>
+    <div class="ghead">2 · Point your existing shortcuts here</div>
+    <div class="gfoot" style="line-height:1.5">In the Shortcuts app open each of your Budget shortcuts (Apple Pay, bank notifications, Cash, Receipt, Receipt (full)) and in its <b>Get contents of URL</b> step:<br>
+      • replace the address with the one above,<br>• put your key in place of the old secret (the field can stay called <b>secret</b>),<br>• the <b>by</b> field is no longer needed — your key already says it's you.<br>
+      Everything else, notifications included, stays the same. Your old Google sheet stops receiving new payments from that moment, so switch when you are ready.</div>`);
+  $('kyDone').onclick = openFamily;
+  $('sheetBody').onclick = (ev) => {
+    const b = ev.target.closest('[data-copy]'); if (!b) return;
+    navigator.clipboard.writeText(b.dataset.copy === 'u' ? V2.INBOX_URL : key).then(() => toast('Copied'), () => toast('Select the text and copy it'));
+  };
+}
+async function importSheet(old) {
+  let cfg = old;
+  if (!cfg) {
+    const u = prompt('Old Google script address (ends with /exec)'); if (!u) return;
+    const k = prompt('Old secret'); if (!k) return;
+    cfg = { u: u.trim(), k: k.trim() };
+  }
+  window.openSheet(`<div class="navbar"><span></span><div class="nt">Copying history</div><span></span></div><div style="padding:30px 16px;text-align:center" id="imStep">Asking Google…</div>`);
+  try {
+    const n = await V2.importFromSheet(cfg, (s) => { const el = $('imStep'); if (el) el.textContent = s; });
+    $('imStep').innerHTML = `✅ Copied ${n.transactions} payments, ${n.receipts} receipts (${n.items} items), ${n.rules} shop rules, ${n.cards} cards.<br><br><button id="imOk" style="padding:12px 20px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-weight:600">Done</button>`;
+    $('imOk').onclick = () => { window.closeSheet(); window.load(); };
+  } catch (x) { $('imStep').textContent = '⚠ ' + (x && x.message ? x.message : x); }
+}
+
+// ---------- start ----------
+let reloadTimer = null;
+async function boot() {
+  let st;
+  try { st = await V2.start(); } catch (x) { st = 'error'; toast(x); }
+  if (st === 'signed-out') return loginScreen();
+  if (st === 'no-family') return familyScreen();
+  document.body.classList.remove('setup-mode');
+  $('loading').innerHTML = '<div class="spinner"></div>Loading';
+  V2.onChange(() => { clearTimeout(reloadTimer); reloadTimer = setTimeout(() => window.load(), 300); });   // a payment from a shortcut appears at once
+  window.load();
+}
+const fam = $('famCard'); if (fam) fam.onclick = openFamily;
+boot();

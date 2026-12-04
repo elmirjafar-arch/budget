@@ -1,0 +1,118 @@
+// End-to-end test of the v2 app in a real browser (Chromium) against the local database through fake_supabase.mjs.
+//   REPO=path/to/budget DATA=folder-with-sheets_full.json SB=path/to/supabase.esm.js node v2/app/test/app.test.cjs
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const REPO = process.env.REPO, DATA = process.env.DATA, SB = process.env.SB;
+const assert = (c, m) => { if (!c) throw new Error('FAILED: ' + m); console.log('ok ', m); };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+const srv = http.createServer((q, s) => {
+  const p = path.join(REPO, decodeURIComponent(q.url.split('?')[0]).replace(/^\/budget\//, '/').replace(/\/$/, '/index.html'));
+  fs.readFile(p, (e, b) => { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'text/plain' }); s.end(b); });
+}).listen(8123);
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !/websocket|realtime|ERR_|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
+  page.on('dialog', d => d.accept(d.type() === 'prompt' ? (d.message().includes('name') ? 'Parvin' : 'iPhone') : undefined));
+  await page.route('https://cdn.jsdelivr.net/**', r => r.fulfill({ path: SB, contentType: 'text/javascript' }));
+  await page.route('https://jxkojfpbzsnjumavdvij.supabase.co/**', async r => {
+    const u = r.request().url().replace('https://jxkojfpbzsnjumavdvij.supabase.co', 'http://localhost:8124');
+    if (/realtime|functions/.test(u)) return r.abort();
+    const resp = await r.fetch({ url: u });
+    r.fulfill({ response: resp });
+  });
+  const sheets = JSON.parse(fs.readFileSync(DATA + '/sheets_full.json', 'utf8'));
+  await page.route('https://script.google.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, result: { version: 'v28', categoriesV2: true, tabs: sheets } }) }));
+
+  await page.goto('http://localhost:8123/budget/v2/app/');
+  await page.waitForSelector('#lIn', { timeout: 15000 });
+  assert(true, 'sign-in screen shows');
+  await page.click('#lNew');
+  await page.fill('#sEmail', 'elmir@test.local'); await page.fill('#sPass', 'secret123'); await page.click('#sGo');
+  await page.waitForSelector('#fNew');
+  assert(true, 'new account → family screen');
+  await page.fill('#fPerson', 'Elmir'); await page.click('#fNew');
+  await page.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });
+  assert(true, 'family created → app opens');
+  await page.screenshot({ path: '/tmp/v2_overview_empty.png' });
+
+  const call = (fn, ...args) => page.evaluate(([fn, args]) => window.V2.call(fn, args), [fn, args]);
+  let t = await call('apiAdd', '15 taxi', '', '', 0, {});
+  assert(t.cat === 'Transport' && t.sub === 'Taxi' && typeof t.row === 'number', 'cash payment added and categorised: ' + t.cat + ' › ' + t.sub);
+  t = await call('apiAdd', '40 zoopark', '', '', 0, { card: '*1111' });
+  assert(t.cat === 'Uncategorized' && t.source === 'manual', 'card payment by hand, unknown shop');
+  t = await call('apiUpdate', t.row, { ts: t.ts }, { where: 'Zoopark', manCat: 'Entertainment', manSub: 'Outings', remember: true });
+  assert(t.cat === 'Entertainment' && t.sub === 'Outings' && t.learned, 'remember category for the shop → rule "' + t.learned + '"');
+  const t2 = await call('apiAdd', '10 zoopark', '', '', 0, {});
+  assert(t2.cat === 'Entertainment' && t2.sub === 'Outings', 'next payment there is automatic');
+  await call('apiUpdate', t2.row, { ts: t2.ts }, { oneoff: true, forWho: 'Child', by: 'Wife' });
+  let d = await call('apiData');
+  const u2 = d.tx.find(x => x.row === t2.row);
+  assert(u2.oneoff && u2.forWho === 'Child' && u2.by === 'Wife', 'one-off, for whom, paid by');
+  assert(d.budget.find(b => b.cat === 'Kids').amount === 1100 && d.subBudget.find(b => b.sub === 'Kindergarten').amount === 800, 'default budgets (Kids 1,100 · Kindergarten 800)');
+  await call('apiSaveBudget', [{ cat: 'Groceries', amount: 550, type: 'Flexible' }]);
+  await call('apiSaveSubBudgets', [{ cat: 'Groceries', sub: 'Fruits & vegetables', amount: 120 }]);
+  d = await call('apiData');
+  assert(d.budget.find(b => b.cat === 'Groceries').amount === 550 && d.subBudget.some(b => b.sub === 'Fruits & vegetables' && b.amount === 120), 'budgets saved');
+  let items = await call('apiAddItems', { shop: 'bravo', ts: Date.now(), row: t2.row, items: [{ name: 'Süd 1L', qty: 2, price: 1.9 }, { name: 'Alma', qty: 1.5, unit: 'kq', price: 2 }] });
+  assert(items.length === 2 && items[0].row === t2.row && items.some(i => i.group === 'Dairy'), 'grocery items without a receipt (Dairy, Fruit…)');
+  items = await call('apiSetItemType', 'Alma', 'Snacks & nuts');
+  assert(items.find(i => i.item === 'Alma').group === 'Snacks & nuts', 'item type fixed and remembered');
+  items = await call('apiDeleteReceipt', items[0].receipt, items[0].ts);
+  assert(items.length === 0, 'receipt deleted');
+  const cc = await call('apiCashCount', 0);
+  assert(cc.diff === -15 || cc.diff === 15 || Math.abs(cc.diff) > 0, 'cash count adjustment: ' + cc.diff);
+  const rep = await call('apiReport', new Date().getFullYear(), new Date().getMonth() + 1);
+  assert(rep.spent > 0 && rep.budget > 0, 'monthly report: spent ₼' + rep.spent + ' of ₼' + rep.budget);
+  await call('apiSaveGoal', { name: 'Car insurance', kind: 'Yearly', amount: 600, before: 100, due: Date.now() + 90 * 864e5 });
+  await call('apiSaveAccount', { name: 'ABB Invest', kind: 'Asset', amount: 5000 });
+  const w = await call('apiSnapshotWorth');
+  assert(w.now.assets === 5000 && w.months.length === 1, 'net worth snapshot');
+  await call('apiDelete', t.row, { ts: t.ts });
+  d = await call('apiData');
+  assert(!d.tx.some(x => x.row === t.row), 'payment deleted');
+
+  // family screen + invite + phone key
+  await page.evaluate(() => window.load());
+  await page.click('#famCard');
+  await page.waitForSelector('#fmInvite');
+  await page.click('#fmInvite');
+  await page.waitForSelector('#ivShare');
+  const code = await page.$eval('#ivCode', e => e.textContent.trim()).catch(() => '');
+  assert(/^[0-9A-F]{8}$/.test(code), 'invite code made: ' + code);
+  await page.click('#ivDone'); await page.waitForSelector('#fmKey'); await page.click('#fmKey');
+  await page.waitForSelector('[data-copy="k"]');
+  const key = await page.$eval('code:nth-of-type(1)', e => e.textContent).catch(() => '');
+  const shown = await page.$$eval('code', els => els.map(e => e.textContent));
+  assert(shown[0].includes('/functions/v1/inbox') && /^bk_[0-9a-f]{48}$/.test(shown[1]), 'shortcut key shown once with the inbox address');
+  await page.screenshot({ path: '/tmp/v2_key.png' });
+  void key;
+
+  // copy history from the Google Sheet
+  await page.click('#kyDone'); await page.waitForSelector('#fmImport');
+  await page.evaluate(() => localStorage.setItem('cfg', JSON.stringify({ u: 'https://script.google.com/macros/s/TEST/exec', k: 'x' })));
+  const n = await page.evaluate(() => window.V2.importFromSheet(window.V2.oldSheetConfig(), () => {}));
+  d = await call('apiData');
+  assert(n.transactions > 100 && d.tx.length >= n.transactions, 'imported ' + n.transactions + ' payments, ' + n.receipts + ' receipts from the sheet');
+  const n2 = await page.evaluate(() => window.V2.importFromSheet(window.V2.oldSheetConfig(), () => {}));
+  assert(n2.transactions === 0 && n2.receipts === 0, 'second import adds nothing');
+
+  // open again: instant from the phone's copy
+  await page.reload();
+  await page.waitForTimeout(4000);
+  await page.screenshot({ path: '/tmp/v2_reload.png' });
+  console.log('loading text:', await page.$eval('#loading', e => e.hidden + ' ' + e.innerText.slice(0, 200)), errors);
+  await page.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: '/tmp/v2_overview.png' });
+  await page.click('.tab[data-view="list"], [data-view="list"]').catch(() => {});
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: '/tmp/v2_list.png' });
+  assert(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await browser.close(); srv.close();
+  console.log('\nAPP: all checks passed');
+})().catch(async e => { console.error(e.message); process.exit(1); });
