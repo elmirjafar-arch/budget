@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/", "destination": "/v2/app/", "permanent": false }
+  ],
+  "headers": [
+    { "source": "/(.*)sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}
