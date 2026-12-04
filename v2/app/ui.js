@@ -3,6 +3,7 @@ import * as V2 from './backend.js';
 window.V2 = V2;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const GOOGLE = false;   // set to true once Google sign-in is switched on in Supabase
 const toast = (m) => window.toast(String(m && m.message ? m.message : m));
 
 function screen(html) {
@@ -13,15 +14,15 @@ function screen(html) {
 
 function loginScreen(msg) {
   screen(`<h2>Budget</h2><p>${msg || 'Sign in to your family budget.'}</p>
-    <button id="gIn" style="background:#fff;color:#1f1f1f;border:1px solid #dadce0;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
-    <p style="margin:14px 0 4px;text-align:center;color:var(--text-2)">or with email</p>
+    ${GOOGLE ? `<button id="gIn" style="background:#fff;color:#1f1f1f;border:1px solid #dadce0;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+    <p style="margin:14px 0 4px;text-align:center;color:var(--text-2)">or with email</p>` : ''}
     <label>Email</label><input id="lEmail" type="email" autocomplete="username" autocapitalize="off" autocorrect="off">
     <label>Password</label><input id="lPass" type="password" autocomplete="current-password">
     <button id="lIn">Sign in</button>
     <p style="margin-top:18px;text-align:center"><a href="#" id="lNew">New here? Create an account</a> · <a href="#" id="lForgot">Forgot password</a></p>`);
   const vals = () => [$('lEmail').value.trim(), $('lPass').value];
   $('lIn').onclick = async () => { const [e, p] = vals(); try { await V2.signIn(e, p); boot(); } catch (x) { toast(x); } };
-  $('gIn').onclick = async () => { try { await V2.signInWithGoogle(); } catch (x) { toast(x); } };
+  if ($('gIn')) $('gIn').onclick = async () => { try { await V2.signInWithGoogle(); } catch (x) { toast(x); } };
   $('lNew').onclick = (ev) => { ev.preventDefault(); signUpScreen(); };
   $('lForgot').onclick = async (ev) => { ev.preventDefault(); const e = vals()[0]; if (!e) return toast('Type your email first'); try { await V2.resetPassword(e); toast('Email sent — open the link, then set a new password'); } catch (x) { toast(x); } };
 }
