@@ -3,7 +3,7 @@ import * as V2 from './backend.js';
 window.V2 = V2;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const GOOGLE = false;   // set to true once Google sign-in is switched on in Supabase
+const GOOGLE = true;   // Google sign-in is switched on in Supabase (Google Cloud project "Budget", test users only for now)
 const toast = (m) => window.toast(String(m && m.message ? m.message : m));
 
 function screen(html) {
