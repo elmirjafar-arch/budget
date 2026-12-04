@@ -48,6 +48,10 @@ export async function signUp(email, password) {
   if (error) throw error.message;
   return !!data.session;   // false = confirm the email first
 }
+export async function signInWithGoogle() {
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (error) throw /not enabled|unsupported provider/i.test(error.message) ? 'Google sign-in is not switched on yet' : error.message;
+}
 export async function signOut() { await sb.auth.signOut(); try { localStorage.removeItem(STORE); localStorage.removeItem('v2-cache'); localStorage.removeItem('v2-outbox'); } catch (e) {} location.reload(); }
 export async function resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error.message; }
 export async function setPassword(p) { const { error } = await sb.auth.updateUser({ password: p }); if (error) throw error.message; }
