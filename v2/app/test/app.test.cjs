@@ -109,9 +109,12 @@ const srv = http.createServer((q, s) => {
   await page.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: '/tmp/v2_overview.png' });
-  await page.click('.tab[data-view="list"], [data-view="list"]').catch(() => {});
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: '/tmp/v2_list.png' });
+  for (const v of ['overview', 'trends', 'tx', 'groceries', 'plan']) {
+    await page.click('.tab[data-v="' + v + '"]'); await page.waitForTimeout(700);
+    await page.screenshot({ path: '/tmp/v2_tab_' + v + '.png', fullPage: v === 'overview' || v === 'trends' });
+  }
+  const chip = await page.$('#reviewChip:not([hidden])');
+  if (chip) { await page.click('.tab[data-v="overview"]'); await page.click('#reviewChip'); await page.waitForTimeout(500); assert(await page.$('#v-review:not([hidden])'), 'review opens from the Home chip'); }
   assert(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log('\nAPP: all checks passed');

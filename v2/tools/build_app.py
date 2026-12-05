@@ -1,8 +1,8 @@
 # Builds v2/app/index.html from the current app's App.html: same screens, new data layer (backend.js + ui.js).
-#   python3 v2/tools/build_app.py path/to/App.html
+#   python3 v2/tools/build_app.py            (source: v2/app/src/App.html, the v2 copy of the screens)
 import re, sys, os
 here = os.path.dirname(os.path.abspath(__file__))
-src = open(sys.argv[1]).read()
+src = open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '../app/src/App.html')).read()
 out = src
 gas = re.search(r'/\*GAS\*/.*?/\*END\*/', out).group(0)
 out = out.replace(gas, "const KEY = 'v2'; const EXEC_URL = 'v2'; const IS_WEB = true;")
@@ -16,9 +16,10 @@ out = out.replace("'bt-cache-v1'", "'v2-cache'").replace("'bt-outbox'", "'v2-out
 start = "if (IS_WEB && (!KEY || !EXEC_URL)) setupScreen();\nelse load();"
 assert start in out
 out = out.replace(start, "// started by ui.js once you are signed in")
-card = '<div class="card install press" id="installCard" hidden>'
-assert card in out
-out = out.replace(card, '<div class="card press" id="famCard" style="display:flex;align-items:center;gap:12px;padding:14px 16px"><div style="font-size:24px">👨‍👩‍👦</div><div style="flex:1"><b>Family & shortcuts</b><div class="small" style="color:var(--text-2)">Invite, set up a phone, copy history</div></div><div style="color:var(--text-3)">›</div></div>\n    ' + card, 1)
+# family, phones & settings behind an avatar button at the top
+theme = '<button class="circle press" id="themeBtn"'
+assert theme in out
+out = out.replace(theme, '<button class="circle press" id="famCard" aria-label="Family, phones and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></button>\n    ' + theme, 1)
 out = out.replace('<base target="_top">\n', '')
 head = """<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
