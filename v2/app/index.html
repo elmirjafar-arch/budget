@@ -618,6 +618,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
 <div class="topbar">
   <div class="wrap">
     <div class="small" id="smallTitle">Budget</div>
+    <button class="circle press" id="rcBtn" aria-label="Add a receipt"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></button>
     <button class="circle press" id="privBtn" aria-label="Hide amounts"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="circle press" id="famCard" aria-label="Family, phones and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></button>
     <button class="circle press" id="themeBtn" aria-label="Switch light or dark"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
@@ -2646,6 +2647,7 @@ function openAdd() {
   if (pay !== 'Cash' && cards.indexOf(pay) === -1) pay = 'Cash';
   let by = myBy();
   openSheet(`<div class="navbar"><button id="aCancel">Cancel</button><div class="nt">Add payment</div><button id="aSave">Add</button></div>
+    <div style="display:flex;gap:10px;padding:10px 16px 0"><button class="chip-btn press" id="aRcPhoto" style="flex:1;padding:12px">📷 Receipt photo</button><button class="chip-btn press" id="aRcPaste" style="flex:1;padding:12px">🧾 Paste receipt</button></div>
     <div class="ghead" style="margin-top:14px">Amount and what</div>
     <div class="form"><label class="fr wide"><input id="aText" placeholder="15 taxi" autocomplete="off" style="font-size:22px;padding:14px 0"></label></div>
     <div class="gfoot">Start with + for money you received, e.g. "+50 gift"</div>
@@ -2662,6 +2664,8 @@ function openAdd() {
     <div style="padding:16px 16px 24px;text-align:center"><a href="#" id="aItems" style="color:var(--accent);text-decoration:none;font-weight:600">🧾 Add grocery items without a receipt</a></div>`);
   setTimeout(() => $('aText').focus(), 350);
   $('aCancel').onclick = closeSheet;
+  $('aRcPhoto').onclick = () => openPasteReceipt('photo');
+  $('aRcPaste').onclick = () => openPasteReceipt('paste');
   $('aItems').onclick = (e) => { e.preventDefault(); openAddItems(); };
   $('aPay').onclick = (e) => { const b = e.target.closest('[data-pay]'); if (!b) return;
     $('aPay').querySelectorAll('.chip2').forEach(x => x.classList.toggle('on', x === b));
@@ -2680,7 +2684,7 @@ function openAdd() {
 }
 
 // ---------- a receipt pasted from the e-kassa page (any length) ----------
-function openPasteReceipt() {
+function openPasteReceipt(mode) {
   openSheet(`<div class="navbar"><button id="prCancel">Cancel</button><div class="nt">Add a receipt</div><button id="prSave" disabled>Save</button></div>
     <div class="wi-head">
       <ol class="note" style="margin:6px 0 10px;padding-left:18px;line-height:1.5">
@@ -2708,6 +2712,8 @@ function openPasteReceipt() {
     if ($('prKeep')) $('prKeep').onclick = async () => { try { await call('apiKeepReceiptText', txt, r.message); closeSheet(); toast('Kept · it shows in Review › Not recorded'); } catch (e) { toast(e); } };
   };
   $('prText').oninput = show;
+  if (mode === 'photo') $('prImg').click();   // straight to the photo picker (same tap)
+  else if (mode === 'paste') $('prPaste').click();
   $('prPaste').onclick = async () => {
     try { const t = await navigator.clipboard.readText(); if (!t.trim()) return toast('The clipboard is empty · copy the receipt first'); $('prText').value = t; show(); }
     catch (e) { $('prText').focus(); toast('Tap the box below and choose Paste'); }
@@ -2731,7 +2737,8 @@ function openPasteReceipt() {
     catch (e) { toast(e); $('prSave').disabled = false; }
   };
 }
-$('grocPaste').onclick = openPasteReceipt;
+$('grocPaste').onclick = () => openPasteReceipt();
+$('rcBtn').onclick = () => openPasteReceipt();
 
 // text from pictures, on the phone (Tesseract, Azerbaijani; downloaded once, ~3 MB, then cached)
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/';
