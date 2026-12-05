@@ -18,9 +18,9 @@ sb.auth.onAuthStateChange((ev) => {
 });
 export const INBOX_URL = CONF.url + '/functions/v1/inbox';
 
-const TABLES = ['categories', 'subcategories', 'budgets', 'rules', 'cards', 'transactions', 'skipped', 'receipts', 'receipt_items', 'item_type_rules', 'goals', 'accounts', 'worth_months'];
-const SMALL = ['categories', 'subcategories', 'budgets', 'rules', 'cards', 'item_type_rules', 'goals', 'accounts', 'worth_months'];
-const LIVE = ['transactions', 'skipped', 'receipts', 'receipt_items', 'cards'];
+const TABLES = ['categories', 'subcategories', 'budgets', 'rules', 'cards', 'transactions', 'skipped', 'receipts', 'receipt_items', 'item_type_rules', 'goals', 'accounts', 'worth_months', 'wishlist'];
+const SMALL = ['categories', 'subcategories', 'budgets', 'rules', 'cards', 'item_type_rules', 'goals', 'accounts', 'worth_months', 'wishlist'];
+const LIVE = ['transactions', 'skipped', 'receipts', 'receipt_items', 'cards', 'wishlist'];
 const STORE = 'v2-db';
 const DAY = 864e5;
 const r2 = (v) => Math.round(Number(v) * 100) / 100;
@@ -260,7 +260,7 @@ const API = {
       pay: Number((D.household && D.household.settings && D.household.settings.pay) || 0),
       balances: live('cards').filter(c => c.balance !== null && c.balance !== undefined).map(c => ({ card: c.last4, name: c.label || '', bal: Number(c.balance), cur: 'AZN', ts: new Date(c.balance_at || c.updated_at).getTime() })).sort((a, b) => b.ts - a.ts),
       health: { lastAuto, lastBackup: Date.now(), lastSkipped: 0, automations: true },
-      goals: goals(), accounts: accounts(), worth: worth(tx), subs: subMap, items: items(), itemTypes: ITEM_TYPES.map(x => [x[0], x[1]]),
+      wishes: wishes(), goals: goals(), accounts: accounts(), worth: worth(tx), subs: subMap, items: items(), itemTypes: ITEM_TYPES.map(x => [x[0], x[1]]),
     };
   },
 
@@ -406,6 +406,16 @@ const API = {
       saved: Math.max(0, Number(g.before) || 0), due: g.due ? new Date(Number(g.due)).toISOString().slice(0, 10) : null, notes: String(g.notes || '') || null }));
     return goals();
   },
+  async apiSaveWish(w) {
+    const have = w.id ? live('wishlist').find(x => x.id === w.id) : null;
+    if (w.remove) { if (have) await patch('wishlist', have.id, { deleted_at: nowIso() }); return wishes(); }
+    if (w.bought !== undefined && have) { await patch('wishlist', have.id, { bought_at: w.bought ? nowIso() : null }); return wishes(); }
+    const name = String(w.name || '').trim(); if (!name) throw 'Give it a name';
+    const num = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return n > 0 ? r2(n) : null; };
+    await put('wishlist', Object.assign(have ? { id: have.id } : { added_by: D.person || 'Me' }, { name: name.slice(0, 80), price: num(w.price), target: num(w.target),
+      for_whom: String(w.forWho || '').trim() || null, link: /^https?:\/\//i.test(String(w.link || '').trim()) ? String(w.link).trim().slice(0, 500) : null, notes: String(w.notes || '').trim().slice(0, 300) || null }));
+    return wishes();
+  },
   async apiSaveAccount(a) {
     const have = live('accounts').find(x => x.name === String(a.old || a.name || '').trim());
     if (a.remove) { if (have) await patch('accounts', have.id, { deleted_at: nowIso() }); return accounts(); }
@@ -538,6 +548,8 @@ function items() {
       group: i.item_type || 'Other', receipt: r.number || r.id, row: pay && !pay.deleted_at ? Number(pay.seq) : 0 };
   }).filter(Boolean).sort((a, b) => a.ts - b.ts);
 }
+function wishes() { return live('wishlist').map(w => ({ id: w.id, name: w.name, price: Number(w.price) || 0, target: Number(w.target) || 0, forWho: w.for_whom || '', link: w.link || '',
+  notes: w.notes || '', by: w.added_by || '', bought: w.bought_at ? new Date(w.bought_at).getTime() : 0, ts: new Date(w.updated_at).getTime() })); }
 function goals() { return live('goals').map(g => ({ name: g.name, kind: g.kind || 'Goal', amount: Number(g.target) || 0, before: Number(g.saved) || 0, due: g.due ? new Date(g.due).getTime() : 0, notes: g.notes || '' })); }
 function accounts() { return live('accounts').map(a => ({ name: a.name, kind: a.kind, amount: Number(a.amount), ts: new Date(a.updated_at).getTime() })); }
 function cashLeft(tx) {

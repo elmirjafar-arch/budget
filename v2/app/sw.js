@@ -1,7 +1,7 @@
 // Keeps the app on the phone so it opens instantly and offline: shows the saved copy at once, checks for a newer
 // version in the background, and tells the app when there is one (the app then reloads itself once).
 // The family's data does not go through here (the app keeps it and syncs it with the database).
-const CACHE = 'budget-v2-shell-3';
+const CACHE = 'budget-v2-shell-4';
 const SHELL = ['./', './index.html', './manifest.json', './backend.js', './ui.js', '../shared/readers.js', '../shared/logic.js', '../shared/import.js', '../../icon-192.png', '../../apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -31,7 +31,8 @@ self.addEventListener('fetch', (e) => {
         // a different app file than the one on the phone = a new version was published
         if (saved && !lib) {
           const [a, b] = await Promise.all([savedText, r.clone().text()]);
-          if (a !== b) { await c.put(key, r.clone()); await tellUpdated(); return r; }
+          // fetch every app file again before the app reloads, so new screens never meet an old data layer
+          if (a !== b) { await c.put(key, r.clone()); await c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))).catch(() => {}); await tellUpdated(); return r; }
         }
         await c.put(key, r.clone());
       }

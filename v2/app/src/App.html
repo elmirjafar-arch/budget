@@ -410,6 +410,10 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 
 /* ---------- money flow ---------- */
 .flowwrap { margin: 0 -6px; }
+/* ---------- wishlist ---------- */
+.wish .t2 { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; } .wish .t2.good { color: var(--good); font-weight: 600; } .wish .t2.warn { color: var(--warn); }
+.wish-ic { background: color-mix(in srgb, #bf5af2 16%, transparent) !important; }
+.wish-done { font-size: 13px; color: var(--text-2); padding: 8px 0 0; } .wish-done s { color: var(--text-3); }
 /* ---------- anomaly radar ---------- */
 .radar-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); margin-right: 8px; vertical-align: 2px; box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 60%, transparent); animation: radarPing 2s ease-out infinite; }
 @keyframes radarPing { 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -836,6 +840,9 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <div class="list" id="billsList"></div>
     </div>
 
+    <div class="card" id="wishCard"><h2>Wishlist <a href="#" class="addlink" id="wishAdd">+ Add</a></h2>
+      <div class="note" style="margin:-6px 0 4px" id="wishSub">Things you plan to buy · shared with the family</div>
+      <div class="list" id="wishList"></div><div id="wishBought"></div></div>
     <div class="card"><h2>Savings goals <a href="#" class="addlink" data-add="Goal">+ Add</a></h2><div class="list" id="goalList"></div>
       <div class="note">Savings &amp; investing payments count towards a goal when their subcategory or note names it (e.g. note "trip").</div></div>
     <div class="card"><h2>Yearly costs <a href="#" class="addlink" data-add="Yearly">+ Add</a></h2><div class="list" id="yearlyList"></div></div>
@@ -1367,7 +1374,81 @@ function nextYearly(g) {
   while (d.getTime() < Date.now() - 864e5) d = new Date(d.getFullYear() + 1, d.getMonth(), d.getDate());
   return d.getTime();
 }
+// ---------- wishlist: what we plan to buy, and whether now is a good time ----------
+const wishWords = (n) => String(n || '').toLowerCase().replace(/[əə]/g, 'e').replace(/[ı]/g, 'i').replace(/[ö]/g, 'o').replace(/[ü]/g, 'u').replace(/[ç]/g, 'c').replace(/[ş]/g, 's').replace(/[ğ]/g, 'g')
+  .split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+function wishInsight(w) {
+  const now = Date.now(), words = wishWords(w.name);
+  const hits = words.length ? (S.data.items || []).filter(x => { const iw = wishWords(x.item + ' ' + (x.raw || '')).join(' '); return words.every(k => iw.includes(k)); }) : [];
+  if (hits.length) {
+    hits.sort((a, b) => b.ts - a.ts);
+    const last = hits[0], lp = pwUnitPrice(last);
+    const prev = hits.filter(x => x.ts < last.ts - 864e5 && x.ts > now - 120 * 864e5).map(pwUnitPrice);
+    const avg = prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : 0;
+    const recent = hits.filter(x => x.ts > now - 60 * 864e5), cheap = recent.slice().sort((a, b) => pwUnitPrice(a) - pwUnitPrice(b))[0];
+    const where = cheap && cheap.shop ? ` · cheapest lately: ${esc(cheap.shop)} ${m(pwUnitPrice(cheap))}` : '';
+    const when = `${new Date(last.ts).getDate()} ${MONTHS[new Date(last.ts).getMonth()]}`;
+    if (w.target && lp <= w.target) return { cls: 'good', go: true, txt: `✓ Buy now: ${m(lp)} at ${esc(last.shop || 'the shop')} on ${when}, under your ${m(w.target)}`, price: lp };
+    if (avg && lp <= avg * .95) return { cls: 'good', go: true, txt: `Good price: ${m(lp)} on ${when} (usually ${m(avg)})${where}`, price: lp };
+    if (avg && lp >= avg * 1.08) return { cls: 'warn', txt: `Pricier than usual: ${m(lp)} (usually ${m(avg)}) · maybe wait${where}`, price: lp };
+    return { cls: '', txt: `Last ${m(lp)} on ${when}${where}`, price: lp };
+  }
+  if (!w.price) return { cls: '', txt: 'Add a price to see when it fits' };
+  // no receipts for it: does this month have room for it?
+  const m0 = startOfMonth(new Date()).getTime();
+  const spent = S.data.tx.filter(t => t.ts >= m0 && isSpend(t)).reduce((a, t) => a + t.amount, 0);
+  const bud = S.data.budget.filter(b => !notSpending(b.cat)).reduce((a, b) => a + b.amount, 0);
+  const pay = Number(S.data.pay || 0);
+  const room = bud ? bud - spent : pay ? pay - spent : 0;
+  if (room >= w.price) return { cls: 'good', go: true, txt: `This month has room: ${m(room, false)} left ${bud ? 'in the budget' : 'from your pay'}` };
+  // what's usually left over each month → how many months to put it aside
+  const past = [1, 2, 3].map(i => { const a = addMonths(new Date(m0), -i).getTime(), b = addMonths(new Date(m0), -i + 1).getTime(); return S.data.tx.filter(t => t.ts >= a && t.ts < b && isSpend(t)).reduce((x, t) => x + t.amount, 0); }).filter(v => v > 0);
+  const avgSpend = past.length ? past.reduce((a, b) => a + b, 0) / past.length : 0, spare = (pay || bud) - avgSpend;
+  if (spare > 0) { const n = Math.ceil(w.price / spare); const d = addMonths(new Date(), n); return { cls: '', txt: `Not this month · putting aside what's usually left (${m(spare, false)}/mo), by ${MONTHS[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}` }; }
+  return { cls: 'warn', txt: room > 0 ? `Not this month · ${m(room, false)} left` : 'Not this month · the budget is used up' };
+}
+function renderWish() {
+  if (!$('wishList')) return;
+  const all = S.data.wishes || [], open = all.filter(w => !w.bought), done = all.filter(w => w.bought).sort((a, b) => b.bought - a.bought);
+  const ins = open.map(w => [w, wishInsight(w)]).sort((a, b) => (b[1].go ? 1 : 0) - (a[1].go ? 1 : 0) || a[0].ts - b[0].ts);
+  $('wishList').innerHTML = ins.length ? ins.map(([w, i]) => `<div class="cell wish" data-wish="${w.id}"><div class="ic wish-ic">${i.go ? '✨' : '🎁'}</div>
+      <div class="mid"><div class="t1"><span>${esc(w.name)}</span>${w.forWho ? `<em class="flag">${esc(w.forWho)}</em>` : ''}</div><div class="t2 ${i.cls}">${i.txt}</div></div>
+      <div class="end num">${w.price ? m(w.price, false) : i.price ? m(i.price) : ''}</div></div>`).join('')
+    : '<div class="empty">Nothing yet · add things you plan to buy, from milk to a new TV</div>';
+  const total = open.reduce((a, w) => a + (w.price || 0), 0);
+  $('wishSub').textContent = open.length ? `${open.length} thing${open.length === 1 ? '' : 's'}${total ? ' · about ' + m(total, false) + ' in all' : ''}${ins.some(x => x[1].go) ? ' · ✨ = good time to buy' : ''}` : 'Things you plan to buy · shared with the family';
+  $('wishBought').innerHTML = done.length ? `<div class="wish-done">Bought: ${done.slice(0, 5).map(w => `<s>${esc(w.name)}</s>`).join(' · ')}${done.length > 5 ? ' · +' + (done.length - 5) : ''}</div>` : '';
+}
+function openWish(id) {
+  const w = (S.data.wishes || []).find(x => x.id === id) || {};
+  const who = ['Me', 'Parvin', 'Atilla', 'Home'];
+  openSheet(`<div class="navbar"><button id="wsCancel">Cancel</button><div class="nt">${w.id ? 'Wish' : 'New wish'}</div><button id="wsSave">Save</button></div>
+    <div class="form">
+      <label class="fr"><span>What</span><input id="wsName" value="${esc(w.name || '')}" placeholder="e.g. Olive oil 1 L, a new TV" autocomplete="off"></label>
+      <label class="fr"><span>About</span><input id="wsPrice" type="number" inputmode="decimal" value="${w.price || ''}" placeholder="₼"></label>
+      <label class="fr"><span>Buy under</span><input id="wsTarget" type="number" inputmode="decimal" value="${w.target || ''}" placeholder="₼ (optional)"></label>
+      <div class="fr segrow"><span>For</span><div class="seg2" id="wsFor">${who.map(x => `<button type="button" data-w="${x}" aria-pressed="${w.forWho === x}">${x}</button>`).join('')}</div></div>
+      <label class="fr"><span>Link</span><input id="wsLink" value="${esc(w.link || '')}" placeholder="https://… (optional)" autocomplete="off"></label>
+      <label class="fr"><span>Note</span><input id="wsNotes" value="${esc(w.notes || '')}" placeholder="size, colour…" autocomplete="off"></label>
+    </div>
+    <div class="note" style="padding:8px 16px">For things on your receipts (food, household), the app compares prices and shows ✨ when it's cheaper than usual or under your "Buy under" price. For bigger things it checks whether this month's budget has room.${w.by ? ' · Added by ' + esc(w.by) : ''}</div>
+    ${w.id ? `<div style="display:flex;gap:10px;padding:8px 16px 24px">${/^https?:\/\//i.test(w.link || "") ? `<a class="chip-btn press" href="${esc(w.link)}" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:12px;text-decoration:none">Open link</a>` : ''}
+      <button class="chip-btn press" id="wsBought" style="flex:1;padding:12px">✓ Bought</button><button class="chip-btn press" id="wsDel" style="flex:1;padding:12px;color:var(--crit)">Delete</button></div>` : ''}`);
+  let forWho = w.forWho || '';
+  $('wsFor').onclick = (e) => { const b = e.target.closest('[data-w]'); if (!b) return; forWho = forWho === b.dataset.w ? '' : b.dataset.w; $('wsFor').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.w === forWho)); };
+  $('wsCancel').onclick = closeSheet;
+  const save = async (extra) => { try { S.data.wishes = await call('apiSaveWish', Object.assign({ id: w.id, name: $('wsName').value, price: $('wsPrice').value, target: $('wsTarget').value, forWho, link: $('wsLink').value, notes: $('wsNotes').value }, extra || {})); closeSheet(); render(); return true; } catch (e) { toast(e); return false; } };
+  $('wsSave').onclick = () => save();
+  if (w.id) {
+    $('wsBought').onclick = async () => { if (await save({ bought: true })) { toast('🎉 Bought: ' + w.name); confettiBurst(); } };
+    $('wsDel').onclick = () => save({ remove: true });
+  } else setTimeout(() => $('wsName').focus(), 350);
+}
+$('wishAdd').onclick = (e) => { e.preventDefault(); openWish(null); };
+$('wishList').addEventListener('click', (e) => { const c = e.target.closest('[data-wish]'); if (c) { e.stopPropagation(); openWish(c.dataset.wish); } });
+
 function renderPlan() {
+  renderWish();
   const goals = (S.data.goals || []).filter(g => g.kind === 'Goal'), yearly = (S.data.goals || []).filter(g => g.kind === 'Yearly');
   $('goalList').innerHTML = goals.length ? goals.map(g => {
     const saved = goalSaved(g), pct = g.amount ? Math.min(100, saved / g.amount * 100) : 0;
@@ -2609,6 +2690,7 @@ function openPasteReceipt() {
   const show = () => {
     const txt = $('prText').value; ready = false; $('prSave').disabled = true;
     if (!txt.trim()) { $('prOut').innerHTML = ''; return; }
+    if (typeof V2.readReceipt !== 'function') { $('prOut').innerHTML = '<div class="note">The app is still updating · close it and open it again</div>'; return; }
     let r; try { r = V2.readReceipt(txt); } catch (e) { $('prOut').innerHTML = `<div class="note">${esc(String(e))}</div>`; return; }
     const head = r.items.length ? `<div class="wi-goal"><span><b>${esc(r.shop || 'Receipt')}</b><small>${r.date ? new Date(r.date).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}${r.no ? ' · № ' + esc(r.no) : ''}</small></span><b class="num">${r.total ? m(r.total) : ''}</b></div>` : '';
     const list = r.items.map(it => `<div class="wi-goal"><span>${esc(it.name)}<small class="num">${it.qty} ${esc(it.unit || '')} × ${m(it.price)}</small></span><span class="num">${m(it.total)}</span></div>`).join('');
@@ -2629,6 +2711,7 @@ function openPasteReceipt() {
     const pr = $('prProg'); pr.hidden = false;
     try {
       const texts = await ocrImages(files, (i, p) => { pr.textContent = `Reading ${files.length > 1 ? 'picture ' + (i + 1) + ' of ' + files.length : 'the picture'}… ${Math.round(p * 100)}%`; });
+      if (typeof V2.joinReceiptParts !== 'function') throw 'The app is still updating · close it and open it again';
       const joined = V2.joinReceiptParts(texts);
       $('prText').value = joined || texts.join('\n'); pr.hidden = true; show();
     } catch (err) { pr.textContent = '⚠ ' + (err && err.message ? err.message : err); }
@@ -2915,6 +2998,7 @@ function radarFlags() {
     const h = new Date(t.ts).getHours();
     if (h < 5 && lateAll <= 4) out.push({ k: 'late-' + t.ts, e: '🌙', t: `Payment at ${String(h).padStart(2, '0')}:${String(new Date(t.ts).getMinutes()).padStart(2, '0')}`, s: `${m(t.amount)} · ${esc(label(t))} · ${new Date(t.ts).getDate()} ${MONTHS[new Date(t.ts).getMonth()]}`, row: t });
   });
+  (S.data.wishes || []).filter(w => !w.bought).forEach(w => { const i = wishInsight(w); if (i.go && i.price) out.push({ k: 'wish-' + w.id + '-' + i.price, e: '✨', t: `Wishlist: ${esc(w.name)}`, s: i.txt, wish: w.id }); });
   let ok = []; try { ok = JSON.parse(localStorage.getItem('v2-radar-ok') || '[]'); } catch (e) {}
   return out.filter(f => !ok.includes(f.k));
 }
@@ -2930,7 +3014,7 @@ function renderRadar() {
       ok.push(okB.dataset.rok); try { localStorage.setItem('v2-radar-ok', JSON.stringify(ok.slice(-300))); } catch (x) {}
       const row = okB.closest('.rd'); row.classList.add('gone'); setTimeout(renderRadar, CALM() ? 0 : 340); return; }
     const rd = e.target.closest('.rd'); if (!rd) return; e.stopPropagation();
-    const f = flags[Number(rd.dataset.i)]; if (f.go === 'review') showView('review'); else if (f.row) openEdit(f.row.row, f.row.ts);
+    const f = flags[Number(rd.dataset.i)]; if (f.go === 'review') showView('review'); else if (f.wish) openWish(f.wish); else if (f.row) openEdit(f.row.row, f.row.ts);
   };
 }
 
