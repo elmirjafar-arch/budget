@@ -15,17 +15,17 @@ export async function widgetData(sql, key, tz = 'Asia/Baku') {
                       extract(day from now() at time zone ${tz})::int as today),
     spend as (select t.amount, t.ts from transactions t left join categories c on c.id = t.category_id, b
               where t.household_id = ${hid} and t.deleted_at is null and t.type = 'expense' and t.ts >= b.m0
-                and (c.kind in ('Fixed', 'Flexible') or c.id is null))
+                and (c.kind in ('Fixed', 'Flexible', 'Repayment') or c.id is null))
     select (select coalesce(sum(amount), 0) from spend)::float as spent,
            (select coalesce(sum(amount), 0) from spend, b where spend.ts >= b.d0)::float as today,
            (select coalesce(sum(bu.amount), 0) from budgets bu join categories c on c.id = bu.category_id
-              where bu.household_id = ${hid} and bu.deleted_at is null and bu.subcategory_id is null and bu.month is null and c.kind in ('Fixed', 'Flexible'))::float as budget,
+              where bu.household_id = ${hid} and bu.deleted_at is null and bu.subcategory_id is null and bu.month is null and c.kind in ('Fixed', 'Flexible', 'Repayment'))::float as budget,
            b.days, b.today as day from b`;
   const [last] = await sql`select coalesce(t.what, t.merchant, c.name, 'Payment') as name, t.amount::float as amount, t.ts, t.type, t.paid_by, coalesce(c.name, 'Uncategorized') as cat
     from transactions t left join categories c on c.id = t.category_id
     where t.household_id = ${hid} and t.deleted_at is null and t.type in ('expense', 'income') order by t.ts desc limit 1`;
   const [top] = await sql`select c.name, sum(t.amount)::float as v from transactions t join categories c on c.id = t.category_id
-    where t.household_id = ${hid} and t.deleted_at is null and t.type = 'expense' and c.kind in ('Fixed', 'Flexible')
+    where t.household_id = ${hid} and t.deleted_at is null and t.type = 'expense' and c.kind in ('Fixed', 'Flexible', 'Repayment')
       and t.ts >= date_trunc('month', now() at time zone ${tz}) at time zone ${tz} group by c.name order by 2 desc limit 1`;
   const left = w.budget - w.spent, daysLeft = Math.max(1, w.days - w.day + 1);
   const r2 = (v) => Math.round(v * 100) / 100;

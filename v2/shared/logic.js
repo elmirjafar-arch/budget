@@ -5,7 +5,7 @@ import {
   titleCase_, isAutoNotice_, isTransferWord_, hasSender_, mergeReceiptText_, receiptNewLines_, parseReceipt_,
 } from './readers.js';
 
-const NOT_SPENDING = ['Saving', 'Repayment', 'Reimbursable', 'Transfer'];
+const NOT_SPENDING = ['Saving', 'Reimbursable', 'Transfer'];
 const digits = (v) => String(v || '').replace(/\D/g, '');
 
 // rules: [{ keyword, category, subcategory, display_name, kind, sort }] → ready to match, in "sort" order (first match wins,
@@ -131,7 +131,7 @@ export function paymentMessage(tx, merged, kind) {
   if (tx.one_off) return '✅ ' + amount + at + ' → ' + catText + ' · one-off';
   if (kind === 'Saving') return '💰 ' + amount + at + ' → ' + catText + ' · saved, not spending';
   if (kind === 'Reimbursable') return '🤝 ' + amount + at + ' · paid for ' + (sub || 'others') + ' · they owe you, not spending';
-  if (kind === 'Repayment') return '💳 ' + amount + at + ' → ' + catText + ' · repaid, not spending';
+  if (kind === 'Repayment') return '💳 ' + amount + at + ' → ' + catText + ' · debt repayment';
   return '✅ ' + amount + at + ' → ' + catText;
 }
 export const isSpending = (kind) => NOT_SPENDING.indexOf(kind) === -1;

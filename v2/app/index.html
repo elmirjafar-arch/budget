@@ -205,7 +205,7 @@ body.scrolled .topbar .small { opacity: 1; }
 @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .sheet { background: #1c1c1e; } }
 .sheet.on { transform: none; }
 .sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--text-3); opacity: .5; margin: 6px auto 0; }
-.navbar { position: sticky; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 8px 16px 6px; background: inherit; z-index: 1; }
+.navbar { position: sticky; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 8px 16px 6px; background: var(--bg); z-index: 2; }
 .navbar .nt { font-weight: 600; font-size: 17px; text-align: center; }
 .navbar button { border: 0; background: none; color: var(--accent); font-size: 17px; cursor: pointer; padding: 6px 0; }
 .navbar button:last-child { justify-self: end; font-weight: 600; }
@@ -505,6 +505,23 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .wx-week div { flex: 1; text-align: center; font-size: 12px; opacity: .9; } .wx-week div b { display: block; font-size: 20px; margin: 3px 0; opacity: 1; }
 .wx-week div.now { background: rgba(255,255,255,.22); border-radius: 12px; padding: 4px 0; }
 .wx-notes { font-size: 14px; line-height: 1.4; } .wx-notes div { padding: 7px 0 0; border-top: 1px solid rgba(255,255,255,.25); margin-top: 7px; }
+
+/* ---------- what-if time machine ---------- */
+.wi-head { padding: 0 16px 4px; }
+.wi-top { position: sticky; top: 46px; z-index: 1; background: var(--bg); padding: 4px 0 6px; border-bottom: .5px solid var(--sep); }
+.wi-big { display: flex; gap: 10px; margin: 8px 0 6px; }
+.wi-big > div { flex: 1; background: var(--fill); border-radius: 14px; padding: 10px 12px; }
+.wi-big small { display: block; font-size: 12px; color: var(--text-2); font-weight: 600; }
+.wi-big b { font-size: 22px; } .wi-big .good { color: var(--good); } .wi-big .bad { color: var(--crit); }
+.wi-chart { width: 100%; height: 110px; display: block; }
+.wi-sl { padding: 10px 0; border-bottom: .5px solid var(--sep); }
+.wi-sl .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+.wi-sl .top b { font-variant-numeric: tabular-nums; } .wi-sl .top small { color: var(--text-2); font-size: 12px; }
+.wi-sl input[type=range] { width: 100%; margin: 8px 0 0; accent-color: var(--accent); }
+.wi-goal { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: .5px solid var(--sep); font-size: 15px; }
+.wi-goal small { display: block; color: var(--text-2); font-size: 12px; } .wi-goal .sooner { color: var(--good); font-weight: 700; } .wi-goal .later { color: var(--crit); font-weight: 700; }
+.wi-sec { font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .02em; margin: 16px 0 2px; }
+.wi-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .wi-row input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 0; background: var(--fill); font: inherit; color: var(--text); }
 /* ---------- gestures ---------- */
 #ptr { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 50%; z-index: 30; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%;
   background: var(--surface); box-shadow: 0 2px 10px rgba(0,0,0,.12); display: grid; place-items: center; opacity: 0; transform: translateY(-50px); pointer-events: none; }
@@ -643,6 +660,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
     <div class="card" id="flowCard">
       <h2><span id="flowTitle">Money flow</span><span style="display:flex;gap:6px"><button class="chip-btn press" id="flowPlay" aria-label="Play month by month">▶ Play</button></span></h2>
       <div class="note" style="margin:-6px 0 6px" id="flowSub">Who paid, which category, which subcategory · tap a stream</div>
+      <div class="note" style="margin:-2px 0 8px"><a href="#" id="flowPay" style="color:var(--accent);text-decoration:none">Set your monthly pay</a></div>
       <div class="flowwrap"><svg id="flowSvg" viewBox="0 0 360 420" role="img" aria-label="Money flow from who paid to categories and subcategories"></svg></div>
     </div>
     <div class="card">
@@ -663,11 +681,11 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <div class="legend">
         <div class="row"><i style="background:var(--s1)"></i><span>Fixed bills</span><b class="num" id="sFixed">—</b></div>
         <div class="row"><i style="background:var(--s1);opacity:.4"></i><span>Flexible</span><b class="num" id="sFlex">—</b></div>
-        <div class="row"><i style="background:var(--s2)"></i><span>Saved &amp; invested</span><b class="num" id="sSaved">—</b></div>
-        <div class="row"><i style="background:var(--s2);opacity:.45"></i><span>Debt repaid</span><b class="num" id="sRepaid">—</b></div>
+        <div class="row"><i style="background:var(--s1);opacity:.7"></i><span>Debt &amp; taksit</span><b class="num" id="sRepaid">—</b></div>
+        <div class="row"><i style="background:var(--s2)"></i><span>Saved &amp; set aside</span><b class="num" id="sSaved">—</b></div>
         <div class="row"><i style="background:var(--text-3)"></i><span>Paid for others</span><b class="num" id="sOthers">—</b></div>
       </div>
-      <div class="note">Spending is Fixed + Flexible. Savings, repayments and money paid for others leave your account but aren't spending.</div>
+      <div class="note">Spending is Fixed + Flexible + debt &amp; taksit. Savings (like Pari's and Atilla's money) and money paid for others leave your account but aren't spending.</div>
     </div>
 
     <div class="card" id="calCard" hidden><h2>Day by day <small id="calSub"></small></h2><div class="cal" id="calGrid"></div>
@@ -746,6 +764,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
   </section>
 
   <section class="view" id="v-plan" hidden>
+    <button class="fixme press" id="wiBtn"><span class="dot" style="background:linear-gradient(135deg,#5e5ce6,#bf5af2)">⏳</span><span class="txt">What if…<small>Try changes and watch your year and goals move</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="planBudgets" style="margin-top:0"><span class="dot" style="background:var(--accent)">₼</span><span class="txt">Budgets<small>Category and subcategory amounts</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card" id="billsCard" hidden>
       <h2>Bills &amp; subscriptions <small id="billsSub"></small></h2>
@@ -893,7 +912,7 @@ function ago(t) { const mins = Math.round((Date.now() - t) / 6e4); return mins <
 function setSync(state) { const b = $('reload'); b.classList.toggle('syncing', state === 'syncing'); b.classList.toggle('stale', state === 'stale'); }
 const fp = (t) => ({ ts: t.ts, amount: t.amount, where: t.where, what: t.what });
 const kindOf = (c) => ((S.data && S.data.budget.find(b => b.cat === c)) || {}).type || 'Flexible';
-const notSpending = (c) => ['Saving', 'Repayment', 'Reimbursable', 'Transfer'].includes(kindOf(c));
+const notSpending = (c) => ['Saving', 'Reimbursable', 'Transfer'].includes(kindOf(c));   // taksit & debt repayment count as spending
 const isReimb = (t) => kindOf(t.cat) === 'Reimbursable';
 // Income = money in, except someone paying you back for what you paid for them.
 const isIncome = (t) => t.type === 'income' && !isReimb(t);
@@ -1859,7 +1878,7 @@ function openBudgets() {
   openSheet(`<div class="navbar"><button id="bCancel">Cancel</button><div class="nt">Budgets</div><button id="bSave">Save</button></div>
     <div class="amounthead"><div class="a num rnd" id="bTotal">—</div><div class="sumline">monthly spending budget (Fixed + Flexible)</div></div>
     ${groups.map(([g, title]) => {
-      const items = rows.map((b, i) => [b, i]).filter(([b]) => g === 'other' ? !['Fixed', 'Flexible'].includes(b.type) : b.type === g);
+      const items = rows.map((b, i) => [b, i]).filter(([b]) => g === 'other' ? !['Fixed', 'Flexible', 'Repayment'].includes(b.type) : g === 'Fixed' ? ['Fixed', 'Repayment'].includes(b.type) : b.type === g);
       return items.length ? `<div class="ghead">${title}</div><div class="form">${items.map(([b, i]) => row(b, i)).join('')}</div>` : '';
     }).join('')}
     <div class="ghead">Add a category</div>
@@ -2104,7 +2123,7 @@ function renderOverview(rows, spend) {
   $('sSaved').textContent = m(byKind.Saving, false); $('sRepaid').textContent = m(byKind.Repayment, false);
   $('sOthers').textContent = m(byKind.Reimbursable, false);
   const outTotal = Object.values(byKind).reduce((x, y) => x + y, 0) || 1;
-  const seg = [['Fixed', 'var(--s1)', 1], ['Flexible', 'var(--s1)', .4], ['Saving', 'var(--s2)', 1], ['Repayment', 'var(--s2)', .45], ['Reimbursable', 'var(--text-3)', 1]];
+  const seg = [['Fixed', 'var(--s1)', 1], ['Flexible', 'var(--s1)', .4], ['Saving', 'var(--s2)', 1], ['Repayment', 'var(--s1)', .7], ['Reimbursable', 'var(--text-3)', 1]];
   $('splitBar').innerHTML = seg.filter(x => byKind[x[0]] > 0).map(x => `<i style="width:${byKind[x[0]] / outTotal * 100}%;background:${x[1]};opacity:${x[2]}"></i>`).join('');
 
   // who owes you (all time, ignores period and filters)
@@ -2631,27 +2650,40 @@ function renderFlow(rows) {
   // left: who paid (you, Parvin) — no income needed
   const other = (window.V2 && V2.family && (V2.family().members || []).find(x => x.person !== V2.family().person) || {}).person || 'Wife';
   const payers = group(out, t => (t.by === 'Wife' ? other : 'You'));
-  let L = payers.map(([k, v], i) => ({ k, v, c: i ? '#ff375f' : '#0a84ff' }));
+  let L = payers.map(([k, v]) => ({ k, v, c: k === 'You' ? '#0a84ff' : '#ff375f' }));
   // middle: where it went (categories), plus what's left over
-  const kindLabel = { Saving: 'Saved & invested', Repayment: 'Debt repaid', Reimbursable: 'Paid for others' };
-  let M = top(group(out, t => kindLabel[kindOf(t.cat)] || t.cat), 9, 'Other').map(([k, v], i) => ({ k, v, c: (LOOK[k] || [])[1] || DN_COLORS[i % DN_COLORS.length] }));
+  const kindLabel = { Repayment: 'Debt & taksit', Reimbursable: 'Paid for others' };
+  // money set aside (Pari's salary, Atilla's money, savings) is not spending, but it still comes out of your pay: each gets its own stream
+  const isAside = (t) => kindOf(t.cat) === 'Saving' || /salary|maa[sş]h?\b/i.test(t.sub || '');
+  const midKey = (t) => isAside(t) ? (t.sub && t.sub !== 'General' ? t.sub : t.cat) : (kindLabel[kindOf(t.cat)] || t.cat);
+  const aside = new Set(out.filter(isAside).map(midKey));
+  const spendM = top(group(out.filter(t => !isAside(t)), midKey), aside.size > 2 ? 7 : 9, 'Other');
+  let M = spendM.map(([k, v], i) => ({ k, v, c: (LOOK[k] || [])[1] || DN_COLORS[i % DN_COLORS.length] }))
+    .concat(group(out.filter(isAside), midKey).map(([k, v]) => ({ k, v, c: '#30d158', aside: true })));
+  // your monthly pay: whatever you didn't pay out is shown as what's left
+  const pay = S.range === 'month' ? Number(S.data.pay || 0) : 0;
+  const youOut = sum(out.filter(t => t.by !== 'Wife')), leftover = pay > youOut ? pay - youOut : 0;
+  if (leftover > 0) M.push({ k: 'Left from pay', v: leftover, c: '#8e8e93', left: true });
   // right: the subcategories of each category (top 3, the rest together)
   const R = [];
   M.forEach(mn => {
-    if (mn.left || kindLabel[mn.k] === undefined && !out.some(t => t.cat === mn.k)) return;
-    const subs = top(group(out.filter(t => t.cat === mn.k), t => t.sub && t.sub !== 'General' ? t.sub : mn.k), 3, 'more ' + mn.k);
+    if (mn.left || mn.aside || mn.k === 'Other') return;
+    const inM = out.filter(t => !isAside(t) && midKey(t) === mn.k);
+    const subs = top(group(inM, t => t.sub && t.sub !== 'General' ? t.sub : t.cat), 3, 'more ' + mn.k);
     subs.forEach(([k, v]) => R.push({ k, v, c: mn.c, parent: mn.k }));
   });
   // layout
   const H = 400, top0 = 10, W = 360, nw = 6, X = [2, 172, 352];
-  const tot = tOut;
+  if (leftover > 0) { const you = L.find(x => x.k === 'You'); if (you) you.v += leftover; else L.unshift({ k: 'You', v: leftover, c: '#0a84ff' }); }
+  L.forEach(x => { if (x.k === 'You' && pay) x.k = 'Your pay'; });
+  const tot = tOut + leftover;
   const place = (col, gap) => { const n = col.length, g = Math.min(gap, (H - 40) / Math.max(1, n)); const sc = (H - g * (n - 1)) / tot; let y = top0; col.forEach(nd => { nd.h = Math.max(1.5, nd.v * sc); nd.y = y; y += nd.h + g; nd.o1 = 0; nd.o2 = 0; }); };
   place(L, 10); place(M, 6); place(R, 3);
   const links = [];
   // who paid → which category: the real amounts each person paid in it
-  const payerOf = (t) => (t.by === 'Wife' ? other : 'You');
-  const midOf = (t) => { const k = kindLabel[kindOf(t.cat)] || t.cat; return M.find(x => x.k === k) ? k : 'Other'; };
-  L.forEach(a => M.forEach(b => { const v = sum(out.filter(t => payerOf(t) === a.k && midOf(t) === b.k)); if (v > 0) links.push({ a, b, v, c: b.c }); }));
+  const payerOf = (t) => (t.by === 'Wife' ? other : pay ? 'Your pay' : 'You');
+  const midOf = (t) => { const k = midKey(t); return M.find(x => x.k === k) ? k : 'Other'; };
+  L.forEach(a => M.forEach(b => { const v = b.left ? (a.k === 'Your pay' || a.k === 'You' ? leftover : 0) : sum(out.filter(t => payerOf(t) === a.k && midOf(t) === b.k)); if (v > 0) links.push({ a, b, v, c: b.c }); }));
   R.forEach(r => { const p = M.find(x => x.k === r.parent); if (p) links.push({ a: p, b: r, v: r.v, c: r.c }); });
   const scA = (nd) => nd.h / nd.v;
   let paths = '', streams = '';
@@ -2680,7 +2712,11 @@ function renderFlow(rows) {
   svg.innerHTML = paths + streams + nodes;
   if (replay) { svg.classList.remove('enter'); void svg.getBoundingClientRect(); svg.classList.add('enter'); }
   const bud = budgetFor('');
-  $('flowSub').textContent = `${m(tOut, false)} out` + (bud && S.range === 'month' ? ` · budget ${m(bud, false)}` + (tOut <= bud ? `, ${m(bud - tOut, false)} left` : `, ${m(tOut - bud, false)} over`) : '') + ' · who paid → category → subcategory · tap a stream';
+  const asideSum = M.filter(x => x.aside).reduce((a, x) => a + x.v, 0), spentSum = tOut - asideSum;
+  $('flowSub').textContent = pay
+    ? `From your ${m(pay, false)} pay: ${m(spentSum, false)} spent` + (asideSum ? `, ${m(asideSum, false)} set aside (` + M.filter(x => x.aside).map(x => x.k).join(', ') + ')' : '') + (leftover ? `, ${m(leftover, false)} left` : youOut > pay ? `, ${m(youOut - pay, false)} more than your pay` : '') + (pay && sum(out.filter(t => t.by === 'Wife')) ? ` · ${other} paid ${m(sum(out.filter(t => t.by === 'Wife')), false)} herself` : '') + ' · tap a stream'
+    : `${m(spentSum, false)} spent` + (asideSum ? ` + ${m(asideSum, false)} set aside` : '') + (bud && S.range === 'month' ? ` · budget ${m(bud, false)}` + (spentSum <= bud ? `, ${m(bud - spentSum, false)} left` : `, ${m(spentSum - bud, false)} over`) : '') + ' · who paid → where it went · tap a stream';
+  $('flowPay').textContent = pay ? `Your pay: ${m(pay, false)} a month · change` : S.range === 'month' ? 'Set your monthly pay to see what\'s left of it' : '';
   if (S.flowFocus) flowFocus(S.flowFocus);
 }
 function flowFocus(k) {
@@ -2700,6 +2736,14 @@ $('flowSvg').addEventListener('click', (e) => {
   flowFocus(S.flowFocus === k ? null : k);
 });
 // play month by month: the streams redraw for each month of the last year
+$('flowPay').onclick = (e) => {
+  e.preventDefault();
+  openSheet(`<div class="navbar"><button id="pyCancel">Cancel</button><div class="nt">Your monthly pay</div><button id="pySave">Save</button></div>
+    <div class="wi-head"><div class="note" style="margin:8px 0 10px">What comes in each month. Money flow then shows how it splits: spending, Pari's and Atilla's money, savings and what's left. You don't need to log it as income.</div>
+    <div class="wi-row"><input id="pyAmt" type="number" inputmode="decimal" placeholder="₼ a month" value="${S.data.pay || ''}"></div></div>`);
+  $('pyCancel').onclick = closeSheet;
+  $('pySave').onclick = async () => { try { S.data.pay = await call('apiSetPay', $('pyAmt').value); closeSheet(); render(); toast(S.data.pay ? 'Saved' : 'Pay removed'); } catch (err) { toast(err); } };
+};
 $('flowPlay').onclick = () => {
   const b = $('flowPlay');
   if (S._flowPlay) { clearInterval(S._flowPlay); S._flowPlay = null; b.classList.remove('on'); b.textContent = '▶ Play'; return; }
@@ -3028,6 +3072,88 @@ function renderWeather() {
   if (billsLeft && safe !== null) notes.push(`Safe amount already sets aside <b class="num">${m(billsLeft, false)}</b> for bills still to come`);
   $('wxNotes').innerHTML = notes.map(n => `<div>${n}</div>`).join('');
 }
+
+
+// ---------- what-if time machine: change habits, watch the year and the goals move ----------
+function wiBaseline() {
+  // a normal month: the average of the last 3 full months, per category (one-off buys left out)
+  const m0 = startOfMonth(new Date()), a = addMonths(m0, -3).getTime(), b = m0.getTime();
+  const cats = {}; let saving = 0;
+  S.data.tx.filter(t => t.ts >= a && t.ts < b && t.type === 'expense').forEach(t => {
+    const k = kindOf(t.cat);
+    if (k === 'Saving') saving += t.amount;
+    else if (['Fixed', 'Flexible', 'Repayment'].includes(k) && !t.oneoff) cats[t.cat] = (cats[t.cat] || 0) + t.amount;
+  });
+  const first = Math.min(...S.data.tx.map(t => t.ts)), months = Math.max(1, Math.min(3, Math.round((b - Math.max(a, first)) / (30.44 * 864e5))));
+  Object.keys(cats).forEach(k => cats[k] /= months);
+  return { cats, saving: saving / months, months };
+}
+function openWhatIf() {
+  const B = wiBaseline();
+  const list = Object.entries(B.cats).filter(([k]) => kindOf(k) === 'Flexible' && !/transfer/i.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 7);
+  const W = S.wi = S.wi || { d: {}, extra: [], toSave: true };
+  const sliders = list.map(([k, v]) => `<div class="wi-sl"><div class="top"><span>${(LOOK[k] || ['•'])[0]} ${esc(k)} <small class="num">${m(v, false)}/mo now</small></span><b id="wiv-${btoa(unescape(encodeURIComponent(k))).replace(/=/g, '')}" class="num">0%</b></div>
+    <input type="range" min="-60" max="60" step="5" value="${W.d[k] || 0}" data-wi="${esc(k)}" aria-label="${esc(k)} change"></div>`).join('');
+  openSheet(`<div class="navbar"><button id="wiReset">Reset</button><div class="nt">What if…</div><button id="wiDone">Done</button></div>
+    <div class="wi-head"><div class="wi-top">
+      <div class="wi-big"><div><small>Each month</small><b class="num" id="wiMonth">—</b></div><div><small>Over a year</small><b class="num" id="wiYear">—</b></div></div>
+      <svg class="wi-chart" id="wiChart" viewBox="0 0 340 150" preserveAspectRatio="none"></svg>
+      <div class="note" id="wiChartNote" style="margin-top:2px"></div></div>
+      <div class="wi-sec">Change your habits</div>${sliders || '<div class="empty">Needs a month or two of history</div>'}
+      <div class="wi-sec">A new monthly cost (or one that stops)</div>
+      <div class="wi-row"><input id="wiName" placeholder="Name, e.g. Kindergarten"></div>
+      <div class="wi-row"><input id="wiAmt" type="number" inputmode="decimal" placeholder="₼ a month"><input id="wiFrom" type="month" value="${new Date().toISOString().slice(0, 7)}" aria-label="From month"></div>
+      <div class="wi-row"><button class="chip-btn press" id="wiAdd">+ Add cost</button><button class="chip-btn press" id="wiStop">− It stops</button></div>
+      <div id="wiExtra"></div>
+      <label class="wi-row" style="font-size:15px"><input type="checkbox" id="wiSave" ${W.toSave ? 'checked' : ''} style="flex:none;width:22px;height:22px"> Put what I save into my goals</label>
+      <div class="wi-sec">Your goals</div><div id="wiGoals"></div>
+    </div>`);
+  const draw = () => wiDraw(B, list);
+  $('sheetBody').oninput = (e) => { const r = e.target.closest('[data-wi]'); if (r) { W.d[r.dataset.wi] = Number(r.value); draw(); } if (e.target.id === 'wiSave') { W.toSave = e.target.checked; draw(); } };
+  $('sheetBody').onclick = (e) => { const x = e.target.closest('[data-wix]'); if (x) { W.extra.splice(Number(x.dataset.wix), 1); draw(); } };
+  const addCost = (sign) => { const n = $('wiName').value.trim() || (sign > 0 ? 'New cost' : 'Stopped cost'), v = Number($('wiAmt').value); if (!(v > 0)) return toast('Type the monthly amount');
+    const [y, mo] = ($('wiFrom').value || new Date().toISOString().slice(0, 7)).split('-').map(Number);
+    W.extra.push({ n, v: v * sign, from: new Date(y, mo - 1, 1).getTime() }); $('wiName').value = ''; $('wiAmt').value = ''; draw(); };
+  $('wiAdd').onclick = () => addCost(1); $('wiStop').onclick = () => addCost(-1);
+  $('wiDone').onclick = closeSheet;
+  $('wiReset').onclick = () => { S.wi = { d: {}, extra: [], toSave: true }; openWhatIf(); };
+  draw();
+}
+function wiDraw(B, list) {
+  const W = S.wi, start = startOfMonth(new Date());
+  const base = Object.values(B.cats).reduce((a, b) => a + b, 0);
+  const delta = list.reduce((a, [k, v]) => a + v * (W.d[k] || 0) / 100, 0);
+  list.forEach(([k]) => { const el = $('wiv-' + btoa(unescape(encodeURIComponent(k))).replace(/=/g, '')); if (el) { const p = W.d[k] || 0; el.textContent = (p > 0 ? '+' : '') + p + '%'; el.style.color = p < 0 ? 'var(--good)' : p > 0 ? 'var(--crit)' : ''; } });
+  // 12 months ahead, month by month
+  const months = Array.from({ length: 12 }, (_, i) => addMonths(start, i).getTime());
+  const extraAt = (ts) => W.extra.filter(x => x.from <= ts).reduce((a, x) => a + x.v, 0);
+  const now = months.map(() => base), what = months.map(ts => base + delta + extraAt(ts));
+  const yearDiff = what.reduce((a, v, i) => a + v - now[i], 0), monthDiff = delta + extraAt(start.getTime());
+  const fmtD = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + m(Math.abs(v), false);
+  $('wiMonth').textContent = fmtD(monthDiff); $('wiMonth').className = 'num ' + (monthDiff < 0 ? 'good' : monthDiff > 0 ? 'bad' : '');
+  $('wiYear').textContent = fmtD(yearDiff); $('wiYear').className = 'num ' + (yearDiff < 0 ? 'good' : yearDiff > 0 ? 'bad' : '');
+  // the chart: money spent over the next 12 months, now vs what-if (running total)
+  let c1 = 0, c2 = 0; const run1 = now.map(v => c1 += v), run2 = what.map(v => c2 += v);
+  const max = Math.max(1, ...run1, ...run2), x = (i) => 6 + i * (328 / 11), y = (v) => 140 - v / max * 128;
+  const line = (arr) => arr.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+  $('wiChart').innerHTML = `<path d="${line(run1)}" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="${line(run2)} L${x(11)},140 L${x(0)},140 Z" fill="${yearDiff <= 0 ? 'var(--good)' : 'var(--crit)'}" fill-opacity=".12"/>
+    <path d="${line(run2)}" fill="none" stroke="${yearDiff <= 0 ? 'var(--good)' : 'var(--crit)'}" stroke-width="2.6"/>
+    ${months.map((ts, i) => i % 2 ? '' : `<text x="${x(i)}" y="149" font-size="8" fill="var(--text-2)" text-anchor="middle">${MONTHS[new Date(ts).getMonth()]}</text>`).join('')}`;
+  $('wiChartNote').textContent = `Spending over the next 12 months: dashed = as now (${m(run1[11], false)}), line = what if (${m(run2[11], false)})`;
+  $('wiExtra').innerHTML = W.extra.map((e, i) => `<div class="wi-goal"><span>${e.v > 0 ? '＋' : '−'} ${esc(e.n)}<small>${m(Math.abs(e.v), false)}/month from ${MONTHS[new Date(e.from).getMonth()]} ${new Date(e.from).getFullYear()}</small></span><button class="chip-btn" data-wix="${i}">Remove</button></div>`).join('');
+  // goals: when each is reached, saving as now vs with the difference added
+  const goals = (S.data.goals || []).filter(g => g.kind === 'Goal' && g.amount > goalSaved(g));
+  const perMonth = B.saving, perWhat = Math.max(0, B.saving + (W.toSave ? -(delta + extraAt(start.getTime())) : 0));
+  const when = (g, pm) => pm > 0 ? addMonths(start, Math.ceil((g.amount - goalSaved(g)) / pm)) : null;
+  const lbl = (d) => d ? MONTHS[d.getMonth()] + ' ' + d.getFullYear() : 'never at this pace';
+  $('wiGoals').innerHTML = goals.length ? goals.map(g => { const a = when(g, perMonth), b = when(g, perWhat);
+    const diff = a && b ? Math.round((a - b) / (30.44 * 864e5)) : null;
+    return `<div class="wi-goal"><span>🎯 ${esc(g.name)}<small class="num">${m(goalSaved(g), false)} of ${m(g.amount, false)} · now ${lbl(a)}</small></span><span style="text-align:right"><b class="num">${lbl(b)}</b><small class="${diff > 0 ? 'sooner' : diff < 0 ? 'later' : ''}">${diff > 0 ? diff + ' month' + (diff === 1 ? '' : 's') + ' sooner' : diff < 0 ? -diff + ' month' + (diff === -1 ? '' : 's') + ' later' : b && !a ? 'now reachable' : ''}</small></span></div>`; }).join('')
+    + `<div class="note" style="margin-top:6px">You put aside about ${m(perMonth, false)} a month now${W.toSave && perWhat !== perMonth ? `; with these changes ${m(perWhat, false)}` : ''}.</div>`
+    : '<div class="empty" style="padding:8px 0">Add a savings goal in Plan to see when you reach it.</div>';
+}
+$('wiBtn').onclick = () => S.data && openWhatIf();
 
 // ---------- gestures (like iPhone apps) ----------
 // Back: closes the open page or sheet, steps out of a donut drill-down, then returns to the previous tab.

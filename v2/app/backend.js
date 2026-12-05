@@ -257,6 +257,7 @@ const API = {
     return {
       tx, budget, subBudget, cashLeft: cashLeft(tx), updated: Date.now(), version: 'v2', skipped,
       notDup: (D.household && D.household.settings && D.household.settings.notDup) || [],
+      pay: Number((D.household && D.household.settings && D.household.settings.pay) || 0),
       balances: live('cards').filter(c => c.balance !== null && c.balance !== undefined).map(c => ({ card: c.last4, name: c.label || '', bal: Number(c.balance), cur: 'AZN', ts: new Date(c.balance_at || c.updated_at).getTime() })).sort((a, b) => b.ts - a.ts),
       health: { lastAuto, lastBackup: Date.now(), lastSkipped: 0, automations: true },
       goals: goals(), accounts: accounts(), worth: worth(tx), subs: subMap, items: items(), itemTypes: ITEM_TYPES.map(x => [x[0], x[1]]),
@@ -336,6 +337,14 @@ const API = {
     await patch('transactions', b.id, { deleted_at: nowIso() });
     await recategorize([a.id]);
     return rec(byId('transactions').get(a.id));
+  },
+  async apiSetPay(v) {
+    const s = Object.assign({}, (D.household && D.household.settings) || {});
+    s.pay = Math.max(0, Math.round(Number(v) || 0));
+    const { data, error } = await sb.from('households').update({ settings: s }).eq('id', D.hid).select().single();
+    if (error) throw error.message;
+    D.household = data; save();
+    return s.pay;
   },
   async apiNotDup(k) { return API.apiNotDupMany([k]); },
   async apiNotDupMany(keys) {
@@ -529,7 +538,7 @@ function report(y, m) {
   const typeOf = (c) => kind[c] || 'Flexible';
   const a = new Date(y, m - 1, 1).getTime(), b = new Date(y, m, 1).getTime(), p0 = new Date(y, m - 4, 1).getTime();
   const inM = tx.filter(t => t.ts >= a && t.ts < b), prev = tx.filter(t => t.ts >= p0 && t.ts < a);
-  const spend = (t) => t.type === 'expense' && ['Fixed', 'Flexible'].includes(typeOf(t.cat));
+  const spend = (t) => t.type === 'expense' && ['Fixed', 'Flexible', 'Repayment'].includes(typeOf(t.cat));
   const sum = (l) => r2(l.reduce((s, t) => s + t.amount, 0));
   const byCat = (l) => { const o = {}; l.filter(spend).forEach(t => o[t.cat] = (o[t.cat] || 0) + t.amount); return o; };
   const cur = byCat(inM), old = byCat(prev);
@@ -540,7 +549,7 @@ function report(y, m) {
   const ofType = (k, l) => sum(l.filter(t => t.type === 'expense' && typeOf(t.cat) === k));
   const spent = inM.filter(spend);
   const oneoffs = spent.filter(t => t.oneoff).map(t => ({ what: t.what || t.where || t.cat, amount: t.amount }));
-  const budgetTotal = live('categories').filter(c => c.kind === 'Fixed' || c.kind === 'Flexible').reduce((s, c) => {
+  const budgetTotal = live('categories').filter(c => ['Fixed', 'Flexible', 'Repayment'].includes(c.kind)).reduce((s, c) => {
     const bb = live('budgets').find(x => x.category_id === c.id && !x.subcategory_id && !x.month); return s + (bb ? Number(bb.amount) : 0); }, 0);
   const budgetOf = (c) => { const cc = catByName(c); const bb = cc && live('budgets').find(x => x.category_id === cc.id && !x.subcategory_id && !x.month); return bb ? Number(bb.amount) : 0; };
   const overs = Object.keys(cur).map(c => ({ cat: c, spent: r2(cur[c]), budget: budgetOf(c) })).filter(x => x.budget > 0 && x.spent > x.budget).sort((p, q) => (q.spent - q.budget) - (p.spent - p.budget));
