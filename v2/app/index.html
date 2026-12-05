@@ -3435,34 +3435,65 @@ function priceStats(items) {
   Object.values(o).forEach(s2 => { s2.p = s2.v / s2.q; });
   return o;
 }
+// A product's regular price at a shop = the middle of what you paid there (on offer = 10%+ below it, and offers are
+// left out of price changes). Price changes compare the same product at the same shop only: a different market is
+// not inflation (that's the "cheapest shop" list).
+const median = (a) => { const s2 = a.slice().sort((x, y) => x - y); const n = s2.length; return n ? (n % 2 ? s2[(n - 1) / 2] : (s2[n / 2 - 1] + s2[n / 2]) / 2) : 0; };
+function priceBook(items) {
+  const byKS = {};
+  items.forEach(x => { const p = pwUnitPrice(x); if (!x.item || !(p > 0)) return; (byKS[x.item + '|' + (x.shop || '?')] = byKS[x.item + '|' + (x.shop || '?')] || []).push(x); });
+  const regular = {}; Object.entries(byKS).forEach(([k, l]) => { regular[k] = l.length >= 3 ? median(l.map(pwUnitPrice)) : 0; });
+  const offer = (x) => { const r = regular[x.item + '|' + (x.shop || '?')]; return r > 0 && pwUnitPrice(x) <= r * 0.9; };
+  return { offer, regular };
+}
+// quantity-weighted regular price per product and shop, offers left out
+function shopPrices(items, isOffer) {
+  const o = {};
+  items.forEach(x => { const p = pwUnitPrice(x); if (!x.item || !(p > 0) || isOffer(x)) return;
+    const k = x.item, sh = x.shop || '?', q = x.qty > 0 ? x.qty : 1;
+    const e = o[k] = o[k] || { k, unit: x.unit, shops: {}, spend: 0 }; e.spend += x.total;
+    const t = e.shops[sh] = e.shops[sh] || { q: 0, v: 0 }; t.q += q; t.v += p * q; });
+  Object.values(o).forEach(e => Object.values(e.shops).forEach(t => { t.p = t.v / t.q; }));
+  return o;
+}
+// like-for-like change of one product: same shops in both periods, weighted by how much you bought now
+function sameShopChange(now, before) {
+  let w = 0, rNow = 0, rBefore = 0, main = null;
+  Object.entries(now.shops).forEach(([sh, t]) => { const bt = before.shops[sh]; if (!bt) return; w += t.q; rNow += t.p * t.q; rBefore += bt.p * t.q; if (!main || t.q > main[1]) main = [sh, t.q]; });
+  return w ? { now: rNow / w, before: rBefore / w, shop: main[0] } : null;
+}
 function priceWatchData(month) {
   const items = (S.data.items || []).filter(x => x.ts);
+  const book = priceBook(items);
   const a = month.getTime(), b = addMonths(month, 1).getTime(), b0 = addMonths(month, -3).getTime();
-  const cur = priceStats(items.filter(x => x.ts >= a && x.ts < b)), base = priceStats(items.filter(x => x.ts >= b0 && x.ts < a));
-  const ch = Object.values(cur).filter(c => base[c.k]).map(c => ({ k: c.k, unit: c.unit, now: c.p, before: base[c.k].p, d: c.p / base[c.k].p - 1, spend: c.spend,
-    shop: Object.entries(c.shops).sort((x, y) => y[1].q - x[1].q)[0][0] })).filter(x => Math.abs(x.now - x.before) >= 0.05);
+  const cur = shopPrices(items.filter(x => x.ts >= a && x.ts < b), book.offer), base = shopPrices(items.filter(x => x.ts >= b0 && x.ts < a), book.offer);
+  const ch = Object.values(cur).map(c => { const o = base[c.k]; const s2 = o && sameShopChange(c, o); return s2 ? { k: c.k, unit: c.unit, now: s2.now, before: s2.before, d: s2.now / s2.before - 1, spend: c.spend, shop: s2.shop } : null; })
+    .filter(x => x && Math.abs(x.now - x.before) >= 0.05);
   const up = ch.filter(x => x.d > 0.03).sort((x, y) => y.d - x.d), dn = ch.filter(x => x.d < -0.03).sort((x, y) => x.d - y.d);
-  // cheapest shop: the same product at two or more shops in this month and the one before
-  const recent = priceStats(items.filter(x => x.ts >= addMonths(month, -1).getTime() && x.ts < b));
+  // bought on offer this month (10%+ under that shop's regular price)
+  const offers = items.filter(x => x.ts >= a && x.ts < b && book.offer(x)).map(x => { const r = book.regular[x.item + '|' + (x.shop || '?')], q = x.qty > 0 ? x.qty : 1;
+    return { k: x.item, unit: x.unit, shop: x.shop || '', p: pwUnitPrice(x), reg: r, saved: (r - pwUnitPrice(x)) * q }; }).sort((x, y) => y.saved - x.saved);
+  // cheapest shop: the same product at two or more shops in this month and the one before (regular prices)
+  const recent = shopPrices(items.filter(x => x.ts >= addMonths(month, -1).getTime() && x.ts < b), book.offer);
   const cheap = Object.values(recent).map(s2 => {
-    const sh = Object.entries(s2.shops).map(([n, v]) => ({ n, p: v.v / v.q })).sort((x, y) => x.p - y.p);
+    const sh = Object.entries(s2.shops).map(([n, v]) => ({ n, p: v.p })).sort((x, y) => x.p - y.p);
     return sh.length > 1 && sh[sh.length - 1].p - sh[0].p >= 0.05 ? { k: s2.k, unit: s2.unit, best: sh[0], worst: sh[sh.length - 1], save: 1 - sh[0].p / sh[sh.length - 1].p, spend: s2.spend } : null;
   }).filter(Boolean).sort((x, y) => y.spend * y.save - x.spend * x.save);
-  // your inflation: the products you bought both in your first month with receipts and in this one (or the last two months), weighted by what you spend on them
+  // your inflation: products bought in your first receipt month and lately, same shop, regular prices, weighted by spend
   const firstTs = Math.min(...items.map(x => x.ts)), first = startOfMonth(new Date(firstTs));
   let infl = null;
   if (isFinite(firstTs) && first < month) {
-    const p0 = priceStats(items.filter(x => x.ts >= first.getTime() && x.ts < addMonths(first, 1).getTime()));
-    const p1 = priceStats(items.filter(x => x.ts >= addMonths(month, -1).getTime() && x.ts < b));
+    const p0 = shopPrices(items.filter(x => x.ts >= first.getTime() && x.ts < addMonths(first, 1).getTime()), book.offer);
+    const p1 = shopPrices(items.filter(x => x.ts >= addMonths(month, -1).getTime() && x.ts < b), book.offer);
     let w = 0, wr = 0, n = 0;
-    Object.values(p1).forEach(c => { const o = p0[c.k]; if (!o) return; const wt = o.spend; w += wt; wr += wt * (c.p / o.p); n++; });
+    Object.values(p1).forEach(c => { const o = p0[c.k]; const s2 = o && sameShopChange(c, o); if (!s2) return; const wt = o.spend; w += wt; wr += wt * (s2.now / s2.before); n++; });
     if (n >= 3 && w) {
       const months = Math.max(1, Math.round((month - first) / (30.44 * 864e5)));
       const r = wr / w - 1;
       infl = { r, months, since: first, n, year: months >= 3 ? Math.pow(1 + r, 12 / months) - 1 : null };
     }
   }
-  return { up, dn, cheap, infl, have: Object.keys(cur).length };
+  return { up, dn, cheap, infl, offers, have: Object.keys(cur).length };
 }
 const pct = (x, sign = true) => (sign && x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(Math.abs(x) < .1 ? 1 : 0) + '%';
 const perUnit = (u) => (u === 'kq' ? '/kg' : '');
@@ -3486,8 +3517,10 @@ function renderPriceWatch() {
     <div class="pw-tile"><div class="k">Official</div><div class="v num">+${OFFICIAL_CPI.rate}%</div><div class="s">a year · ${OFFICIAL_CPI.when} · ${OFFICIAL_CPI.src}</div></div></div>`;
   if (d.up.length) h += `<div class="pw-h">More expensive vs the 3 months before</div>` + d.up.slice(0, 6).map(pwRow).join('');
   if (d.dn.length) h += `<div class="pw-h">Cheaper</div>` + d.dn.slice(0, 4).map(pwRow).join('');
+  if (d.offers.length) h += `<div class="pw-h">Bought on offer · saved ${m(d.offers.reduce((x, o) => x + o.saved, 0))}</div>` + d.offers.slice(0, 4).map(o => `<div class="pw-row" data-item="${esc(o.k)}"><div class="nm"><b>${esc(o.k)}</b><small class="num">${m(o.p)}${perUnit(o.unit)} instead of ${m(o.reg)} · ${esc(o.shop)}</small></div><div class="ch num pw-dn">${pct(o.p / o.reg - 1)}</div></div>`).join('');
   if (d.cheap.length) h += `<div class="pw-h">Cheapest shop now</div>` + d.cheap.slice(0, 5).map(c => `<div class="pw-row" data-item="${esc(c.k)}"><div class="nm"><b>${esc(c.k)}</b><small class="num">${esc(c.best.n)} ${m(c.best.p)}${perUnit(c.unit)} · ${esc(c.worst.n)} ${m(c.worst.p)}</small></div><div class="ch num pw-dn">−${Math.round(c.save * 100)}%</div></div>`).join('');
-  if (!d.up.length && !d.dn.length && !d.cheap.length) h += `<div class="empty" style="padding:8px 0">${d.have ? 'No price changes yet — they show once you buy the same products again.' : 'No receipts this month yet.'}</div>`;
+  h += `<div class="note" style="margin-top:8px">Changes compare the same product at the same shop, at its regular price; offers (10%+ below that shop's usual price) are shown apart and don't count as price changes.</div>`;
+  if (!d.up.length && !d.dn.length && !d.cheap.length && !d.offers.length) h += `<div class="empty" style="padding:8px 0">${d.have ? 'No price changes yet — they show once you buy the same products again.' : 'No receipts this month yet.'}</div>`;
   $('pwBody').innerHTML = h;
   // the small card in Spending
   const top = d.up.slice(0, 3);
