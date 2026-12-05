@@ -2614,7 +2614,7 @@ document.querySelectorAll('.tab[data-v]').forEach(b => b.onclick = () => showVie
 // ---------- money flow (sankey: who paid → categories → subcategories) ----------
 function renderFlow(rows) {
   const svg = $('flowSvg'); if (!svg) return;
-  const inc = rows.filter(isIncome), out = rows.filter(t => t.type === 'expense' && kindOf(t.cat) !== 'Transfer');
+  const inc = rows.filter(isIncome), out = rows.filter(t => t.type === 'expense' && !['Transfer', 'Reimbursable'].includes(kindOf(t.cat)));   // money paid for others is left out
   const sum = (l) => l.reduce((a, t) => a + t.amount, 0);
   const tIn = sum(inc), tOut = sum(out);
   $('flowCard').hidden = !tOut;
