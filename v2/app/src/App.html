@@ -615,8 +615,8 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
     </div>
     <div class="card" id="flowCard">
       <h2><span id="flowTitle">Money flow</span><span style="display:flex;gap:6px"><button class="chip-btn press" id="flowPlay" aria-label="Play month by month">▶ Play</button></span></h2>
-      <div class="note" style="margin:-6px 0 6px" id="flowSub">Where the money came from and where it went · tap a stream</div>
-      <div class="flowwrap"><svg id="flowSvg" viewBox="0 0 360 420" role="img" aria-label="Money flow from income to categories and subcategories"></svg></div>
+      <div class="note" style="margin:-6px 0 6px" id="flowSub">Who paid, which category, which subcategory · tap a stream</div>
+      <div class="flowwrap"><svg id="flowSvg" viewBox="0 0 360 420" role="img" aria-label="Money flow from who paid to categories and subcategories"></svg></div>
     </div>
     <div class="card">
       <h2>Budget by category <small>tap a row · Details for payments</small></h2>
@@ -2593,23 +2593,23 @@ function showView(v, fromBack) {
 document.querySelectorAll('.tab[data-v]').forEach(b => b.onclick = () => showView(b.dataset.v));
 
 
-// ---------- money flow (sankey: income → categories → subcategories) ----------
+// ---------- money flow (sankey: who paid → categories → subcategories) ----------
 function renderFlow(rows) {
   const svg = $('flowSvg'); if (!svg) return;
   const inc = rows.filter(isIncome), out = rows.filter(t => t.type === 'expense' && kindOf(t.cat) !== 'Transfer');
   const sum = (l) => l.reduce((a, t) => a + t.amount, 0);
   const tIn = sum(inc), tOut = sum(out);
-  $('flowCard').hidden = !tIn && !tOut;
-  if (!tIn && !tOut) return;
+  $('flowCard').hidden = !tOut;
+  if (!tOut) return;
   const group = (l, key) => { const o = {}; l.forEach(t => { const k = key(t); o[k] = (o[k] || 0) + t.amount; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
   const top = (arr, n, other) => arr.length > n ? arr.slice(0, n - 1).concat([[other, arr.slice(n - 1).reduce((a, x) => a + x[1], 0)]]) : arr;
-  // left: where it came from
-  let L = top(group(inc, t => (t.sub && t.sub !== 'General' ? t.sub : (t.where || 'Income'))), 4, 'Other income').map(([k, v]) => ({ k, v, c: '#30d158' }));
-  if (tOut > tIn) L.push({ k: tIn ? 'From your balance' : 'From your balance & cash', v: tOut - tIn, c: '#8e8e93', gap: true });
+  // left: who paid (you, Parvin) — no income needed
+  const other = (window.V2 && V2.family && (V2.family().members || []).find(x => x.person !== V2.family().person) || {}).person || 'Wife';
+  const payers = group(out, t => (t.by === 'Wife' ? other : 'You'));
+  let L = payers.map(([k, v], i) => ({ k, v, c: i ? '#ff375f' : '#0a84ff' }));
   // middle: where it went (categories), plus what's left over
   const kindLabel = { Saving: 'Saved & invested', Repayment: 'Debt repaid', Reimbursable: 'Paid for others' };
   let M = top(group(out, t => kindLabel[kindOf(t.cat)] || t.cat), 9, 'Other').map(([k, v], i) => ({ k, v, c: (LOOK[k] || [])[1] || DN_COLORS[i % DN_COLORS.length] }));
-  if (tIn > tOut) M.push({ k: 'Left over', v: tIn - tOut, c: '#30d158', left: true });
   // right: the subcategories of each category (top 3, the rest together)
   const R = [];
   M.forEach(mn => {
@@ -2619,12 +2619,14 @@ function renderFlow(rows) {
   });
   // layout
   const H = 400, top0 = 10, W = 360, nw = 6, X = [2, 172, 352];
-  const tot = Math.max(tIn, tOut);
+  const tot = tOut;
   const place = (col, gap) => { const n = col.length, g = Math.min(gap, (H - 40) / Math.max(1, n)); const sc = (H - g * (n - 1)) / tot; let y = top0; col.forEach(nd => { nd.h = Math.max(1.5, nd.v * sc); nd.y = y; y += nd.h + g; nd.o1 = 0; nd.o2 = 0; }); };
   place(L, 10); place(M, 6); place(R, 3);
   const links = [];
-  // each source feeds every category in proportion (money is shared), category feeds its subcategories
-  L.forEach(a => M.forEach(b => { const v = a.v * b.v / tot; if (v > 0) links.push({ a, b, v, c: b.c }); }));
+  // who paid → which category: the real amounts each person paid in it
+  const payerOf = (t) => (t.by === 'Wife' ? other : 'You');
+  const midOf = (t) => { const k = kindLabel[kindOf(t.cat)] || t.cat; return M.find(x => x.k === k) ? k : 'Other'; };
+  L.forEach(a => M.forEach(b => { const v = sum(out.filter(t => payerOf(t) === a.k && midOf(t) === b.k)); if (v > 0) links.push({ a, b, v, c: b.c }); }));
   R.forEach(r => { const p = M.find(x => x.k === r.parent); if (p) links.push({ a: p, b: r, v: r.v, c: r.c }); });
   const scA = (nd) => nd.h / nd.v;
   let paths = '', streams = '';
@@ -2652,7 +2654,8 @@ function renderFlow(rows) {
   const replay = key !== S._flowKey && !CALM(); S._flowKey = key;
   svg.innerHTML = paths + streams + nodes;
   if (replay) { svg.classList.remove('enter'); void svg.getBoundingClientRect(); svg.classList.add('enter'); }
-  $('flowSub').textContent = `In ${m(tIn, false)} · out ${m(tOut, false)}` + (tIn > tOut ? ` · ${m(tIn - tOut, false)} left over` : tIn ? ` · ${m(tOut - tIn, false)} more than came in` : '') + ' · tap a stream';
+  const bud = budgetFor('');
+  $('flowSub').textContent = `${m(tOut, false)} out` + (bud && S.range === 'month' ? ` · budget ${m(bud, false)}` + (tOut <= bud ? `, ${m(bud - tOut, false)} left` : `, ${m(tOut - bud, false)} over`) : '') + ' · who paid → category → subcategory · tap a stream';
   if (S.flowFocus) flowFocus(S.flowFocus);
 }
 function flowFocus(k) {
