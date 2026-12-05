@@ -480,7 +480,8 @@ const API = {
   // A whole receipt pasted into the app (copied from the e-kassa page): read it and save its items
   apiReadReceipt(text) {
     const s = receiptStep(null, { text, full: 'yes' });
-    if (s.step !== 'done') return { ok: false, message: 'The total ("Cəmi") is missing · copy the whole page, down to the end of the receipt', items: (s.parsed || {}).items || [] };
+    if (s.step !== 'done') { const n = (String(s.message).match(/(\d+) items?/) || [, '0'])[1];
+      return { ok: false, part: true, message: `Only the top part so far (${n} item${n === '1' ? '' : 's'}) · the total "Cəmi" isn't in it yet. Tap 📷 Photos and add the next screenshot: it joins on.`, items: [] }; }
     const r = s.parsed;
     const why = String(s.message || '').replace(/^⚠\s*/, '').replace(/ · open the receipt in Safari.*$/, ' · copy the page again: press and hold → Select All → Copy');
     return { ok: s.ok, message: s.ok ? '' : why, shop: shopName(r.shop), total: r.total || 0, date: r.date ? r.date.getTime() : 0, no: r.no || r.fiscal || '',
