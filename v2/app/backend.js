@@ -3,7 +3,7 @@
 // A copy of the family's data is kept on the phone: the app opens instantly and works offline, then catches up.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 import { buildTx_, parseSms_, skipReason_, merchantKeyword_, norm_, itemKey_, itemType_, titleCase_, ITEM_TYPES, ONEOFF_WORDS, AUTO_SOURCES } from '../shared/readers.js';
-import { compileRules, classify } from '../shared/logic.js';
+import { compileRules, classify, receiptStep, shopName } from '../shared/logic.js';
 import { planImport, runImport } from '../shared/import.js';
 
 export const CONF = {
@@ -467,6 +467,35 @@ const API = {
     if (pay && !String(pay.note || '').trim()) await patch('transactions', pay.id, { note: '🧾 ' + list.map(x => x.name).slice(0, 4).join(', ') + (list.length > 4 ? ' +' + (list.length - 4) : '') });
     return items();
   },
+  // A whole receipt pasted into the app (copied from the e-kassa page): read it and save its items
+  apiReadReceipt(text) {
+    const s = receiptStep(null, { text, full: 'yes' });
+    if (s.step !== 'done') return { ok: false, message: 'The total ("Cəmi") is missing · copy the whole page, down to the end of the receipt', items: (s.parsed || {}).items || [] };
+    const r = s.parsed;
+    const why = String(s.message || '').replace(/^⚠\s*/, '').replace(/ · open the receipt in Safari.*$/, ' · copy the page again: press and hold → Select All → Copy');
+    return { ok: s.ok, message: s.ok ? '' : why, shop: shopName(r.shop), total: r.total || 0, date: r.date ? r.date.getTime() : 0, no: r.no || r.fiscal || '',
+      items: r.items.map(it => ({ name: titleCase_(itemKey_(it.name)), qty: it.qty, unit: it.unit, price: it.price, total: it.total })), sumOk: !!r.ok, sum: r.sum || 0, text: s.text };
+  },
+  async apiKeepReceiptText(text, reason) {
+    await put('skipped', { ts: nowIso(), source: 'receipt-paste', text: String(text).slice(0, 45000), reason: String(reason || 'the app could not read this receipt').slice(0, 300), status: 'new' });
+    return true;
+  },
+  async apiAddReceiptText(text) {
+    const s = receiptStep(null, { text, full: 'yes' });
+    if (s.step !== 'done' || !s.ok) throw (s.step !== 'done' ? 'The total ("Cəmi") is missing · copy the whole receipt' : s.message.replace(/^⚠\s*/, ''));
+    const r = s.parsed;
+    const when = r.date || new Date();
+    if (live('receipts').some(x => Math.abs(Number(x.total) - r.total) < 0.011 && ((r.no && String(x.number) === String(r.no)) || (r.date && Math.abs(new Date(x.ts) - when) < 120000) || x.raw_text === s.text.slice(0, 45000))))
+      throw 'This receipt was already added';
+    const pay = r.total ? live('transactions').filter(t => t.type === 'expense' && Math.abs(Number(t.amount) - r.total) <= 0.011 && Math.abs(new Date(t.ts) - when) <= 2 * DAY)
+      .sort((a, b) => Math.abs(new Date(a.ts) - when) - Math.abs(new Date(b.ts) - when))[0] : null;
+    const own = ownTypes(), shop = shopName(r.shop);
+    const [rc] = await put('receipts', { ts: when.toISOString(), shop, number: r.no ? String(r.no) : (r.fiscal || null), total: r.total || null, transaction_id: pay ? pay.id : null, raw_text: s.text.slice(0, 45000) });
+    const list = r.items.map(it => ({ receipt_id: rc.id, name: titleCase_(itemKey_(it.name)), raw: it.name, qty: it.qty, unit: it.unit, price: it.price, total: it.total, item_type: itemType_(it.name, own) }));
+    await put('receipt_items', list);
+    if (pay && !String(pay.note || '').trim()) await patch('transactions', pay.id, { note: '🧾 ' + list.map(x => x.name).slice(0, 4).join(', ') + (list.length > 4 ? ' +' + (list.length - 4) : '') });
+    return { items: items(), n: list.length, shop, total: r.total, linked: !!pay };
+  },
   async apiDeleteReceipt(receipt, ts) {
     const rcs = live('receipts').filter(r => String(r.number || r.id) === String(receipt) && Math.abs(new Date(r.ts).getTime() - Number(ts)) < 60000);
     for (const r of rcs) {
@@ -583,3 +612,6 @@ export async function importFromSheet(cfg, progress) {
   await sync();
   return done;
 }
+
+// read a pasted receipt without saving it (live preview in the app)
+export function readReceipt(text) { return API.apiReadReceipt(text); }

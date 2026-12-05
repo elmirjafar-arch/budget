@@ -823,6 +823,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <div class="rep-h" id="itemsChgH">Price changes</div><div class="list" id="itemsChg"></div>
       <div class="rep-h">Latest receipts</div><div class="list" id="receiptList"></div>
     </div>
+    <button class="fixme press" id="grocPaste" style="margin-top:0"><span class="dot" style="background:#30d158">🧾</span><span class="txt">Add a receipt<small>Long ones too: copy the e-kassa page and paste it here</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="grocAdd" style="margin-top:0"><span class="dot" style="background:var(--accent)">+</span><span class="txt">Add items without a receipt<small>Lost or forgot the receipt? Type what you bought</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card" id="grocGroups" hidden><h2>By type <small>3 months</small></h2><div class="list" id="grocGroupList"></div></div>
   </section>
@@ -2589,6 +2590,46 @@ function openAdd() {
     catch (e) { toast(e); $('aSave').disabled = false; }
   };
 }
+
+// ---------- a receipt pasted from the e-kassa page (any length) ----------
+function openPasteReceipt() {
+  openSheet(`<div class="navbar"><button id="prCancel">Cancel</button><div class="nt">Add a receipt</div><button id="prSave" disabled>Save</button></div>
+    <div class="wi-head">
+      <ol class="note" style="margin:6px 0 10px;padding-left:18px;line-height:1.5">
+        <li>Scan the QR code on the receipt and open the link (tap <b>Çeki yüklə</b> if you see it).</li>
+        <li>When the items show, press and hold any text → <b>Select All</b> → <b>Copy</b>.</li>
+        <li>Come back and tap <b>Paste</b>.</li></ol>
+      <div class="wi-row"><button class="chip-btn press" id="prPaste" style="flex:1;padding:12px">📋 Paste</button></div>
+      <textarea id="prText" placeholder="…or paste here by hand" style="width:100%;min-height:90px;margin-top:10px;border:0;border-radius:12px;background:var(--fill);padding:10px 12px;font:14px/1.4 inherit;color:var(--text);box-sizing:border-box"></textarea>
+      <div id="prOut" style="margin-top:8px"></div>
+    </div>`);
+  let ready = false;
+  const show = () => {
+    const txt = $('prText').value; ready = false; $('prSave').disabled = true;
+    if (!txt.trim()) { $('prOut').innerHTML = ''; return; }
+    let r; try { r = V2.readReceipt(txt); } catch (e) { $('prOut').innerHTML = `<div class="note">${esc(String(e))}</div>`; return; }
+    const head = r.items.length ? `<div class="wi-goal"><span><b>${esc(r.shop || 'Receipt')}</b><small>${r.date ? new Date(r.date).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}${r.no ? ' · № ' + esc(r.no) : ''}</small></span><b class="num">${r.total ? m(r.total) : ''}</b></div>` : '';
+    const list = r.items.map(it => `<div class="wi-goal"><span>${esc(it.name)}<small class="num">${it.qty} ${esc(it.unit || '')} × ${m(it.price)}</small></span><span class="num">${m(it.total)}</span></div>`).join('');
+    const msg = !r.ok ? `<div class="note" style="color:var(--crit);margin:6px 0">⚠ ${esc(r.message || 'Could not read this receipt')}</div>${txt.length > 150 ? '<div class="wi-row"><button class="chip-btn press" id="prKeep">Keep it so the reader can be fixed</button></div>' : ''}`
+      : `<div class="note" style="color:var(--good);margin:6px 0">✓ ${r.items.length} item${r.items.length === 1 ? '' : 's'}${r.sumOk ? ', they add up to the total' : ' · ⚠ items add up to ' + m(r.sum) + ', receipt says ' + m(r.total)}</div>`;
+    $('prOut').innerHTML = msg + head + list;
+    ready = r.ok; $('prSave').disabled = !ready;
+    if ($('prKeep')) $('prKeep').onclick = async () => { try { await call('apiKeepReceiptText', txt, r.message); closeSheet(); toast('Kept · it shows in Review › Not recorded'); } catch (e) { toast(e); } };
+  };
+  $('prText').oninput = show;
+  $('prPaste').onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (!t.trim()) return toast('The clipboard is empty · copy the receipt first'); $('prText').value = t; show(); }
+    catch (e) { $('prText').focus(); toast('Tap the box below and choose Paste'); }
+  };
+  $('prCancel').onclick = closeSheet;
+  $('prSave').onclick = async () => {
+    if (!ready) return; $('prSave').disabled = true;
+    try { const res = await call('apiAddReceiptText', $('prText').value); S.data.items = res.items; closeSheet(); render();
+      toast(`🧾 ${res.n} items from ${res.shop} · ${m(res.total)}` + (res.linked ? ' · linked to the payment' : ' · no matching payment yet')); }
+    catch (e) { toast(e); $('prSave').disabled = false; }
+  };
+}
+$('grocPaste').onclick = openPasteReceipt;
 
 // ---------- Grocery items without a receipt ----------
 function openAddItems(payRow) {
