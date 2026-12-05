@@ -158,10 +158,38 @@ export function mergeParts_(a, b) {
     && !(i < 25 && A.includes(l) && /obyektin|v[öo]en|vergi [öo]d|sat\S* [çc]eki|kassir|tarix|vaxt|m\S?hsulun|say qiym/i.test(l)));
   return A.concat(tail).join('\n');
 }
+// Prices the phone's text reader garbled ("(ədəd) 1 iln 155"): "155" is 1.55, words are dropped; if then exactly one
+// item still has no price, it is what's left of the total (marked as worked out).
+const UNIT_HEAD_ = /(\((?:[əeaә]d[əeaә]d|kq|kg|litr|l)\)\s*(\d+(?:[.,]\d+)?))(?:\s+(.*))?$/i;
+export function repairPrices_(text, before) {
+  const L = String(text).split('\n');
+  const fixed = L.map(l => {
+    const m = l.match(UNIT_HEAD_); if (!m || m[3] === undefined) return l;
+    const rest = m[3].trim(); if (/^\d+[.,]\d{2}(\s+\d+[.,]\d{1,2})?$/.test(rest)) return l;
+    const toks = rest.split(/\s+/).map(x => /^\d{3,4}$/.test(x) ? x.slice(0, -2) + '.' + x.slice(-2) : x.replace(',', '.')).filter(x => /^\d+\.\d{2}$/.test(x));
+    const q = Number(m[2].replace(',', '.')) || 1;
+    if (toks.length === 1) toks.push((Number(toks[0]) * q).toFixed(2));   // one price left: unit price × quantity
+    return l.slice(0, m.index) + m[1] + (toks.length ? ' ' + toks.slice(-2).join(' ') : '');
+  });
+  let p = parseReceipt_(fixed.join('\n')), out = fixed, guessed = '';
+  if (p.missing === 1 && p.total) {
+    const sum = p.items.reduce((a, it) => a + it.total, 0), left = Math.round((p.total - sum) * 100) / 100;
+    const heads = out.map((l, i) => [l, i]).filter(([l]) => { const m = l.match(UNIT_HEAD_); return m && (m[3] === undefined || !m[3].trim()); });
+    if (left > 0 && left < p.total && heads.length === 1) {
+      const [l, i] = heads[0], q = Number(l.match(UNIT_HEAD_)[2].replace(',', '.')) || 1, price = Math.round(left / q * 100) / 100;
+      const tryOut = out.slice(); tryOut[i] = l.replace(/\s*$/, ' ' + price.toFixed(2) + ' ' + left.toFixed(2));
+      const p2 = parseReceipt_(tryOut.join('\n'));
+      if (!p2.missing && p2.items.length === p.items.length + 1) { p = p2; out = tryOut; guessed = (p2.items.find(it => Math.abs(it.total - left) < 0.005) || {}).name || ''; }
+    }
+  }
+  if (p.items.length <= before.items.length) return null;
+  p.repaired = true; if (guessed) p.guessed = guessed;
+  return { p, text: out.join('\n') };
+}
 export function receiptStep(pending, data, now = Date.now()) {
   const full = /^(yes|true|1)$/i.test(String(data.full || '')) || /^receipt-?full$/i.test(String(data.source || ''));
   const clean = (x) => String(x || '').replace(/\r/g, '').replace(/[\t ]+/g, ' ').replace(/[​-‏‪-‮⁦-⁩﻿]/g, '')
-    .replace(/^[\s.)(]*\.{2,}[\s.)(\d]*$|^\s*[.,]\s*$/gm, '')   // reader noise like "12...)" or a lone "."
+    .replace(/^[\s\d.)(]*\.{2,}[\s.)(\d]*$|^\s*[.,]\s*$/gm, '')   // reader noise like "12...)" or a lone "."
     .replace(/^[ *]*ticar\S*t\s*[əeaәo3@]lav\S*.*$/gim, '*ƏDV-dən azad');   // "Ticarət əlavəsi: 18%" closes an item like a VAT line (goods sold by weight)
   const pend = full ? null : pending;
   let text = clean(data.text);
@@ -183,12 +211,13 @@ export function receiptStep(pending, data, now = Date.now()) {
     return { step: 'wait', text: text.slice(0, 30000), n,
       message: '🧾 Part ' + n + ' · ' + part.items.length + ' item' + (part.items.length === 1 ? '' : 's') + ' so far · scroll down and triple-tap again (the last part must show "Cəmi")' };
   }
-  const r = part;
+  let r = part;
+  if (r.missing && !r.namesLost) { const fx = repairPrices_(text, r); if (fx) { r = fx.p; text = fx.text; } }
   const namesLost = r.namesLost || r.items.some(x => /m\S?hsulun ad/i.test(x.name));
   if (namesLost) return { step: 'done', text, parsed: r, ok: false, message: '⚠ The phone could not read the product names · open the receipt in Safari → Share → Receipt (full)' };
   if (!r.items.length) return { step: 'done', text, parsed: r, ok: false, message: '⚠ Could not read the items on this receipt' };
   if (r.missing) return { step: 'done', text, parsed: r, ok: false, message: '⚠ Read ' + r.items.length + ' of ' + (r.items.length + r.missing) + ' items, so nothing was saved · try a screenshot with the whole table' };
-  return { step: 'done', text, parsed: r, ok: true };
+  return { step: 'done', text, parsed: r, ok: true, repaired: !!r.repaired };
 }
 
 export function shopName(raw) {

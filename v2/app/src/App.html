@@ -2701,7 +2701,8 @@ function openPasteReceipt(mode) {
     const gap = r.ok && !r.sumOk && r.total ? r.total - r.sum : 0;
     const msg = gap ? `<div class="note" style="color:var(--warn);margin:6px 0;font-weight:600">⚠ ${r.items.length} items read, but ${m(Math.abs(gap))} ${gap > 0 ? 'is missing' : 'too much'} compared with the total ${m(r.total)}.<br>Some lines were not read: tap 📷 Photos again to add the missing part (it joins on), or save as it is.</div>`
       : !r.ok ? `<div class="note" style="color:${r.part ? 'var(--warn)' : 'var(--crit)'};margin:6px 0;font-weight:600">${r.part ? '🧾' : '⚠'} ${esc(r.message || 'Could not read this receipt')}</div>${txt.length > 150 && !r.part ? '<div class="wi-row"><button class="chip-btn press" id="prKeep">Keep it so the reader can be fixed</button></div>' : ''}`
-      : `<div class="note" style="color:var(--good);margin:6px 0">✓ ${r.items.length} item${r.items.length === 1 ? '' : 's'}${r.sumOk ? ', they add up to the total' : ' · ⚠ items add up to ' + m(r.sum) + ', receipt says ' + m(r.total)}</div>`;
+      : `<div class="note" style="color:var(--good);margin:6px 0">✓ ${r.items.length} item${r.items.length === 1 ? '' : 's'}${r.sumOk ? ', they add up to the total' : ' · ⚠ items add up to ' + m(r.sum) + ', receipt says ' + m(r.total)}</div>`
+        + (r.repaired ? `<div class="note" style="color:var(--warn);margin:-2px 0 6px">Some prices were blurry and were worked out from the total · worth a quick look</div>` : '');
     $('prOut').innerHTML = msg + head + list;
     ready = r.ok; $('prSave').disabled = !ready; $('prSave').textContent = gap ? 'Save anyway' : 'Save';
     if ($('prKeep')) $('prKeep').onclick = async () => { try { await call('apiKeepReceiptText', txt, r.message); closeSheet(); toast('Kept · it shows in Review › Not recorded'); } catch (e) { toast(e); } };

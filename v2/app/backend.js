@@ -485,7 +485,7 @@ const API = {
     const r = s.parsed;
     const why = String(s.message || '').replace(/^⚠\s*/, '').replace(/ · open the receipt in Safari.*$/, ' · copy the page again: press and hold → Select All → Copy');
     return { ok: s.ok, message: s.ok ? '' : why, shop: shopName(r.shop), total: r.total || 0, date: r.date ? r.date.getTime() : 0, no: r.no || r.fiscal || '',
-      items: r.items.map(it => ({ name: titleCase_(itemKey_(it.name)), qty: it.qty, unit: it.unit, price: it.price, total: it.total })), sumOk: !!r.ok, sum: r.sum || 0, text: s.text };
+      items: r.items.map(it => ({ name: titleCase_(itemKey_(it.name)), qty: it.qty, unit: it.unit, price: it.price, total: it.total })), sumOk: !!r.ok, sum: r.sum || 0, text: s.text, repaired: !!s.repaired };
   },
   async apiKeepReceiptText(text, reason) {
     await put('skipped', { ts: nowIso(), source: 'receipt-paste', text: String(text).slice(0, 45000), reason: String(reason || 'the app could not read this receipt').slice(0, 300), status: 'new' });
