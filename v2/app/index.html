@@ -415,6 +415,25 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .dnback { display: inline-block; margin: 0 0 6px; color: var(--accent); text-decoration: none; font-weight: 600; }
 
 
+
+/* ---------- money flow ---------- */
+.flowwrap { margin: 0 -6px; }
+#flowSvg { width: 100%; height: auto; display: block; overflow: visible; }
+#flowSvg .lk { fill: none; stroke-opacity: .32; transition: stroke-opacity .3s; }
+#flowSvg .st { fill: none; stroke: #fff; stroke-opacity: .55; stroke-linecap: round; stroke-dasharray: .012 .05; animation: stream 3.2s linear infinite; pointer-events: none; transition: opacity .3s; }
+:root[data-theme="dark"] #flowSvg .st { stroke-opacity: .35; }
+@keyframes stream { to { stroke-dashoffset: -.62; } }
+@keyframes drawIn { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+#flowSvg.enter .lk { stroke-dasharray: 1 1; animation: drawIn 1.1s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 18ms); }
+#flowSvg.enter .st { opacity: 0; animation: stream 3.2s linear infinite, fadeIn .5s 1.1s forwards; }
+@keyframes fadeIn { to { opacity: 1; } }
+#flowSvg .nd { cursor: pointer; }
+#flowSvg text { font-size: 9.5px; fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+#flowSvg text.am { fill: var(--text-2); font-size: 8.5px; }
+#flowSvg.focus .lk:not(.on) { stroke-opacity: .07; } #flowSvg.focus .st:not(.on) { opacity: 0; }
+#flowSvg.focus .nd:not(.on) { opacity: .35; } #flowSvg.focus text:not(.on) { opacity: .35; }
+.chip-btn { border: 0; border-radius: 99px; background: var(--fill); color: var(--accent); font: 600 13px/1 inherit; padding: 7px 12px; }
+.chip-btn.on { background: var(--accent); color: #fff; }
 /* ---------- gestures ---------- */
 #ptr { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 50%; z-index: 30; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%;
   background: var(--surface); box-shadow: 0 2px 10px rgba(0,0,0,.12); display: grid; place-items: center; opacity: 0; transform: translateY(-50px); pointer-events: none; }
@@ -542,6 +561,11 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <h2 id="dnTitle">Where it went <small>tap a slice</small></h2>
       <div class="dnwrap"><svg id="dnSvg" viewBox="0 0 240 240" role="img" aria-label="Spending by category"></svg><div class="dnc" id="dnCenter"></div></div>
       <div id="dnLegend"></div>
+    </div>
+    <div class="card" id="flowCard">
+      <h2><span id="flowTitle">Money flow</span><span style="display:flex;gap:6px"><button class="chip-btn press" id="flowPlay" aria-label="Play month by month">▶ Play</button></span></h2>
+      <div class="note" style="margin:-6px 0 6px" id="flowSub">Where the money came from and where it went · tap a stream</div>
+      <div class="flowwrap"><svg id="flowSvg" viewBox="0 0 360 420" role="img" aria-label="Money flow from income to categories and subcategories"></svg></div>
     </div>
     <div class="card">
       <h2>Budget by category <small>tap a row · Details for payments</small></h2>
@@ -954,7 +978,7 @@ function render() {
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
   if (S.view === 'overview') renderFeed();
-  if (S.view === 'trends') renderTrends(spend);
+  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
   if (S.view === 'plan') renderPlan();
@@ -2499,6 +2523,97 @@ function showView(v, fromBack) {
   render(); window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tab[data-v]').forEach(b => b.onclick = () => showView(b.dataset.v));
+
+
+// ---------- money flow (sankey: income → categories → subcategories) ----------
+function renderFlow(rows) {
+  const svg = $('flowSvg'); if (!svg) return;
+  const inc = rows.filter(isIncome), out = rows.filter(t => t.type === 'expense' && kindOf(t.cat) !== 'Transfer');
+  const sum = (l) => l.reduce((a, t) => a + t.amount, 0);
+  const tIn = sum(inc), tOut = sum(out);
+  $('flowCard').hidden = !tIn && !tOut;
+  if (!tIn && !tOut) return;
+  const group = (l, key) => { const o = {}; l.forEach(t => { const k = key(t); o[k] = (o[k] || 0) + t.amount; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+  const top = (arr, n, other) => arr.length > n ? arr.slice(0, n - 1).concat([[other, arr.slice(n - 1).reduce((a, x) => a + x[1], 0)]]) : arr;
+  // left: where it came from
+  let L = top(group(inc, t => (t.sub && t.sub !== 'General' ? t.sub : (t.where || 'Income'))), 4, 'Other income').map(([k, v]) => ({ k, v, c: '#30d158' }));
+  if (tOut > tIn) L.push({ k: tIn ? 'From your balance' : 'From your balance & cash', v: tOut - tIn, c: '#8e8e93', gap: true });
+  // middle: where it went (categories), plus what's left over
+  const kindLabel = { Saving: 'Saved & invested', Repayment: 'Debt repaid', Reimbursable: 'Paid for others' };
+  let M = top(group(out, t => kindLabel[kindOf(t.cat)] || t.cat), 9, 'Other').map(([k, v], i) => ({ k, v, c: (LOOK[k] || [])[1] || DN_COLORS[i % DN_COLORS.length] }));
+  if (tIn > tOut) M.push({ k: 'Left over', v: tIn - tOut, c: '#30d158', left: true });
+  // right: the subcategories of each category (top 3, the rest together)
+  const R = [];
+  M.forEach(mn => {
+    if (mn.left || kindLabel[mn.k] === undefined && !out.some(t => t.cat === mn.k)) return;
+    const subs = top(group(out.filter(t => t.cat === mn.k), t => t.sub && t.sub !== 'General' ? t.sub : mn.k), 3, 'more ' + mn.k);
+    subs.forEach(([k, v]) => R.push({ k, v, c: mn.c, parent: mn.k }));
+  });
+  // layout
+  const H = 400, top0 = 10, W = 360, nw = 6, X = [2, 172, 352];
+  const tot = Math.max(tIn, tOut);
+  const place = (col, gap) => { const n = col.length, g = Math.min(gap, (H - 40) / Math.max(1, n)); const sc = (H - g * (n - 1)) / tot; let y = top0; col.forEach(nd => { nd.h = Math.max(1.5, nd.v * sc); nd.y = y; y += nd.h + g; nd.o1 = 0; nd.o2 = 0; }); };
+  place(L, 10); place(M, 6); place(R, 3);
+  const links = [];
+  // each source feeds every category in proportion (money is shared), category feeds its subcategories
+  L.forEach(a => M.forEach(b => { const v = a.v * b.v / tot; if (v > 0) links.push({ a, b, v, c: b.c }); }));
+  R.forEach(r => { const p = M.find(x => x.k === r.parent); if (p) links.push({ a: p, b: r, v: r.v, c: r.c }); });
+  const scA = (nd) => nd.h / nd.v;
+  let paths = '', streams = '';
+  links.forEach((l, i) => {
+    const h1 = l.v * scA(l.a), h2 = l.v * scA(l.b);
+    const y1 = l.a.y + l.a.o1 + h1 / 2, y2 = l.b.y + l.b.o2 + h2 / 2; l.a.o1 += h1; l.b.o2 += h2;
+    const x1 = (l.a === L.find(x => x === l.a) ? X[0] : X[1]) + nw, x2 = (M.includes(l.b) ? X[1] : X[2]);
+    const mx = (x1 + x2) / 2, d = `M${x1},${y1.toFixed(1)} C${mx},${y1.toFixed(1)} ${mx},${y2.toFixed(1)} ${x2},${y2.toFixed(1)}`;
+    const w = Math.max(.8, (h1 + h2) / 2), tag = `data-a="${esc(l.a.k)}" data-b="${esc(l.b.k)}"`;
+    paths += `<path class="lk" ${tag} d="${d}" stroke="${l.c}" stroke-width="${w.toFixed(1)}" pathLength="1" style="--i:${i}"/>`;
+    if (w > 2.5) streams += `<path class="st" ${tag} d="${d}" stroke-width="${Math.max(1, w * .28).toFixed(1)}" pathLength="1" style="animation-duration:${(2.6 + (i % 5) * .35).toFixed(2)}s"/>`;
+  });
+  const node = (nd, x, side) => {
+    const lab = nd.k.length > 20 ? nd.k.slice(0, 19) + '…' : nd.k, ty = nd.y + nd.h / 2;
+    const tx = side === 'end' ? x - 4 : x + nw + 4;
+    const show = nd.h >= 7 || side !== 'end';
+    return `<rect class="nd" data-n="${esc(nd.k)}" x="${x}" y="${nd.y.toFixed(1)}" width="${nw}" height="${nd.h.toFixed(1)}" rx="2" fill="${nd.c}"/>` +
+      (show ? `<text data-n="${esc(nd.k)}" x="${tx}" y="${(ty - (nd.h >= 16 ? 3 : -3)).toFixed(1)}" text-anchor="${side}">${esc(lab)}</text>` +
+      (nd.h >= 16 ? `<text class="am num" data-n="${esc(nd.k)}" x="${tx}" y="${(ty + 8).toFixed(1)}" text-anchor="${side}">${m(nd.v, false)}</text>` : '') : '');
+  };
+  const nodes = L.map(n => node(n, X[0], 'start')).join('') + M.map(n => node(n, X[1], 'start')).join('') + R.map(n => node(n, X[2], 'end')).join('');
+  const maxY = Math.max(...[L, M, R].map(c => c.length ? c[c.length - 1].y + c[c.length - 1].h : 0)) + 12;
+  svg.setAttribute('viewBox', `0 0 ${W} ${Math.max(140, maxY)}`);
+  const key = S.range + +S.month + rows.length;
+  const replay = key !== S._flowKey && !CALM(); S._flowKey = key;
+  svg.innerHTML = paths + streams + nodes;
+  if (replay) { svg.classList.remove('enter'); void svg.getBoundingClientRect(); svg.classList.add('enter'); }
+  $('flowSub').textContent = `In ${m(tIn, false)} · out ${m(tOut, false)}` + (tIn > tOut ? ` · ${m(tIn - tOut, false)} left over` : tIn ? ` · ${m(tOut - tIn, false)} more than came in` : '') + ' · tap a stream';
+  if (S.flowFocus) flowFocus(S.flowFocus);
+}
+function flowFocus(k) {
+  const svg = $('flowSvg'); S.flowFocus = k;
+  svg.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+  if (!k) { svg.classList.remove('focus'); return; }
+  svg.classList.add('focus');
+  const hit = new Set([k]);
+  svg.querySelectorAll('.lk, .st').forEach(p => { if (p.dataset.a === k || p.dataset.b === k) { p.classList.add('on'); hit.add(p.dataset.a); hit.add(p.dataset.b); } });
+  svg.querySelectorAll('[data-n]').forEach(e => { if (hit.has(e.dataset.n)) e.classList.add('on'); });
+}
+$('flowSvg').addEventListener('click', (e) => {
+  const n = e.target.closest('[data-n], .lk'); 
+  if (!n) { flowFocus(null); return; }
+  const k = n.dataset.n || n.dataset.b;
+  if (S.flowFocus === k && S.data.budget.some(b => b.cat === k)) { catPage(k); return; }   // second tap on a category: its page
+  flowFocus(S.flowFocus === k ? null : k);
+});
+// play month by month: the streams redraw for each month of the last year
+$('flowPlay').onclick = () => {
+  const b = $('flowPlay');
+  if (S._flowPlay) { clearInterval(S._flowPlay); S._flowPlay = null; b.classList.remove('on'); b.textContent = '▶ Play'; return; }
+  const end = startOfMonth(new Date()); let mo = addMonths(end, -11);
+  S.range = 'month'; document.querySelectorAll('#ranges button').forEach(x => x.setAttribute('aria-pressed', x.dataset.r === 'month'));
+  b.classList.add('on'); b.textContent = '❚❚ Stop';
+  const step = () => { S.month = mo; S._motionKey = null; render(); $('flowCard').scrollIntoView({ block: 'nearest' });
+    if (+mo >= +end) { clearInterval(S._flowPlay); S._flowPlay = null; b.classList.remove('on'); b.textContent = '▶ Play'; } mo = addMonths(mo, 1); };
+  step(); S._flowPlay = setInterval(step, 1900);
+};
 
 // ---------- gestures (like iPhone apps) ----------
 // Back: closes the open page or sheet, steps out of a donut drill-down, then returns to the previous tab.
