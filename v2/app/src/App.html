@@ -441,6 +441,35 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .pw-row .ch { font-weight: 700; font-size: 15px; min-width: 56px; text-align: right; }
 .pw-up { color: var(--crit); } .pw-dn { color: var(--good); }
 .pw-spark { width: 54px; height: 22px; flex: none; }
+
+/* ---------- money wrapped (story) ---------- */
+#wrap { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.wr-bars { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 10px; right: 10px; display: flex; gap: 4px; z-index: 3; }
+.wr-bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
+.wr-bars i b { display: block; height: 100%; width: 0; background: #fff; }
+.wr-bars i.done b { width: 100%; } .wr-bars i.now b { animation: wrbar var(--dur, 5.5s) linear forwards; }
+#wrap.paused .wr-bars i.now b { animation-play-state: paused; }
+@keyframes wrbar { to { width: 100%; } }
+.wr-x { position: absolute; top: calc(env(safe-area-inset-top) + 18px); right: 10px; z-index: 4; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; font-size: 24px; line-height: 1; }
+.wr-stage { position: absolute; inset: 0; }
+.wr-slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 80px 28px calc(60px + env(safe-area-inset-bottom)); }
+.wr-slide .eyebrow { font-size: 15px; font-weight: 600; opacity: .8; letter-spacing: .02em; text-transform: uppercase; }
+.wr-slide .huge { font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -.02em; margin: 14px 0 10px; }
+.wr-slide .big { font-size: 34px; font-weight: 800; line-height: 1.1; margin: 10px 0; }
+.wr-slide .line { font-size: 19px; line-height: 1.4; opacity: .92; }
+.wr-slide .emo { font-size: 96px; line-height: 1; }
+.wr-slide .wbar { height: 14px; border-radius: 8px; background: rgba(255,255,255,.25); margin: 18px 0 8px; overflow: hidden; display: flex; }
+.wr-slide .wbar b { display: block; height: 100%; background: #fff; transform-origin: left; animation: barIn 1.2s .4s cubic-bezier(.2,.8,.2,1) both; }
+.wr-slide .wbar b + b { background: rgba(255,255,255,.55); }
+.wr-slide .row { display: flex; justify-content: space-between; font-size: 17px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.18); }
+.wr-slide .share { margin-top: 22px; align-self: flex-start; border: 0; border-radius: 99px; background: #fff; color: #000; font: 700 17px/1 inherit; padding: 14px 22px; }
+.wr-in > * { animation: wrUp .7s cubic-bezier(.2,.8,.2,1) both; }
+.wr-in > *:nth-child(2) { animation-delay: .12s; } .wr-in > *:nth-child(3) { animation-delay: .24s; } .wr-in > *:nth-child(4) { animation-delay: .36s; } .wr-in > *:nth-child(n+5) { animation-delay: .48s; }
+.wr-in .emo { animation: wrPop .8s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes wrUp { from { opacity: 0; transform: translateY(26px); } }
+@keyframes wrPop { from { opacity: 0; transform: scale(.3) rotate(-20deg); } }
+.wr-blob { position: absolute; width: 140vw; height: 140vw; border-radius: 50%; filter: blur(60px); opacity: .55; animation: wrFloat 9s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes wrFloat { to { transform: translate(-18vw, 14vh) scale(1.15); } }
 /* ---------- gestures ---------- */
 #ptr { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 50%; z-index: 30; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%;
   background: var(--surface); box-shadow: 0 2px 10px rgba(0,0,0,.12); display: grid; place-items: center; opacity: 0; transform: translateY(-50px); pointer-events: none; }
@@ -529,6 +558,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <div class="legend-line num"><span id="heroLeft"></span><span id="heroPace"></span></div>
       <div class="status" id="heroStatus" hidden></div>
     </div>
+    <button class="fixme press" id="wrapChip" hidden style="margin-top:0"><span class="dot" style="background:linear-gradient(135deg,#ff375f,#bf5af2)">▶</span><span class="txt"><span id="wrapChipTxt">Your month is wrapped</span><small>Tap to watch your money story</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="reviewChip" hidden style="margin-top:0"><span class="dot" style="background:var(--warn)">!</span><span class="txt"><span id="reviewChipTxt">To review</span><small>Duplicates, skipped messages, checks</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card" id="ringCard" hidden><div class="rings"><svg viewBox="0 0 128 128" id="ringSvg"></svg><div class="rleg" id="ringLeg"></div></div></div>
     <button class="alert press" id="healthAlert" hidden></button>
@@ -563,6 +593,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
   </section>
 
   <section class="view" id="v-trends" hidden>
+    <button class="fixme press" id="wrapBtn" style="margin-top:0"><span class="dot" style="background:linear-gradient(135deg,#ff375f,#bf5af2)">▶</span><span class="txt"><span id="wrapBtnTxt">Money Wrapped</span><small>Your month as a story · tap to play</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card" id="dnCard">
       <h2 id="dnTitle">Where it went <small>tap a slice</small></h2>
       <div class="dnwrap"><svg id="dnSvg" viewBox="0 0 240 240" role="img" aria-label="Spending by category"></svg><div class="dnc" id="dnCenter"></div></div>
@@ -718,6 +749,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast glass" id="toast"></div>
+<div id="wrap" hidden role="dialog" aria-label="Money Wrapped"><div class="wr-bars" id="wrBars"></div><button class="wr-x" id="wrX" aria-label="Close">×</button><div class="wr-stage" id="wrStage"></div></div>
 <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
 <div id="edgeBack" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
 
@@ -997,6 +1029,7 @@ function render() {
   if (S.view === 'plan') renderPlan();
   if (S.view === 'groceries') { renderGroceries(); renderPriceWatch(); }
   renderBadge();
+  renderWrapChip();
   motionAfterRender();
   markFresh();
   if (S.view === 'overview') monthEndConfetti();
@@ -2708,9 +2741,119 @@ $('pwNext').onclick = () => { S.pwMonth = addMonths(S.pwMonth, 1); renderPriceWa
 $('pwMini').onclick = () => { S.pwMonth = startOfMonth(S.month); showView('groceries'); setTimeout(() => $('pwCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); };
 $('pwBody').addEventListener('click', (e) => { const r = e.target.closest('[data-item]'); if (r && typeof openItem === 'function') openItem(r.dataset.item); });
 
+
+// ---------- Money Wrapped: the month as a story ----------
+const WR_BG = [['#ff375f', '#5e17eb'], ['#0a84ff', '#30d158'], ['#ff9f0a', '#ff375f'], ['#bf5af2', '#0a84ff'], ['#30d158', '#0a84ff'], ['#ff2d55', '#ff9f0a'], ['#5e5ce6', '#ff375f'], ['#64d2ff', '#5e17eb'], ['#ffd60a', '#ff375f'], ['#32d74b', '#bf5af2'], ['#1c1c1e', '#5e17eb']];
+function wrapMonth() { const n = new Date(); return n.getDate() <= 7 ? addMonths(startOfMonth(n), -1) : startOfMonth(n); }
+function wrappedData(mo) {
+  const a = mo.getTime(), b = addMonths(mo, 1).getTime();
+  const tx = S.data.tx.filter(t => t.ts >= a && t.ts < b);
+  const spend = tx.filter(t => t.type === 'expense' && !notSpending(t.cat));
+  const sum = (l) => l.reduce((s2, t) => s2 + t.amount, 0);
+  const total = sum(spend), bud = budgetFor('');
+  const by = (l, f) => { const o = {}; l.forEach(t => { const k = f(t); if (!k) return; const x = o[k] = o[k] || { k, v: 0, n: 0 }; x.v += t.amount; x.n++; }); return Object.values(o).sort((p, q) => q.v - p.v); };
+  const cats = by(spend, t => t.cat), shops = by(spend, t => t.where || t.what);
+  const big = spend.slice().sort((p, q) => q.amount - p.amount)[0];
+  const days = by(spend, t => new Date(t.ts).toDateString()), wd = by(spend, t => ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][new Date(t.ts).getDay()]);
+  const kid = sum(spend.filter(t => t.cat === 'Kids' || t.forWho === 'Child'));
+  const me = sum(spend.filter(t => t.by !== 'Wife')), wife = sum(spend.filter(t => t.by === 'Wife'));
+  const prev = S.data.tx.filter(t => t.ts >= addMonths(mo, -1).getTime() && t.ts < a && t.type === 'expense' && !notSpending(t.cat));
+  const saved = sum(tx.filter(t => t.type === 'expense' && kindOf(t.cat) === 'Saving'));
+  const oneoff = sum(spend.filter(t => t.oneoff));
+  let riser = null; try { const pw = priceWatchData(mo); riser = pw.up[0] || null; } catch (e) {}
+  return { mo, total, bud, cats, shops, big, days, wd, kid, me, wife, prevTotal: sum(prev), saved, oneoff, riser, n: spend.length };
+}
+function wrappedSlides(d) {
+  const M = MONTHS_LONG[d.mo.getMonth()], S2 = [];
+  const n0 = (v) => `<span class="num" data-cu="${v}">${m(v, false)}</span>`;
+  S2.push(`<div class="eyebrow">Money Wrapped</div><div class="huge">${M}</div><div class="line">${d.n} payments. Let's see where it all went.</div>`);
+  const diff = d.prevTotal ? d.total / d.prevTotal - 1 : null;
+  S2.push(`<div class="eyebrow">You spent</div><div class="huge">${n0(d.total)}</div>` + (d.bud ? `<div class="wbar"><b style="width:${Math.min(100, d.total / d.bud * 100)}%"></b></div><div class="line">${d.total <= d.bud ? `${m(d.bud - d.total, false)} under your ${m(d.bud, false)} budget 🎉` : `${m(d.total - d.bud, false)} over your ${m(d.bud, false)} budget`}</div>` : '') +
+    (diff !== null ? `<div class="line" style="margin-top:8px">${diff < 0 ? '↓ ' + Math.round(-diff * 100) + '% less' : '↑ ' + Math.round(diff * 100) + '% more'} than ${MONTHS_LONG[addMonths(d.mo, -1).getMonth()]}</div>` : ''));
+  if (d.cats[0]) { const c = d.cats[0]; S2.push(`<div class="eyebrow">Your #1 category</div><div class="emo">${(LOOK[c.k] || ['💸'])[0]}</div><div class="big">${esc(c.k)}</div><div class="line">${n0(c.v)} · ${Math.round(c.v / d.total * 100)}% of everything, over ${c.n} payments</div>` +
+    d.cats.slice(1, 4).map((x, i) => `<div class="row"><span>${i + 2}. ${esc(x.k)}</span><b class="num">${m(x.v, false)}</b></div>`).join('')); }
+  if (d.shops[0]) { const s0 = d.shops[0]; S2.push(`<div class="eyebrow">Your favourite place</div><div class="emo">📍</div><div class="big">${esc(s0.k)}</div><div class="line">${s0.n} visit${s0.n === 1 ? '' : 's'} · ${n0(s0.v)}</div>` + (d.shops[1] ? `<div class="line" style="margin-top:10px;opacity:.75">Runner-up: ${esc(d.shops[1].k)} (${m(d.shops[1].v, false)})</div>` : '')); }
+  if (d.big) S2.push(`<div class="eyebrow">The biggest one</div><div class="emo">💥</div><div class="huge">${n0(d.big.amount)}</div><div class="line">${esc(d.big.what || d.big.where || d.big.cat)} · ${new Date(d.big.ts).getDate()} ${MONTHS[new Date(d.big.ts).getMonth()]}</div>`);
+  if (d.wd[0]) { const top = d.days[0], dt = new Date(top.k); S2.push(`<div class="eyebrow">When you spend</div><div class="emo">⏰</div><div class="big">${d.wd[0].k}</div><div class="line">are your big days. The busiest single day: ${dt.getDate()} ${MONTHS[dt.getMonth()]} with ${m(top.v, false)}.</div>`); }
+  if (d.kid) S2.push(`<div class="eyebrow">For Atilla</div><div class="emo">🧸</div><div class="huge">${n0(d.kid)}</div><div class="line">${Math.round(d.kid / d.total * 100)}% of the month went to the little one.</div>`);
+  if (d.wife && d.me) S2.push(`<div class="eyebrow">Who paid</div><div class="emo">👫</div><div class="wbar"><b style="width:${d.me / (d.me + d.wife) * 100}%"></b><b style="width:${d.wife / (d.me + d.wife) * 100}%"></b></div><div class="row"><span>You</span><b class="num">${m(d.me, false)}</b></div><div class="row"><span>Parvin</span><b class="num">${m(d.wife, false)}</b></div>`);
+  if (d.riser) S2.push(`<div class="eyebrow">Price shock</div><div class="emo">📈</div><div class="big">${esc(d.riser.k)}</div><div class="line">${m(d.riser.before)} → ${m(d.riser.now)} · <b>${pct(d.riser.d)}</b> in 3 months</div>`);
+  if (d.saved || d.oneoff) S2.push(`<div class="eyebrow">Also this month</div>` + (d.saved ? '' : `<div class="emo">✨</div>`) + (d.saved ? `<div class="emo">💰</div><div class="big">${m(d.saved, false)} saved</div>` : '') + (d.oneoff ? `<div class="line">${m(d.oneoff, false)} of it were one-off buys that won't repeat.</div>` : ''));
+  S2.push(`<div class="eyebrow">${M} in one card</div><div class="big">${m(d.total, false)} spent</div>` +
+    [d.cats[0] && ['Top category', d.cats[0].k], d.shops[0] && ['Favourite place', d.shops[0].k], d.big && ['Biggest', m(d.big.amount, false)], d.bud && ['Budget', d.total <= d.bud ? 'Under by ' + m(d.bud - d.total, false) : 'Over by ' + m(d.total - d.bud, false)]].filter(Boolean).map(r => `<div class="row"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('') +
+    `<button class="share" id="wrShare">Share as image</button>`);
+  return S2;
+}
+let WR = null;
+function openWrapped(mo) {
+  const d = wrappedData(mo || wrapMonth());
+  if (!d.n) { toast('No spending in ' + MONTHS_LONG[d.mo.getMonth()] + ' yet'); return; }
+  const slides = wrappedSlides(d);
+  WR = { d, slides, i: 0, t: null };
+  $('wrBars').innerHTML = slides.map(() => '<i><b></b></i>').join('');
+  $('wrap').hidden = false; document.body.style.overflow = 'hidden';
+  try { localStorage.setItem('wrapped-seen-' + d.mo.getFullYear() + '-' + d.mo.getMonth(), '1'); } catch (e) {}
+  wrShow(0);
+}
+function wrShow(i) {
+  if (!WR) return;
+  if (i < 0) i = 0;
+  if (i >= WR.slides.length) { closeWrapped(); return; }
+  WR.i = i;
+  const [c1, c2] = WR_BG[i % WR_BG.length];
+  $('wrStage').innerHTML = `<div class="wr-blob" style="background:${c1};top:-40vw;left:-30vw"></div><div class="wr-blob" style="background:${c2};bottom:-50vw;right:-40vw;animation-delay:-4s"></div>` +
+    `<div class="wr-slide wr-in" style="background:linear-gradient(160deg, ${c1}cc, ${c2}cc)">${WR.slides[i]}</div>`;
+  [...$('wrBars').children].forEach((b, k) => { b.className = k < i ? 'done' : k === i ? 'now' : ''; });
+  const last = i === WR.slides.length - 1;
+  $('wrBars').children[i].style.setProperty('--dur', last ? '30s' : '5.5s');
+  if (!CALM()) $('wrStage').querySelectorAll('[data-cu]').forEach(el => { const v = Number(el.dataset.cu), t0 = performance.now();
+    const st = (now) => { const p = Math.min(1, (now - t0) / 1100), e = 1 - Math.pow(1 - p, 3); el.textContent = m(v * e, false); if (p < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
+  const sh = $('wrShare'); if (sh) sh.onclick = (e) => { e.stopPropagation(); shareWrapped(); };
+  clearTimeout(WR.t); if (!last) WR.t = setTimeout(() => wrShow(WR.i + 1), 5500);
+}
+function closeWrapped() { if (WR) clearTimeout(WR.t); WR = null; $('wrap').hidden = true; document.body.style.overflow = ''; renderWrapChip(); }
+// tap right: next · tap left: back · hold: pause · swipe down: close
+(function () {
+  const w = $('wrap'); let t0 = 0, y0 = 0, x0 = 0, held = false, hold = null;
+  w.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; t0 = Date.now(); x0 = e.clientX; y0 = e.clientY; held = false;
+    hold = setTimeout(() => { held = true; w.classList.add('paused'); if (WR) clearTimeout(WR.t); }, 220); });
+  w.addEventListener('pointerup', (e) => { if (e.target.closest('button')) return; clearTimeout(hold);
+    if (e.clientY - y0 > 90) { closeWrapped(); return; }
+    if (held) { w.classList.remove('paused'); if (WR) { const left = WR.i === WR.slides.length - 1 ? 30000 : 2500; WR.t = setTimeout(() => wrShow(WR.i + 1), left); } return; }
+    if (!WR) return; wrShow(x0 < innerWidth * .3 ? WR.i - 1 : WR.i + 1); });
+  $('wrX').onclick = closeWrapped;
+  document.addEventListener('keydown', (e) => { if (!WR) return; if (e.key === 'ArrowRight') wrShow(WR.i + 1); if (e.key === 'ArrowLeft') wrShow(WR.i - 1); if (e.key === 'Escape') closeWrapped(); });
+})();
+// the share card: a 1080×1350 picture of the month
+async function shareWrapped() {
+  const d = WR.d, cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const c = cv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#ff375f'); g.addColorStop(1, '#5e17eb'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
+  c.fillStyle = '#fff'; c.font = '600 44px -apple-system, system-ui, sans-serif'; c.fillText('MONEY WRAPPED', 90, 160);
+  c.font = '800 120px -apple-system, system-ui, sans-serif'; c.fillText(MONTHS_LONG[d.mo.getMonth()], 90, 300);
+  c.font = '800 150px -apple-system, system-ui, sans-serif'; c.fillText(m(d.total, false), 90, 500);
+  c.font = '500 46px -apple-system, system-ui, sans-serif'; c.globalAlpha = .9; c.fillText('spent' + (d.bud ? (d.total <= d.bud ? ' · ' + m(d.bud - d.total, false) + ' under budget' : ' · ' + m(d.total - d.bud, false) + ' over budget') : ''), 90, 580);
+  const rows = [d.cats[0] && ['Top category', d.cats[0].k], d.shops[0] && ['Favourite place', d.shops[0].k], d.big && ['Biggest payment', m(d.big.amount, false)], d.wd[0] && ['Big days', d.wd[0].k]].filter(Boolean);
+  rows.forEach((r, i) => { const y = 740 + i * 130; c.globalAlpha = .7; c.font = '500 40px -apple-system, system-ui, sans-serif'; c.fillText(r[0], 90, y); c.globalAlpha = 1; c.font = '700 58px -apple-system, system-ui, sans-serif'; c.fillText(String(r[1]).slice(0, 26), 90, y + 64); });
+  c.globalAlpha = .6; c.font = '500 34px -apple-system, system-ui, sans-serif'; c.fillText('Budget · budceaz.vercel.app', 90, 1290);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  const file = new File([blob], 'money-wrapped-' + MONTHS[d.mo.getMonth()].toLowerCase() + '.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Money Wrapped' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+}
+function renderWrapChip() {
+  const mo = wrapMonth(), now = new Date();
+  $('wrapBtnTxt').textContent = 'Money Wrapped · ' + MONTHS_LONG[mo.getMonth()];
+  let seen = false; try { seen = !!localStorage.getItem('wrapped-seen-' + mo.getFullYear() + '-' + mo.getMonth()); } catch (e) {}
+  const show = now.getDate() <= 7 && !seen && S.data.tx.some(t => t.ts >= mo.getTime() && t.ts < addMonths(mo, 1).getTime());
+  $('wrapChip').hidden = !show; $('wrapChipTxt').textContent = 'Your ' + MONTHS_LONG[mo.getMonth()] + ' is wrapped';
+}
+$('wrapBtn').onclick = () => S.data && openWrapped(S.range === 'month' && +S.month < +startOfMonth(new Date()) ? S.month : wrapMonth());
+$('wrapChip').onclick = () => S.data && openWrapped(wrapMonth());
+
 // ---------- gestures (like iPhone apps) ----------
 // Back: closes the open page or sheet, steps out of a donut drill-down, then returns to the previous tab.
 function goBack() {
+  if (!$('wrap').hidden) { closeWrapped(); return true; }
   if ($('sheet').classList.contains('on')) {
     const b = [...$('sheetBody').querySelectorAll('.navbar button, .navbar a')].find(x => x.textContent.trim().startsWith('‹'));
     if (b) b.click(); else closeSheet();
@@ -2730,6 +2873,7 @@ const refreshNow = () => (window.V2 && V2.sync ? V2.sync().catch(() => {}) : Pro
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) return;
     const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = dy = 0;
+    if (!$('wrap').hidden) { mode = null; return; }                // the story has its own taps
     ptr.style.transition = eb.style.transition = 'none';
     if (sheet.classList.contains('on')) {
       // pull a sheet down from its top to close it
