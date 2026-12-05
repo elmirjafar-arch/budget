@@ -418,6 +418,23 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 
 /* ---------- money flow ---------- */
 .flowwrap { margin: 0 -6px; }
+/* ---------- streaks & badges ---------- */
+.stk-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 2px; }
+.stk-row::-webkit-scrollbar { display: none; }
+.stk { flex: 0 0 auto; min-width: 104px; background: var(--fill); border-radius: 14px; padding: 10px 12px; }
+.stk .e { font-size: 22px; } .stk b { display: block; font-size: 22px; font-weight: 800; margin-top: 2px; }
+.stk small { display: block; font-size: 12px; color: var(--text-2); line-height: 1.25; }
+.stk.hot { background: color-mix(in srgb, #ff9f0a 16%, var(--fill)); }
+.stk.hot b::after { content: ' 🔥'; font-size: 15px; }
+.bdg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 8px 16px 20px; }
+.bdg { text-align: center; background: var(--fill); border-radius: 16px; padding: 12px 6px 10px; }
+.bdg .e { font-size: 34px; line-height: 1.1; } .bdg b { display: block; font-size: 13px; margin-top: 6px; }
+.bdg small { display: block; font-size: 11px; color: var(--text-2); margin-top: 3px; line-height: 1.25; }
+.bdg.off .e { filter: grayscale(1); opacity: .35; } .bdg.off b { color: var(--text-2); }
+.bdg .pg { height: 4px; border-radius: 9px; background: var(--track); margin: 6px 8px 0; overflow: hidden; } .bdg .pg i { display: block; height: 100%; background: var(--accent); border-radius: 9px; }
+.bdg.new { animation: bdgPop .7s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes bdgPop { from { transform: scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bdg.new { animation: none; } }
 /* ---------- category race ---------- */
 .race { position: relative; overflow: hidden; }
 .race .rr { position: absolute; left: 0; right: 0; top: 0; height: 30px; display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 6px; transition: transform .45s cubic-bezier(.3,.7,.2,1), opacity .3s; }
@@ -646,6 +663,10 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
     <div class="card" id="ringCard" hidden><div class="rings"><svg viewBox="0 0 128 128" id="ringSvg"></svg><div class="rleg" id="ringLeg"></div></div></div>
     <button class="alert press" id="healthAlert" hidden></button>
     <button class="fixme press" id="fixme" hidden></button>
+    <div class="card" id="stkCard" hidden>
+      <h2>Streaks <a href="#" class="addlink" id="stkAll">Badges</a></h2>
+      <div class="stk-row" id="stkRow"></div>
+    </div>
     <div class="card" id="feedCard"><h2>Latest <a href="#" class="addlink" id="feedAll">All payments</a></h2><div class="list" id="feedList"></div></div>
     <div class="stats">
       <div class="stat"><div class="k"><svg viewBox="0 0 24 24" style="stroke:var(--good)"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Income</div><div class="v num rnd" id="sIncome">—</div></div>
@@ -1126,7 +1147,7 @@ function render() {
   const rows = all.filter(t => inPeriod(t) && passFilters(t));
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
-  if (S.view === 'overview') { renderFeed(); renderWeather(); }
+  if (S.view === 'overview') { renderFeed(); renderWeather(); renderStreaks(); }
   if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S._clkSpend = spend; renderClock(spend); if (!S._racing) renderRace(); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
@@ -1835,6 +1856,10 @@ function monthEndConfetti() {
   if (!bud || !spent || spent > bud) return;
   try { localStorage.setItem(k, '1'); } catch (e) {}
   toast(MONTHS[new Date(a).getMonth()] + ': ' + m(bud - spent, false) + ' under budget 🎉');
+  confettiBurst();
+}
+function confettiBurst() {
+  if (CALM() || $('confetti')) return;
   const cv = document.createElement('canvas'); cv.id = 'confetti'; document.body.appendChild(cv);
   const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio, cx = cv.getContext('2d');
   const cols = ['#ff375f', '#30d158', '#0a84ff', '#ffd60a', '#bf5af2', '#ff9f0a'];
@@ -2758,6 +2783,95 @@ function renderFlow(rows) {
   if (S.flowFocus) flowFocus(S.flowFocus);
 }
 
+
+
+// ---------- streaks & badges: small wins worth noticing ----------
+const DAYMS = 864e5;
+function streakData() {
+  const tx = S.data.tx, spend = tx.filter(t => isSpend(t) && t.amount > 0);
+  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  const first = spend.length ? Math.min(...spend.map(t => t.ts)) : Date.now();
+  const first0 = new Date(first); first0.setHours(0, 0, 0, 0);
+  const since = (re) => { const l = spend.filter(t => re.test(t.cat)); const last = l.length ? Math.max(...l.map(t => t.ts)) : first0.getTime() - DAYMS;
+    const d = new Date(last); d.setHours(0, 0, 0, 0); return Math.max(0, Math.round((today0 - d) / DAYMS) - (l.length ? 1 : 0) + (l.length ? 0 : 0)); };
+  // longest gap between two payments of a kind (for badges), counting the run up to today
+  const longestGap = (re) => { const days = [...new Set(spend.filter(t => re.test(t.cat)).map(t => { const d = new Date(t.ts); d.setHours(0, 0, 0, 0); return d.getTime(); }))].sort((a, b) => a - b);
+    const pts = [first0.getTime() - DAYMS].concat(days, [today0.getTime()]); let best = 0, end = 0;
+    for (let i = 1; i < pts.length; i++) { const g = Math.round((pts[i] - pts[i - 1]) / DAYMS) - 1; if (g > best) { best = g; end = pts[i]; } } return { best, end }; };
+  // spending by day
+  const byDay = {}; spend.forEach(t => { const k = dayKey(t.ts); byDay[k] = (byDay[k] || 0) + t.amount; });
+  // no-spend days this month (up to yesterday)
+  const m0 = startOfMonth(new Date()); let noSpend = 0;
+  for (let d = new Date(m0); d < today0; d.setDate(d.getDate() + 1)) if (!byDay[dayKey(d)] && d >= first0) noSpend++;
+  // daily allowance for day-to-day (Flexible) spending: the flexible budgets, or the usual pace
+  const flexBud = S.data.budget.filter(b => kindOf(b.cat) === 'Flexible').reduce((a, b) => a + b.amount, 0);
+  const flexByDay = {}; spend.filter(t => kindOf(t.cat) === 'Flexible' && !t.oneoff).forEach(t => { const k = dayKey(t.ts); flexByDay[k] = (flexByDay[k] || 0) + t.amount; });
+  const daysHist = Math.max(1, Math.min(91, Math.round((today0 - first0) / DAYMS)));
+  const avgFlex = spend.filter(t => kindOf(t.cat) === 'Flexible' && !t.oneoff && t.ts >= today0 - daysHist * DAYMS).reduce((a, t) => a + t.amount, 0) / daysHist;
+  const allowance = flexBud > 0 ? flexBud / 30.4 : avgFlex;
+  let pace = 0; for (let d = new Date(today0 - DAYMS); d >= first0; d.setDate(d.getDate() - 1)) { if ((flexByDay[dayKey(d)] || 0) <= allowance) pace++; else break; }
+  // whole months under budget, newest first
+  const bud = S.data.budget.filter(b => !notSpending(b.cat)).reduce((a, b) => a + b.amount, 0);
+  const months = []; for (let mo = addMonths(m0, -1); +mo >= +startOfMonth(first0); mo = addMonths(mo, -1)) {
+    const a = +mo, b = +addMonths(mo, 1); months.push({ mo, spent: spend.filter(t => t.ts >= a && t.ts < b).reduce((x, t) => x + t.amount, 0) }); }
+  let underRun = 0; if (bud > 0) for (const x of months) { if (x.spent && x.spent <= bud) underRun++; else break; }
+  const underAny = bud > 0 ? months.filter(x => x.spent && x.spent <= bud).length : 0;
+  // best month for no-spend days, receipts kept, late nights
+  let bestNoSpend = noSpend; months.forEach(x => { let n = 0; for (let d = new Date(x.mo); d < addMonths(x.mo, 1); d.setDate(d.getDate() + 1)) if (!byDay[dayKey(d)] && d >= first0) n++; bestNoSpend = Math.max(bestNoSpend, n); });
+  const receipts = new Set((S.data.items || []).map(x => x.receipt + '|' + x.ts)).size;
+  const lastLate = spend.filter(t => { const h = new Date(t.ts).getHours(); return h >= 23 || h < 5; }).reduce((a, t) => Math.max(a, t.ts), first0.getTime());
+  const noLate = Math.max(0, Math.round((today0 - new Date(lastLate).setHours(0, 0, 0, 0)) / DAYMS) - 1);
+  const pay = Number(S.data.pay || 0), lastM = months[0];
+  const savedLast = lastM ? tx.filter(t => t.type === 'expense' && kindOf(t.cat) === 'Saving' && t.ts >= +lastM.mo && t.ts < +addMonths(lastM.mo, 1)).reduce((a, t) => a + t.amount, 0) : 0;
+  return { delivery: since(/delivery/i), eatOut: since(/cafe|restaurant/i), noSpend, pace, allowance, underRun, underAny, bestNoSpend, receipts, noLate,
+    delGap: longestGap(/delivery/i), eatGap: longestGap(/cafe|restaurant/i), pay, savedLast, hasBud: bud > 0, histDays: Math.round((today0 - first0) / DAYMS) };
+}
+function badgeList(d) {
+  const B = (id, e, name, how, have, need) => ({ id, e, name, how, on: have >= need, p: Math.min(1, have / need) });
+  return [
+    B('del7', '🛵', 'Delivery-free week', '7 days in a row without food delivery', d.delGap.best, 7),
+    B('del30', '🍳', 'Home-cooked month', '30 days without food delivery', d.delGap.best, 30),
+    B('eat14', '🥗', 'Two weeks in', '14 days without cafes or restaurants', d.eatGap.best, 14),
+    B('ns3', '🧘', 'Quiet days', '3 days with no spending in one month', d.bestNoSpend, 3),
+    B('ns8', '🌿', 'Zen month', '8 no-spend days in one month', d.bestNoSpend, 8),
+    B('pace7', '🎯', 'On pace', '7 days in a row within your day-to-day allowance', d.pace, 7),
+    B('pace21', '🏹', 'Sharpshooter', '21 days in a row within the allowance', d.pace, 21),
+    B('under1', '🏆', 'Under budget', 'A whole month under your total budget', d.underAny, 1),
+    B('under3', '👑', 'Hat-trick', '3 months in a row under budget', d.underRun, 3),
+    B('rc10', '🧾', 'Receipt keeper', '10 receipts with items', d.receipts, 10),
+    B('late14', '🌙', 'Early nights', '14 days without a payment after 23:00', d.noLate, 14),
+    B('save10', '🐷', 'Pay yourself first', 'Set aside 10% of your pay last month', d.pay ? d.savedLast / (d.pay * .1) : 0, 1),
+  ];
+}
+function renderStreaks() {
+  const card = $('stkCard'); if (!card || !S.data) return;
+  const d = streakData(); card.hidden = d.histDays < 7; if (card.hidden) return;
+  const chip = (e, n, label, hot) => `<div class="stk${hot ? ' hot' : ''}"><div class="e">${e}</div><b class="num">${n}</b><small>${label}</small></div>`;
+  const out = [];
+  if (d.pace > 0) out.push([d.pace, chip('🎯', d.pace, `day${d.pace === 1 ? '' : 's'} on pace<br>(≤ ${m(d.allowance, false)}/day)`, d.pace >= 7)]);
+  if (d.delivery > 0) out.push([d.delivery, chip('🛵', d.delivery, `day${d.delivery === 1 ? '' : 's'} without delivery`, d.delivery >= 7)]);
+  if (d.eatOut > 0) out.push([d.eatOut, chip('🍽️', d.eatOut, `day${d.eatOut === 1 ? '' : 's'} without eating out`, d.eatOut >= 7)]);
+  if (d.noSpend > 0) out.push([d.noSpend, chip('🧘', d.noSpend, `no-spend day${d.noSpend === 1 ? '' : 's'} this month`, d.noSpend >= 3)]);
+  if (d.underRun > 0) out.push([d.underRun * 30, chip('🏆', d.underRun, `month${d.underRun === 1 ? '' : 's'} under budget`, true)]);
+  if (d.noLate >= 3) out.push([d.noLate / 2, chip('🌙', d.noLate, 'days, no late-night buys', d.noLate >= 14)]);
+  const badges = badgeList(d), got = badges.filter(b => b.on);
+  $('stkRow').innerHTML = out.length ? out.sort((a, b) => b[0] - a[0]).map(x => x[1]).join('') : '<div class="note">No streak running yet — a day within your allowance starts one.</div>';
+  $('stkAll').textContent = `Badges ${got.length}/${badges.length}`;
+  // a badge earned since last time: celebrate once
+  let seen = []; try { seen = JSON.parse(localStorage.getItem('v2-badges') || 'null'); } catch (e) {}
+  const fresh = seen ? got.filter(b => !seen.includes(b.id)) : [];
+  try { localStorage.setItem('v2-badges', JSON.stringify(got.map(b => b.id))); } catch (e) {}
+  if (fresh.length) { S._freshBadges = fresh.map(b => b.id); setTimeout(() => { toast(`${fresh[0].e} New badge: ${fresh[0].name}` + (fresh.length > 1 ? ` (+${fresh.length - 1} more)` : '')); confettiBurst(); }, 600); }
+}
+function openBadges() {
+  const d = streakData(), badges = badgeList(d), fresh = S._freshBadges || [];
+  openSheet(`<div class="navbar"><span></span><div class="nt">Badges · ${badges.filter(b => b.on).length} of ${badges.length}</div><button id="bdgDone">Done</button></div>
+    <div class="bdg-grid">${badges.map(b => `<div class="bdg${b.on ? '' : ' off'}${fresh.includes(b.id) ? ' new' : ''}"><div class="e">${b.e}</div><b>${esc(b.name)}</b><small>${esc(b.how)}</small>${b.on ? '' : `<div class="pg"><i style="width:${Math.round(b.p * 100)}%"></i></div>`}</div>`).join('')}</div>
+    <div class="note" style="padding:0 16px 20px">Day-to-day allowance: ${d.hasBud && S.data.budget.some(b => kindOf(b.cat) === 'Flexible' && b.amount > 0) ? 'your flexible budgets' : 'your usual pace'} ÷ days, about ${m(d.allowance, false)} a day. One-off payments don't break a streak.</div>`);
+  S._freshBadges = [];
+  $('bdgDone').onclick = closeSheet;
+}
+$('stkAll').onclick = (e) => { e.preventDefault(); openBadges(); };
 
 // ---------- category race: running totals per category, as a replayable bar race ----------
 function raceData() {
