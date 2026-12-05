@@ -38,6 +38,9 @@ export async function handleInbox(sql, body, opts = {}) {
     await db`update ingest_keys set last_used_at = ${now} where id = ${k.id}`;
     const ctx = { db, k, hid: k.household_id, now, opts };
     const src = String(data.source || '').trim().toLowerCase();
+    // the e-kassa page before the receipt has loaded (only its "Çeki yüklə" button): nothing to read yet
+    if (/[çc]eki\s*y[üu]kl/i.test(String(data.text || '')) && !/m\S?hsulun|c\S?mi|fiskal/i.test(String(data.text || '')))
+      return reply({ ok: false, result: 'receipt-not-open', message: '🧾 The receipt is not open yet · tap "Çeki yüklə", wait until the items show, then share again' });
     if (src === 'note') return reply(await addNote(ctx, data));
     if (src === 'category') return reply(await setCategory(ctx, data));
     if (src === 'subcategory') return reply(await setSubcategory(ctx, data));

@@ -2871,16 +2871,14 @@ function raceData() {
   const sp = S.data.tx.filter(t => isSpend(t) && t.amount > 0);
   if (!sp.length) return null;
   const end = Date.now(), first = Math.max(Math.min(...sp.map(t => t.ts)), addMonths(startOfMonth(new Date()), -11).getTime());
-  const nMonths = (new Date().getFullYear() - new Date(first).getFullYear()) * 12 + new Date().getMonth() - new Date(first).getMonth() + 1;
-  // with less than 4 months of history, race week by week
-  const weekly = nMonths < 4, steps = [];
-  if (weekly) { const d0 = new Date(first); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - (d0.getDay() + 6) % 7); for (let t = d0.getTime(); t <= end; t += 7 * 864e5) steps.push(t); }
-  else for (let mo = startOfMonth(new Date(first)); +mo <= end; mo = addMonths(mo, 1)) steps.push(+mo);
+  // every single day, including days with nothing spent: the bars move smoothly
+  const steps = [], weekly = false;
+  for (let d = new Date(first), i = 0; +d <= end && i < 400; i++) { d.setHours(0, 0, 0, 0); steps.push(+d); d.setDate(d.getDate() + 1); }
   const cats = {}; sp.filter(t => t.ts >= steps[0]).forEach(t => { cats[t.cat] = cats[t.cat] || 0; });
   const frames = steps.map((a, i) => { const b = steps[i + 1] || end + 1; const add = {}; sp.filter(t => t.ts >= a && t.ts < b).forEach(t => add[t.cat] = (add[t.cat] || 0) + t.amount); return { a, add }; });
   const run = {}; Object.keys(cats).forEach(k => run[k] = 0);
   frames.forEach(f => { Object.keys(f.add).forEach(k => run[k] += f.add[k]); f.cum = Object.assign({}, run); });
-  const lab = (f) => weekly ? 'Week of ' + new Date(f.a).getDate() + ' ' + MONTHS[new Date(f.a).getMonth()] : MONTHS[new Date(f.a).getMonth()] + ' ' + new Date(f.a).getFullYear();
+  const lab = (f) => { const d = new Date(f.a); return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
   return { frames, weekly, lab, cats: Object.keys(cats) };
 }
 const RACE_N = 8, RACE_H = 32;
@@ -2906,7 +2904,7 @@ function raceSummary(D) {
   // who led longest, and the biggest climber
   const leaders = {}; D.frames.forEach(f => { const top = Object.entries(f.cum).sort((a, b) => b[1] - a[1])[0]; if (top && top[1] > 0) leaders[top[0]] = (leaders[top[0]] || 0) + 1; });
   const lead = Object.entries(leaders).sort((a, b) => b[1] - a[1])[0];
-  const unit = D.weekly ? 'week' : 'month';
+  const unit = 'day';
   const rankAt = (f, k) => Object.entries(f.cum).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).findIndex(x => x[0] === k);
   let climb = null; if (D.frames.length > 2) { const mid = D.frames[Math.floor(D.frames.length / 2)], last = D.frames[D.frames.length - 1];
     D.cats.forEach(k => { const a = rankAt(mid, k), b = rankAt(last, k); if (a > b && b >= 0 && b < RACE_N && (!climb || a - b > climb[1])) climb = [k, a - b === 0 ? 0 : a - b, a, b]; }); }
@@ -2917,7 +2915,7 @@ function renderRace() {
   const D = raceData(); card.hidden = !D || D.frames.length < 2 || D.cats.length < 2; if (card.hidden) return;
   S._race = D; const last = D.frames[D.frames.length - 1];
   raceDraw(D, last.cum, 'Now', raceSummary(D));
-  $('raceSub').textContent = `Running totals per category since ${MONTHS[new Date(D.frames[0].a).getMonth()]} · ${D.weekly ? 'week' : 'month'} by ${D.weekly ? 'week' : 'month'} · press Play`;
+  $('raceSub').textContent = `Running totals per category since ${MONTHS[new Date(D.frames[0].a).getMonth()]} · day by day · press Play`;
 }
 function raceStop() { cancelAnimationFrame(S._racing); S._racing = null; $('racePlay').textContent = '▶ Play'; $('racePlay').classList.remove('on'); }
 $('racePlay').onclick = () => {
@@ -2926,11 +2924,11 @@ $('racePlay').onclick = () => {
   if (CALM()) { renderRace(); return; }
   $('racePlay').textContent = '■ Stop'; $('racePlay').classList.add('on');
   $('raceCard').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  const per = D.frames.length > 20 ? 650 : 1100, start = performance.now(), zero = {}; D.cats.forEach(k => zero[k] = 0);
+  const per = Math.min(400, Math.max(55, 16000 / D.frames.length)), start = performance.now(), zero = {}; D.cats.forEach(k => zero[k] = 0);
   const tick = (now) => {
     const pos = (now - start) / per, i = Math.floor(pos), f = Math.min(1, pos - i);
     if (i >= D.frames.length) { raceStop(); raceDraw(D, D.frames[D.frames.length - 1].cum, 'Now', raceSummary(D)); return; }
-    const from = i ? D.frames[i - 1].cum : zero, to = D.frames[i].cum, e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2, cum = {};
+    const from = i ? D.frames[i - 1].cum : zero, to = D.frames[i].cum, e = f, cum = {};
     D.cats.forEach(k => cum[k] = (from[k] || 0) + ((to[k] || 0) - (from[k] || 0)) * e);
     raceDraw(D, cum, D.lab(D.frames[i]), '');
     S._racing = requestAnimationFrame(tick);
