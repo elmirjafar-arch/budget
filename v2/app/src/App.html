@@ -414,6 +414,10 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .wish .t2 { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; } .wish .t2.good { color: var(--good); font-weight: 600; } .wish .t2.warn { color: var(--warn); }
 .wish-ic { background: color-mix(in srgb, #bf5af2 16%, transparent) !important; }
 .wish-done { font-size: 13px; color: var(--text-2); padding: 8px 0 0; } .wish-done s { color: var(--text-3); }
+/* ---------- month poster ---------- */
+.pst-wrap { display: flex; justify-content: center; padding: 6px 16px 10px; }
+.pst-wrap canvas { width: min(62vw, 300px); aspect-ratio: 1170 / 2532; height: auto; border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.pst-opts { padding: 0 16px; } .pst-opts .seg2 { margin: 6px 0; }
 /* ---------- anomaly radar ---------- */
 .radar-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); margin-right: 8px; vertical-align: 2px; box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 60%, transparent); animation: radarPing 2s ease-out infinite; }
 @keyframes radarPing { 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -707,6 +711,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
   </section>
 
   <section class="view" id="v-trends" hidden>
+    <button class="fixme press" id="posterBtn" style="margin-top:0"><span class="dot" style="background:conic-gradient(#ff9f0a,#30d158,#0a84ff,#bf5af2,#ff375f,#ff9f0a)">◐</span><span class="txt">Month in one picture<small>Your month as a poster or phone wallpaper</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="wrapBtn" style="margin-top:0"><span class="dot" style="background:linear-gradient(135deg,#ff375f,#bf5af2)">▶</span><span class="txt"><span id="wrapBtnTxt">Money Wrapped</span><small>Your month as a story · tap to play</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card" id="dnCard">
       <h2 id="dnTitle">Where it went <small>tap a slice</small></h2>
@@ -2982,6 +2987,123 @@ function renderFlow(rows) {
 
 
 
+
+
+// ---------- month in one picture: a poster / wallpaper of the month ----------
+function posterData(mo) {
+  const a = mo.getTime(), b = addMonths(mo, 1).getTime();
+  const sp = S.data.tx.filter(t => t.ts >= a && t.ts < b && isSpend(t) && t.amount > 0);
+  const cats = {}; sp.forEach(t => { const c = cats[t.cat] = cats[t.cat] || { v: 0, subs: {} }; c.v += t.amount; const k = t.sub && t.sub !== 'General' ? t.sub : t.cat; c.subs[k] = (c.subs[k] || 0) + t.amount; });
+  const list = Object.entries(cats).map(([k, c], i) => ({ k, v: c.v, col: (LOOK[k] || [])[1] || DN_COLORS[i % DN_COLORS.length], e: (LOOK[k] || ['•'])[0], subs: Object.entries(c.subs).sort((x, y) => y[1] - x[1]) })).sort((x, y) => y.v - x.v);
+  const shops = {}; sp.forEach(t => { const k = t.where || t.what; if (k) shops[k] = (shops[k] || 0) + t.amount; });
+  const top = Object.entries(shops).sort((x, y) => y[1] - x[1])[0];
+  return { mo, list, total: sp.reduce((x, t) => x + t.amount, 0), n: sp.length, top };
+}
+// circles packed around the middle, biggest first (each subcategory a circle, coloured by its category)
+function packCircles(items, W, H) {
+  const placed = [], cx = W / 2, cy = H / 2;
+  items.forEach(it => {
+    let best = null;
+    if (!placed.length) best = { x: cx, y: cy };
+    else for (let ang = 0, rad = 0; rad < Math.max(W, H) && !best; ang += 0.35, rad += 1.2) {
+      const x = cx + Math.cos(ang) * rad, y = cy + Math.sin(ang) * rad * 1.35;
+      if (x - it.r < 0 || x + it.r > W || y - it.r < 0 || y + it.r > H) continue;
+      if (placed.every(p => Math.hypot(p.x - x, p.y - y) >= p.r + it.r + 6)) best = { x, y };
+    }
+    if (best) placed.push(Object.assign(it, best));
+  });
+  return placed;
+}
+// squarified treemap
+function treemap(items, x, y, w, h) {
+  const out = [], total = items.reduce((a, b) => a + b.v, 0); if (!total) return out;
+  const scale = (w * h) / total; let rest = items.map(i => Object.assign({}, i, { a: i.v * scale }));
+  const worst = (row, side) => { const s = row.reduce((a, b) => a + b.a, 0), mx = Math.max(...row.map(r => r.a)), mn = Math.min(...row.map(r => r.a)); return Math.max(side * side * mx / (s * s), (s * s) / (side * side * mn)); };
+  while (rest.length) {
+    const side = Math.min(w, h); let row = [rest[0]], i = 1;
+    while (i < rest.length && worst(row.concat(rest[i]), side) <= worst(row, side)) { row.push(rest[i]); i++; }
+    const s = row.reduce((a, b) => a + b.a, 0), thick = s / side; let off = 0;
+    row.forEach(r => { const len = r.a / thick; if (w >= h) out.push(Object.assign(r, { x, y: y + off, w: thick, h: len })); else out.push(Object.assign(r, { x: x + off, y, w: len, h: thick })); off += len; });
+    if (w >= h) { x += thick; w -= thick; } else { y += thick; h -= thick; }
+    rest = rest.slice(i);
+  }
+  return out;
+}
+function drawPoster(cv, d, o) {
+  const W = 1170, H = 2532, x = cv.getContext('2d'); cv.width = W; cv.height = H;
+  const dark = o.theme === 'dark', fg = dark ? '#fff' : '#111', fg2 = dark ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.5)';
+  const g = x.createLinearGradient(0, 0, 0, H);
+  if (dark) { g.addColorStop(0, '#0b0b12'); g.addColorStop(1, '#1b1630'); } else { g.addColorStop(0, '#fbf8f3'); g.addColorStop(1, '#efe9df'); }
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const F = '-apple-system, "SF Pro Display", Helvetica, Arial, sans-serif';
+  // the lock-screen clock sits in the top third: the art lives below it
+  const top = 860, bot = H - 330, L = 70, R = W - 70;
+  const subs = []; d.list.forEach(c => c.subs.slice(0, 6).forEach(([k, v]) => subs.push({ k, v, col: c.col, cat: c.k })));
+  if (o.style === 'bubbles') {
+    const max = Math.max(...subs.map(s => s.v)), area = (R - L) * (bot - top) * 0.62, sumv = subs.reduce((a, b) => a + b.v, 0);
+    const k = Math.sqrt(area / Math.PI / sumv);
+    const pk = packCircles(subs.slice(0, 40).map(s => Object.assign({}, s, { r: Math.max(16, Math.sqrt(s.v) * k) })), R - L, bot - top);
+    pk.forEach(c => {
+      const gx = x.createRadialGradient(L + c.x - c.r * .3, top + c.y - c.r * .3, c.r * .1, L + c.x, top + c.y, c.r);
+      gx.addColorStop(0, c.col + 'ee'); gx.addColorStop(1, c.col + '99');
+      x.fillStyle = gx; x.beginPath(); x.arc(L + c.x, top + c.y, c.r, 0, Math.PI * 2); x.fill();
+      if (o.labels && c.r > 62) { x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `700 ${Math.min(40, c.r / 3.2)}px ${F}`;
+        x.fillText(c.k.length > 14 ? c.k.slice(0, 13) + '…' : c.k, L + c.x, top + c.y + 4, c.r * 1.7);
+        x.font = `500 ${Math.min(32, c.r / 4)}px ${F}`; x.globalAlpha = .85; x.fillText(m(c.v, false), L + c.x, top + c.y + Math.min(44, c.r / 2.6)); x.globalAlpha = 1; }
+    });
+    void max;
+  } else {
+    const rects = treemap(d.list.map(c => ({ k: c.k, v: c.v, col: c.col, e: c.e })), L, top, R - L, bot - top);
+    rects.forEach(rc => {
+      x.fillStyle = rc.col; const gap = 7, rr = Math.min(28, rc.w / 4, rc.h / 4);
+      x.beginPath(); x.roundRect(rc.x + gap, rc.y + gap, Math.max(1, rc.w - gap * 2), Math.max(1, rc.h - gap * 2), rr); x.fill();
+      if (o.labels && rc.w > 170 && rc.h > 120) { x.fillStyle = 'rgba(255,255,255,.95)'; x.textAlign = 'left';
+        x.font = `700 ${Math.min(46, rc.w / 7)}px ${F}`; x.fillText(rc.k.length > 18 ? rc.k.slice(0, 17) + '…' : rc.k, rc.x + 34, rc.y + 76, rc.w - 60);
+        x.font = `500 ${Math.min(38, rc.w / 8)}px ${F}`; x.globalAlpha = .85; x.fillText(m(rc.v, false), rc.x + 34, rc.y + 124, rc.w - 60); x.globalAlpha = 1; }
+    });
+  }
+  // title under the art
+  x.textAlign = 'left'; x.fillStyle = fg; x.font = `800 84px ${F}`;
+  x.fillText(MONTHS_LONG[d.mo.getMonth()] + ' ' + d.mo.getFullYear(), L, H - 210);
+  x.fillStyle = fg2; x.font = `500 44px ${F}`;
+  x.fillText(o.labels ? `${m(d.total, false)} · ${d.n} payments${d.top ? ' · most at ' + String(d.top[0]).slice(0, 18) : ''}` : `${d.list.length} categories · ${d.n} payments`, L, H - 140, W - 140);
+}
+function openPoster() {
+  const mo = startOfMonth(S.month || new Date());
+  const o = S.posterOpt = S.posterOpt || { style: 'bubbles', theme: darkMode() ? 'dark' : 'light', labels: true };
+  let cur = mo;
+  openSheet(`<div class="navbar"><button id="psClose">Close</button><div class="nt">Month in one picture</div><button id="psSave">Save</button></div>
+    <div class="pst-wrap"><canvas id="psCv"></canvas></div>
+    <div class="pst-opts">
+      <div class="wi-row" style="justify-content:space-between"><button class="chip-btn press" id="psPrev">‹</button><b id="psMo"></b><button class="chip-btn press" id="psNext">›</button></div>
+      <div class="seg2" id="psStyle"><button type="button" data-v="bubbles">Bubbles</button><button type="button" data-v="blocks">Blocks</button></div>
+      <div class="seg2" id="psTheme"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
+      <div class="seg2" id="psLabels"><button type="button" data-v="1">With names &amp; ₼</button><button type="button" data-v="0">Just colours</button></div>
+      <div class="note" style="margin:6px 0 24px">Save → Save Image, then in Photos: Share → Use as Wallpaper. The top stays clear for the clock. "Just colours" keeps amounts private.</div>
+    </div>`);
+  const draw = () => {
+    const d = posterData(cur);
+    $('psMo').textContent = MONTHS_LONG[cur.getMonth()] + ' ' + cur.getFullYear();
+    [['psStyle', o.style], ['psTheme', o.theme], ['psLabels', o.labels ? '1' : '0']].forEach(([id, v]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)));
+    if (!d.list.length) { const c = $('psCv'), x = c.getContext('2d'); c.width = 1170; c.height = 2532; x.fillStyle = '#888'; x.font = '60px sans-serif'; x.fillText('No spending this month', 200, 1260); return; }
+    drawPoster($('psCv'), d, o);
+    $('psNext').disabled = +addMonths(cur, 1) > Date.now();
+  };
+  $('psStyle').onclick = (e) => { const b = e.target.closest('button'); if (b) { o.style = b.dataset.v; draw(); } };
+  $('psTheme').onclick = (e) => { const b = e.target.closest('button'); if (b) { o.theme = b.dataset.v; draw(); } };
+  $('psLabels').onclick = (e) => { const b = e.target.closest('button'); if (b) { o.labels = b.dataset.v === '1'; draw(); } };
+  $('psPrev').onclick = () => { cur = addMonths(cur, -1); draw(); };
+  $('psNext').onclick = () => { if (+addMonths(cur, 1) <= Date.now()) { cur = addMonths(cur, 1); draw(); } };
+  $('psClose').onclick = closeSheet;
+  $('psSave').onclick = async () => {
+    const blob = await new Promise(r => $('psCv').toBlob(r, 'image/png'));
+    const file = new File([blob], `budget-${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}.png`, { type: 'image/png' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  };
+  draw();
+}
+$('posterBtn').onclick = openPoster;
 
 // ---------- anomaly radar: things worth a second look (last 30 days) ----------
 function radarFlags() {
