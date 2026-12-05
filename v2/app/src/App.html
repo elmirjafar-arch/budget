@@ -410,6 +410,19 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 
 /* ---------- money flow ---------- */
 .flowwrap { margin: 0 -6px; }
+/* ---------- category race ---------- */
+.race { position: relative; overflow: hidden; }
+.race .rr { position: absolute; left: 0; right: 0; top: 0; height: 30px; display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 6px; transition: transform .45s cubic-bezier(.3,.7,.2,1), opacity .3s; }
+.race .rr .ic2 { font-size: 18px; text-align: center; }
+.race .rr .tr { position: relative; height: 24px; }
+.race .rr .rbar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; min-width: 4px; }
+.race .rr .rlb { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.race .rr .rlb.out { color: var(--text); text-shadow: none; }
+.race .rr .rvl { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.race-when { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.race-when b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.race-when span { color: var(--text-2); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .race .rr { transition: none; } }
 /* ---------- spending clock ---------- */
 .clkwrap { position: relative; width: 300px; max-width: 88vw; margin: 2px auto 8px; aspect-ratio: 1; }
 #clkSvg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -659,6 +672,13 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <h2 id="dnTitle">Where it went <small>tap a slice</small></h2>
       <div class="dnwrap"><svg id="dnSvg" viewBox="0 0 240 240" role="img" aria-label="Spending by category"></svg><div class="dnc" id="dnCenter"></div></div>
       <div id="dnLegend"></div>
+    </div>
+    <div class="card" id="raceCard" hidden>
+      <h2><span>Category race</span><button class="chip-btn press" id="racePlay">▶ Play</button></h2>
+      <div class="note" style="margin:-6px 0 8px" id="raceSub">Running totals per category · press Play</div>
+      <div class="race-when"><b id="raceWhen">—</b><span class="num" id="raceTotal"></span></div>
+      <div class="race" id="raceBox"></div>
+      <div class="note" id="raceNote" style="margin-top:6px"></div>
     </div>
     <div class="card" id="clkCard" hidden>
       <h2><span>Spending clock</span><span class="seg2 mini" id="clkMode"><button type="button" data-k="amt" aria-pressed="true">₼</button><button type="button" data-k="n" aria-pressed="false">Count</button></span></h2>
@@ -1100,7 +1120,7 @@ function render() {
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
   if (S.view === 'overview') { renderFeed(); renderWeather(); }
-  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S._clkSpend = spend; renderClock(spend); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
+  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S._clkSpend = spend; renderClock(spend); if (!S._racing) renderRace(); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
   if (S.view === 'plan') renderPlan();
@@ -2730,6 +2750,79 @@ function renderFlow(rows) {
   $('flowPay').textContent = pay ? `Your pay: ${m(pay, false)} a month · change` : S.range === 'month' ? 'Set your monthly pay to see what\'s left of it' : '';
   if (S.flowFocus) flowFocus(S.flowFocus);
 }
+
+
+// ---------- category race: running totals per category, as a replayable bar race ----------
+function raceData() {
+  const sp = S.data.tx.filter(t => isSpend(t) && t.amount > 0);
+  if (!sp.length) return null;
+  const end = Date.now(), first = Math.max(Math.min(...sp.map(t => t.ts)), addMonths(startOfMonth(new Date()), -11).getTime());
+  const nMonths = (new Date().getFullYear() - new Date(first).getFullYear()) * 12 + new Date().getMonth() - new Date(first).getMonth() + 1;
+  // with less than 4 months of history, race week by week
+  const weekly = nMonths < 4, steps = [];
+  if (weekly) { const d0 = new Date(first); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - (d0.getDay() + 6) % 7); for (let t = d0.getTime(); t <= end; t += 7 * 864e5) steps.push(t); }
+  else for (let mo = startOfMonth(new Date(first)); +mo <= end; mo = addMonths(mo, 1)) steps.push(+mo);
+  const cats = {}; sp.filter(t => t.ts >= steps[0]).forEach(t => { cats[t.cat] = cats[t.cat] || 0; });
+  const frames = steps.map((a, i) => { const b = steps[i + 1] || end + 1; const add = {}; sp.filter(t => t.ts >= a && t.ts < b).forEach(t => add[t.cat] = (add[t.cat] || 0) + t.amount); return { a, add }; });
+  const run = {}; Object.keys(cats).forEach(k => run[k] = 0);
+  frames.forEach(f => { Object.keys(f.add).forEach(k => run[k] += f.add[k]); f.cum = Object.assign({}, run); });
+  const lab = (f) => weekly ? 'Week of ' + new Date(f.a).getDate() + ' ' + MONTHS[new Date(f.a).getMonth()] : MONTHS[new Date(f.a).getMonth()] + ' ' + new Date(f.a).getFullYear();
+  return { frames, weekly, lab, cats: Object.keys(cats) };
+}
+const RACE_N = 8, RACE_H = 32;
+function raceDraw(D, cum, label, leaderNote) {
+  const box = $('raceBox'), rows = Object.entries(cum).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, rows[0] ? rows[0][1] : 1), total = rows.reduce((x, r) => x + r[1], 0);
+  box.style.height = Math.min(RACE_N, D.cats.length) * RACE_H + 'px';
+  D.cats.forEach((k, i) => {
+    let el = box.querySelector(`[data-rc="${CSS.escape(k)}"]`);
+    if (!el) { el = document.createElement('div'); el.className = 'rr'; el.dataset.rc = k;
+      el.innerHTML = `<span class="ic2">${(LOOK[k] || ['•'])[0]}</span><div class="tr"><div class="rbar" style="background:${(LOOK[k] || [])[1] || DN_COLORS[i % DN_COLORS.length]}"></div><span class="rlb">${esc(k)}</span><span class="rvl"></span></div>`; box.appendChild(el); }
+    const rank = rows.findIndex(r => r[0] === k), v = cum[k] || 0, w = v / max * 78;
+    el.style.transform = `translateY(${Math.min(rank, RACE_N) * RACE_H}px)`; el.style.opacity = rank < RACE_N && v > 0 ? 1 : 0;
+    el.querySelector('.rbar').style.width = w + '%';
+    const lb = el.querySelector('.rlb'), vl = el.querySelector('.rvl'), trW = el.querySelector('.tr').clientWidth || 300;
+    const fits = lb.offsetWidth + 16 < w / 100 * trW; lb.classList.toggle('out', !fits);
+    lb.style.left = fits ? '8px' : `calc(${w}% + 6px)`; vl.textContent = m(v, false); vl.style.left = fits ? `calc(${w}% + 6px)` : `calc(${w}% + ${lb.offsetWidth + 12}px)`;
+  });
+  $('raceWhen').textContent = label; $('raceTotal').textContent = m(total, false) + ' so far';
+  if (leaderNote !== undefined) $('raceNote').textContent = leaderNote;
+}
+function raceSummary(D) {
+  // who led longest, and the biggest climber
+  const leaders = {}; D.frames.forEach(f => { const top = Object.entries(f.cum).sort((a, b) => b[1] - a[1])[0]; if (top && top[1] > 0) leaders[top[0]] = (leaders[top[0]] || 0) + 1; });
+  const lead = Object.entries(leaders).sort((a, b) => b[1] - a[1])[0];
+  const unit = D.weekly ? 'week' : 'month';
+  const rankAt = (f, k) => Object.entries(f.cum).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).findIndex(x => x[0] === k);
+  let climb = null; if (D.frames.length > 2) { const mid = D.frames[Math.floor(D.frames.length / 2)], last = D.frames[D.frames.length - 1];
+    D.cats.forEach(k => { const a = rankAt(mid, k), b = rankAt(last, k); if (a > b && b >= 0 && b < RACE_N && (!climb || a - b > climb[1])) climb = [k, a - b === 0 ? 0 : a - b, a, b]; }); }
+  return (lead ? `${lead[0]} led for ${lead[1]} ${unit}${lead[1] === 1 ? '' : 's'}` : '') + (climb ? ` · biggest climber: ${climb[0]} (#${climb[2] + 1} → #${climb[3] + 1})` : '') + '.';
+}
+function renderRace() {
+  const card = $('raceCard'); if (!card) return;
+  const D = raceData(); card.hidden = !D || D.frames.length < 2 || D.cats.length < 2; if (card.hidden) return;
+  S._race = D; const last = D.frames[D.frames.length - 1];
+  raceDraw(D, last.cum, 'Now', raceSummary(D));
+  $('raceSub').textContent = `Running totals per category since ${MONTHS[new Date(D.frames[0].a).getMonth()]} · ${D.weekly ? 'week' : 'month'} by ${D.weekly ? 'week' : 'month'} · press Play`;
+}
+function raceStop() { cancelAnimationFrame(S._racing); S._racing = null; $('racePlay').textContent = '▶ Play'; $('racePlay').classList.remove('on'); }
+$('racePlay').onclick = () => {
+  if (S._racing) { raceStop(); renderRace(); return; }
+  const D = S._race || raceData(); if (!D) return;
+  if (CALM()) { renderRace(); return; }
+  $('racePlay').textContent = '■ Stop'; $('racePlay').classList.add('on');
+  $('raceCard').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const per = D.frames.length > 20 ? 650 : 1100, start = performance.now(), zero = {}; D.cats.forEach(k => zero[k] = 0);
+  const tick = (now) => {
+    const pos = (now - start) / per, i = Math.floor(pos), f = Math.min(1, pos - i);
+    if (i >= D.frames.length) { raceStop(); raceDraw(D, D.frames[D.frames.length - 1].cum, 'Now', raceSummary(D)); return; }
+    const from = i ? D.frames[i - 1].cum : zero, to = D.frames[i].cum, e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2, cum = {};
+    D.cats.forEach(k => cum[k] = (from[k] || 0) + ((to[k] || 0) - (from[k] || 0)) * e);
+    raceDraw(D, cum, D.lab(D.frames[i]), '');
+    S._racing = requestAnimationFrame(tick);
+  };
+  S._racing = requestAnimationFrame(tick);
+};
 
 // ---------- spending clock: weekday rings × 24 hours ----------
 const CLK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
