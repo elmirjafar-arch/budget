@@ -426,6 +426,21 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 #flowSvg.focus .nd:not(.on) { opacity: .35; } #flowSvg.focus text:not(.on) { opacity: .35; }
 .chip-btn { border: 0; border-radius: 99px; background: var(--fill); color: var(--accent); font: 600 13px/1 inherit; padding: 7px 12px; }
 .chip-btn.on { background: var(--accent); color: #fff; }
+
+/* ---------- price watch ---------- */
+.pw-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 14px; }
+.pw-tile { background: var(--fill); border-radius: 14px; padding: 12px; }
+.pw-tile .k { font-size: 12px; color: var(--text-2); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.pw-tile .v { font-size: 26px; font-weight: 700; margin-top: 4px; }
+.pw-tile .s { font-size: 12px; color: var(--text-2); margin-top: 2px; line-height: 1.3; }
+.pw-h { font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .02em; margin: 12px 0 4px; }
+.pw-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: .5px solid var(--sep); }
+.pw-row:last-child { border-bottom: 0; }
+.pw-row .nm { flex: 1; min-width: 0; } .pw-row .nm b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-row .nm small { color: var(--text-2); font-size: 12px; }
+.pw-row .ch { font-weight: 700; font-size: 15px; min-width: 56px; text-align: right; }
+.pw-up { color: var(--crit); } .pw-dn { color: var(--good); }
+.pw-spark { width: 54px; height: 22px; flex: none; }
 /* ---------- gestures ---------- */
 #ptr { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 50%; z-index: 30; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%;
   background: var(--surface); box-shadow: 0 2px 10px rgba(0,0,0,.12); display: grid; place-items: center; opacity: 0; transform: translateY(-50px); pointer-events: none; }
@@ -563,6 +578,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <div class="budsum num" id="budSum"></div>
       <div class="list" id="catList"></div>
     </div>
+    <div class="card press" id="pwMini" hidden><h2>Prices this month <small>tap for Price watch</small></h2><div id="pwMiniBody"></div></div>
     <div class="card" id="subCard" hidden>
       <h2>Subcategories <small id="subCardSub"></small></h2>
       <div class="list" id="subList"></div>
@@ -637,6 +653,10 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
 
   <section class="view" id="v-groceries" hidden>
     <div class="card" id="grocSum"></div>
+    <div class="card" id="pwCard" hidden>
+      <h2><span id="pwTitle">Price watch</span><span style="display:flex;gap:4px"><button class="chevbtn press" id="pwPrev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="chevbtn press" id="pwNext" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></span></h2>
+      <div id="pwBody"></div>
+    </div>
     <div class="card" id="grocEmpty" hidden>
       <h2>Add your first receipt</h2>
       <div class="rep-line" style="font-size:15px;line-height:1.45">1. Scan the QR on the receipt at home (it appears on e-kassa a little after you pay).<br>2. When the receipt page has loaded, triple-tap the back of your iPhone.<br>3. Long receipt? Scroll down and triple-tap again.</div>
@@ -971,11 +991,11 @@ function render() {
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
   if (S.view === 'overview') renderFeed();
-  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); }
+  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
   if (S.view === 'plan') renderPlan();
-  if (S.view === 'groceries') renderGroceries();
+  if (S.view === 'groceries') { renderGroceries(); renderPriceWatch(); }
   renderBadge();
   motionAfterRender();
   markFresh();
@@ -2607,6 +2627,86 @@ $('flowPlay').onclick = () => {
     if (+mo >= +end) { clearInterval(S._flowPlay); S._flowPlay = null; b.classList.remove('on'); b.textContent = '▶ Play'; } mo = addMonths(mo, 1); };
   step(); S._flowPlay = setInterval(step, 1900);
 };
+
+
+// ---------- price watch: which products got more expensive, cheapest shop, your own inflation rate ----------
+// Official rate: State Statistics Committee of Azerbaijan, consumer prices year on year (update monthly).
+const OFFICIAL_CPI = { rate: 5.5, when: 'Sep 2026', src: 'State Statistics Committee' };
+const pwUnitPrice = (x) => (x.price > 0 ? x.price : (x.qty ? x.total / x.qty : x.total));
+function priceStats(items) {
+  const o = {};
+  items.forEach(x => {
+    const k = x.item, p = pwUnitPrice(x); if (!k || !(p > 0)) return;
+    const s2 = o[k] = o[k] || { k, unit: x.unit, q: 0, v: 0, n: 0, shops: {}, group: x.group };
+    const q = x.qty > 0 ? x.qty : 1; s2.q += q; s2.v += p * q; s2.n++; s2.spend = (s2.spend || 0) + x.total;
+    const sh = s2.shops[x.shop || '?'] = s2.shops[x.shop || '?'] || { q: 0, v: 0 }; sh.q += q; sh.v += p * q;
+  });
+  Object.values(o).forEach(s2 => { s2.p = s2.v / s2.q; });
+  return o;
+}
+function priceWatchData(month) {
+  const items = (S.data.items || []).filter(x => x.ts);
+  const a = month.getTime(), b = addMonths(month, 1).getTime(), b0 = addMonths(month, -3).getTime();
+  const cur = priceStats(items.filter(x => x.ts >= a && x.ts < b)), base = priceStats(items.filter(x => x.ts >= b0 && x.ts < a));
+  const ch = Object.values(cur).filter(c => base[c.k]).map(c => ({ k: c.k, unit: c.unit, now: c.p, before: base[c.k].p, d: c.p / base[c.k].p - 1, spend: c.spend,
+    shop: Object.entries(c.shops).sort((x, y) => y[1].q - x[1].q)[0][0] })).filter(x => Math.abs(x.now - x.before) >= 0.05);
+  const up = ch.filter(x => x.d > 0.03).sort((x, y) => y.d - x.d), dn = ch.filter(x => x.d < -0.03).sort((x, y) => x.d - y.d);
+  // cheapest shop: the same product at two or more shops in this month and the one before
+  const recent = priceStats(items.filter(x => x.ts >= addMonths(month, -1).getTime() && x.ts < b));
+  const cheap = Object.values(recent).map(s2 => {
+    const sh = Object.entries(s2.shops).map(([n, v]) => ({ n, p: v.v / v.q })).sort((x, y) => x.p - y.p);
+    return sh.length > 1 && sh[sh.length - 1].p - sh[0].p >= 0.05 ? { k: s2.k, unit: s2.unit, best: sh[0], worst: sh[sh.length - 1], save: 1 - sh[0].p / sh[sh.length - 1].p, spend: s2.spend } : null;
+  }).filter(Boolean).sort((x, y) => y.spend * y.save - x.spend * x.save);
+  // your inflation: the products you bought both in your first month with receipts and in this one (or the last two months), weighted by what you spend on them
+  const firstTs = Math.min(...items.map(x => x.ts)), first = startOfMonth(new Date(firstTs));
+  let infl = null;
+  if (isFinite(firstTs) && first < month) {
+    const p0 = priceStats(items.filter(x => x.ts >= first.getTime() && x.ts < addMonths(first, 1).getTime()));
+    const p1 = priceStats(items.filter(x => x.ts >= addMonths(month, -1).getTime() && x.ts < b));
+    let w = 0, wr = 0, n = 0;
+    Object.values(p1).forEach(c => { const o = p0[c.k]; if (!o) return; const wt = o.spend; w += wt; wr += wt * (c.p / o.p); n++; });
+    if (n >= 3 && w) {
+      const months = Math.max(1, Math.round((month - first) / (30.44 * 864e5)));
+      const r = wr / w - 1;
+      infl = { r, months, since: first, n, year: months >= 3 ? Math.pow(1 + r, 12 / months) - 1 : null };
+    }
+  }
+  return { up, dn, cheap, infl, have: Object.keys(cur).length };
+}
+const pct = (x, sign = true) => (sign && x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(Math.abs(x) < .1 ? 1 : 0) + '%';
+const perUnit = (u) => (u === 'kq' ? '/kg' : '');
+function pwRow(x) {
+  const cls = x.d > 0 ? 'pw-up' : 'pw-dn';
+  return `<div class="pw-row" data-item="${esc(x.k)}"><div class="nm"><b>${esc(x.k)}</b><small class="num">${m(x.before)} → ${m(x.now)}${perUnit(x.unit)} · ${esc(x.shop)}</small></div><div class="ch num ${cls}">${pct(x.d)}</div></div>`;
+}
+function renderPriceWatch() {
+  const items = S.data.items || [];
+  $('pwCard').hidden = items.length < 5;
+  if ($('pwCard').hidden) return;
+  if (!S.pwMonth) {   // start at the latest month that has receipts
+    const last = Math.max(...items.map(x => x.ts)); S.pwMonth = startOfMonth(new Date(last));
+  }
+  const d = priceWatchData(S.pwMonth);
+  $('pwTitle').textContent = 'Price watch · ' + MONTHS_LONG[S.pwMonth.getMonth()];
+  let h = '';
+  const inf = d.infl;
+  h += `<div class="pw-tiles"><div class="pw-tile"><div class="k">Your basket</div><div class="v num ${inf ? (inf.r > 0 ? 'pw-up' : 'pw-dn') : ''}">${inf ? pct(inf.r) : '—'}</div>
+      <div class="s">${inf ? `since ${MONTHS[inf.since.getMonth()]} · ${inf.n} products${inf.year !== null ? ' · ≈' + pct(inf.year) + ' a year' : ''}` : 'needs receipts from 2+ months'}</div></div>
+    <div class="pw-tile"><div class="k">Official</div><div class="v num">+${OFFICIAL_CPI.rate}%</div><div class="s">a year · ${OFFICIAL_CPI.when} · ${OFFICIAL_CPI.src}</div></div></div>`;
+  if (d.up.length) h += `<div class="pw-h">More expensive vs the 3 months before</div>` + d.up.slice(0, 6).map(pwRow).join('');
+  if (d.dn.length) h += `<div class="pw-h">Cheaper</div>` + d.dn.slice(0, 4).map(pwRow).join('');
+  if (d.cheap.length) h += `<div class="pw-h">Cheapest shop now</div>` + d.cheap.slice(0, 5).map(c => `<div class="pw-row" data-item="${esc(c.k)}"><div class="nm"><b>${esc(c.k)}</b><small class="num">${esc(c.best.n)} ${m(c.best.p)}${perUnit(c.unit)} · ${esc(c.worst.n)} ${m(c.worst.p)}</small></div><div class="ch num pw-dn">−${Math.round(c.save * 100)}%</div></div>`).join('');
+  if (!d.up.length && !d.dn.length && !d.cheap.length) h += `<div class="empty" style="padding:8px 0">${d.have ? 'No price changes yet — they show once you buy the same products again.' : 'No receipts this month yet.'}</div>`;
+  $('pwBody').innerHTML = h;
+  // the small card in Spending
+  const top = d.up.slice(0, 3);
+  $('pwMini').hidden = !top.length && !inf;
+  $('pwMiniBody').innerHTML = (inf ? `<div class="rep-line num" style="margin:-4px 0 6px">Your basket <b class="${inf.r > 0 ? 'pw-up' : 'pw-dn'}">${pct(inf.r)}</b> since ${MONTHS[inf.since.getMonth()]} · official +${OFFICIAL_CPI.rate}% a year</div>` : '') + top.map(pwRow).join('');
+}
+$('pwPrev').onclick = () => { S.pwMonth = addMonths(S.pwMonth, -1); renderPriceWatch(); };
+$('pwNext').onclick = () => { S.pwMonth = addMonths(S.pwMonth, 1); renderPriceWatch(); };
+$('pwMini').onclick = () => { S.pwMonth = startOfMonth(S.month); showView('groceries'); setTimeout(() => $('pwCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); };
+$('pwBody').addEventListener('click', (e) => { const r = e.target.closest('[data-item]'); if (r && typeof openItem === 'function') openItem(r.dataset.item); });
 
 // ---------- gestures (like iPhone apps) ----------
 // Back: closes the open page or sheet, steps out of a donut drill-down, then returns to the previous tab.
