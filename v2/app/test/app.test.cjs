@@ -33,7 +33,7 @@ const srv = http.createServer((q, s) => {
   assert(true, 'sign-in screen shows');
   await page.click('#lNew');
   await page.fill('#sEmail', 'elmir@test.local'); await page.fill('#sPass', 'secret123'); await page.click('#sGo');
-  await page.waitForSelector('#fNew');
+  await page.waitForSelector('#fNew', { timeout: 8000 }).catch(async (e) => { await page.screenshot({ path: '/tmp/v2_fail.png' }); console.log('errors', errors, await page.$eval('#loading', x => x.innerText.slice(0, 300))); throw e; });
   assert(true, 'new account → family screen');
   await page.fill('#fPerson', 'Elmir'); await page.click('#fNew');
   await page.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });

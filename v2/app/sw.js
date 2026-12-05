@@ -1,11 +1,21 @@
-// Keeps the app on the phone so it opens instantly and offline: shows the saved copy at once and refreshes it in the background.
-// The family's data does not go through here (it is kept by the app itself and synced with the database).
-const CACHE = 'budget-v2-shell-1';
+// Keeps the app on the phone so it opens instantly and offline: shows the saved copy at once, checks for a newer
+// version in the background, and tells the app when there is one (the app then reloads itself once).
+// The family's data does not go through here (the app keeps it and syncs it with the database).
+const CACHE = 'budget-v2-shell-3';
 const SHELL = ['./', './index.html', './manifest.json', './backend.js', './ui.js', '../shared/readers.js', '../shared/logic.js', '../shared/import.js', '../../icon-192.png', '../../apple-touch-icon.png'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('budget-v2-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+// the page that is opening may not be ready to listen yet, so say it a few times
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function tellUpdated() {
+  for (const ms of [0, 1200, 3000, 6000]) {
+    await wait(ms);
+    const cs = await self.clients.matchAll({ type: 'window' });
+    cs.forEach((c) => c.postMessage({ type: 'app-updated' }));
+  }
+}
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
@@ -15,7 +25,19 @@ self.addEventListener('fetch', (e) => {
     const key = e.request.mode === 'navigate' ? './index.html' : e.request;
     const saved = await c.match(key, { ignoreSearch: !lib });
     if (saved && lib) return saved;
-    const fresh = fetch(e.request).then((r) => { if (r.ok) c.put(key, r.clone()); return r; }).catch(() => saved);
-    return saved || fresh;
+    const savedText = saved && !lib ? saved.clone().text() : null;   // read now: the saved copy's body is handed to the page below
+    const fresh = fetch(e.request.mode === 'navigate' ? e.request.url : e.request, e.request.mode === 'navigate' ? { cache: 'no-cache', credentials: 'same-origin' } : { cache: 'no-cache' }).then(async (r) => {
+      if (r.ok) {
+        // a different app file than the one on the phone = a new version was published
+        if (saved && !lib) {
+          const [a, b] = await Promise.all([savedText, r.clone().text()]);
+          if (a !== b) { await c.put(key, r.clone()); await tellUpdated(); return r; }
+        }
+        await c.put(key, r.clone());
+      }
+      return r;
+    }).catch(() => saved);
+    if (saved) { e.waitUntil(fresh); return saved; }
+    return fresh;
   }));
 });

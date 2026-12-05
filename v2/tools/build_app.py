@@ -33,7 +33,17 @@ head = """<meta name="apple-mobile-web-app-capable" content="yes">
 out = out.replace('<title>Budget</title>', head, 1)
 out = out.replace('</body>', """<script type="module" src="ui.js"></script>
 <script>setTimeout(() => { if (!window.V2) document.getElementById('loading').innerHTML = 'Could not start the app<br><small>Check the internet connection, then open it again</small>'; }, 15000);</script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js', { scope: './' }).then((r) => { r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {});
+  // a new version was published: reload once, at a quiet moment (not while a form is open)
+  let pending = false;
+  const reloadNow = () => { if (!pending) return; const sh = document.getElementById('sheet'); if ((sh && sh.classList.contains('on')) || document.body.classList.contains('setup-mode') && document.activeElement && document.activeElement.tagName === 'INPUT') return; pending = false; location.reload(); };
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'app-updated' && !sessionStorage.getItem('v2-reloaded-' + Math.floor(Date.now() / 30000))) { sessionStorage.setItem('v2-reloaded-' + Math.floor(Date.now() / 30000), '1'); pending = true; setTimeout(reloadNow, 300); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(reloadNow, 300); });
+  setInterval(reloadNow, 5000);
+}
+</script>
 </body>""", 1)
 assert '<?' not in out, 'template tag left'
 open(os.path.join(here, '../app/index.html'), 'w').write(out)
