@@ -613,5 +613,16 @@ export async function importFromSheet(cfg, progress) {
   return done;
 }
 
+// several screenshots of one long receipt, top to bottom: join them the way the shortcut does (overlaps removed)
+export function joinReceiptParts(texts) {
+  let pend = null, s = null;
+  for (const t of texts) {
+    if (!String(t || '').trim()) continue;
+    s = receiptStep(pend, { text: t }, Date.now());
+    if (s.step === 'done') return s.text;
+    pend = { text: s.text, n: s.n, ts: Date.now() };
+  }
+  return s ? s.text : '';
+}
 // read a pasted receipt without saving it (live preview in the app)
 export function readReceipt(text) { return API.apiReadReceipt(text); }

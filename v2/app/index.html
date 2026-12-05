@@ -832,7 +832,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <div class="rep-h" id="itemsChgH">Price changes</div><div class="list" id="itemsChg"></div>
       <div class="rep-h">Latest receipts</div><div class="list" id="receiptList"></div>
     </div>
-    <button class="fixme press" id="grocPaste" style="margin-top:0"><span class="dot" style="background:#30d158">🧾</span><span class="txt">Add a receipt<small>Long ones too: copy the e-kassa page and paste it here</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="fixme press" id="grocPaste" style="margin-top:0"><span class="dot" style="background:#30d158">🧾</span><span class="txt">Add a receipt<small>Paste the e-kassa page, or upload screenshots or a photo</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="grocAdd" style="margin-top:0"><span class="dot" style="background:var(--accent)">+</span><span class="txt">Add items without a receipt<small>Lost or forgot the receipt? Type what you bought</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card" id="grocGroups" hidden><h2>By type <small>3 months</small></h2><div class="list" id="grocGroupList"></div></div>
   </section>
@@ -2606,7 +2606,9 @@ function openPasteReceipt() {
         <li>Scan the QR code on the receipt and open the link (tap <b>Çeki yüklə</b> if you see it).</li>
         <li>When the items show, press and hold any text → <b>Select All</b> → <b>Copy</b>.</li>
         <li>Come back and tap <b>Paste</b>.</li></ol>
-      <div class="wi-row"><button class="chip-btn press" id="prPaste" style="flex:1;padding:12px">📋 Paste</button></div>
+      <div class="wi-row"><button class="chip-btn press" id="prPaste" style="flex:1;padding:12px">📋 Paste</button><label class="chip-btn press" style="flex:1;padding:12px;text-align:center;cursor:pointer">📷 Photos<input type="file" id="prImg" accept="image/*" multiple hidden></label></div>
+      <div class="note" style="margin-top:6px">📷 = screenshots of the receipt page (several for a long one, top to bottom) or a photo of a paper receipt. The text is read on the phone.</div>
+      <div id="prProg" class="note" style="margin-top:6px" hidden></div>
       <textarea id="prText" placeholder="…or paste here by hand" style="width:100%;min-height:90px;margin-top:10px;border:0;border-radius:12px;background:var(--fill);padding:10px 12px;font:14px/1.4 inherit;color:var(--text);box-sizing:border-box"></textarea>
       <div id="prOut" style="margin-top:8px"></div>
     </div>`);
@@ -2628,6 +2630,16 @@ function openPasteReceipt() {
     try { const t = await navigator.clipboard.readText(); if (!t.trim()) return toast('The clipboard is empty · copy the receipt first'); $('prText').value = t; show(); }
     catch (e) { $('prText').focus(); toast('Tap the box below and choose Paste'); }
   };
+  $('prImg').onchange = async (e) => {
+    const files = [...e.target.files].sort((a, b) => a.lastModified - b.lastModified); e.target.value = '';
+    if (!files.length) return;
+    const pr = $('prProg'); pr.hidden = false;
+    try {
+      const texts = await ocrImages(files, (i, p) => { pr.textContent = `Reading ${files.length > 1 ? 'picture ' + (i + 1) + ' of ' + files.length : 'the picture'}… ${Math.round(p * 100)}%`; });
+      const joined = V2.joinReceiptParts(texts);
+      $('prText').value = joined || texts.join('\n'); pr.hidden = true; show();
+    } catch (err) { pr.textContent = '⚠ ' + (err && err.message ? err.message : err); }
+  };
   $('prCancel').onclick = closeSheet;
   $('prSave').onclick = async () => {
     if (!ready) return; $('prSave').disabled = true;
@@ -2637,6 +2649,45 @@ function openPasteReceipt() {
   };
 }
 $('grocPaste').onclick = openPasteReceipt;
+
+// text from pictures, on the phone (Tesseract, Azerbaijani; downloaded once, ~3 MB, then cached)
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/';
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((ok, no) => { const js = document.createElement('script'); js.src = TESS + 'tesseract.min.js'; js.onload = ok; js.onerror = () => no('Could not load the text reader — check the internet'); document.head.appendChild(js); });
+}
+// big camera photos are slow to read: scale down to 2000 px wide, and to grey
+async function shrinkImage(file) {
+  const bmp = await createImageBitmap(file).catch(() => null); if (!bmp) return file;
+  const k = Math.min(1, 2000 / bmp.width), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.2)'; x.drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise(res => c.toBlob(b => res(b || file), 'image/png'));
+}
+// the reader's usual slips on receipts: "*ƏDV: 18%" read as "YADV: 1876", curly quotes, "Nevv"
+function cleanOcr(t) {
+  return String(t || '').split('\n').map(l => {
+    let x = l.replace(/[“”„«»]/g, ' ').replace(/\s+/g, ' ').trim();
+    const v = x.match(/^[^\p{L}\d]?\s*[YVy¥*×xX]?\s*([AƏEaəƏ])\s?DV\b(.*)$/u);
+    if (v) {
+      let rest = v[2].replace(/^\s*[:;.,]?\s*/, '');
+      if (/^-?\s*d[əea]n\s*azad/i.test(rest)) x = '*ƏDV-dən azad' + rest.replace(/^-?\s*d[əea]n\s*azad/i, '');
+      else { rest = rest.replace(/^(\d{1,2})\s*(%|76|96|9o|o\/o|°\/o)/, '$1%'); x = (/=|\d+[.,]\d{2}\s*$/.test(rest) ? '*ƏDV ' : '*ƏDV: ') + rest; }
+    }
+    return x;
+  }).join('\n');
+}
+async function ocrImages(files, progress) {
+  await loadTesseract();
+  let cur = 0;
+  const w = await Tesseract.createWorker('aze', 1, { workerPath: TESS + 'worker.min.js', corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+    langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/aze@1.0.0/4.0.0_best_int',
+    logger: (l) => { if (l.status === 'recognizing text') progress(cur, l.progress); else if (/load|initial/i.test(l.status)) progress(cur, 0); } });
+  const out = [];
+  try { for (cur = 0; cur < files.length; cur++) { progress(cur, 0); out.push(cleanOcr((await w.recognize(await shrinkImage(files[cur]))).data.text)); } }
+  finally { await w.terminate(); }
+  return out;
+}
 
 // ---------- Grocery items without a receipt ----------
 function openAddItems(payRow) {
