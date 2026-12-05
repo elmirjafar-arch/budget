@@ -484,6 +484,19 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .mv-pin.pop { animation: wrPop .6s cubic-bezier(.3,1.5,.5,1) both; }
 .leaflet-popup-content { font: 14px/1.4 -apple-system, system-ui, sans-serif; margin: 10px 12px; }
 .leaflet-popup-content b { font-size: 15px; } .mv-pl { margin-top: 6px; max-height: 180px; overflow: auto; } .mv-pl div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: .5px solid #ddd; }
+
+/* ---------- spending weather ---------- */
+.wx { background: linear-gradient(160deg, var(--wx1, #4fa8ff), var(--wx2, #8fd3ff)); color: #fff; }
+.wx .wx-top { display: flex; align-items: center; gap: 12px; }
+.wx .wx-ic { font-size: 46px; line-height: 1; filter: drop-shadow(0 3px 8px rgba(0,0,0,.18)); animation: wxFloat 4s ease-in-out infinite alternate; }
+@keyframes wxFloat { to { transform: translateY(-4px) rotate(-4deg); } }
+.wx .wx-main { flex: 1; min-width: 0; } .wx .wx-k { font-size: 13px; font-weight: 600; opacity: .85; text-transform: uppercase; letter-spacing: .03em; }
+.wx .wx-h { font-size: 17px; font-weight: 700; line-height: 1.25; margin-top: 2px; }
+.wx .wx-safe { text-align: right; } .wx .wx-safe small { display: block; font-size: 12px; opacity: .85; } .wx .wx-safe b { font-size: 24px; }
+.wx-week { display: flex; justify-content: space-between; margin: 14px 0 4px; }
+.wx-week div { flex: 1; text-align: center; font-size: 12px; opacity: .9; } .wx-week div b { display: block; font-size: 20px; margin: 3px 0; opacity: 1; }
+.wx-week div.now { background: rgba(255,255,255,.22); border-radius: 12px; padding: 4px 0; }
+.wx-notes { font-size: 14px; line-height: 1.4; } .wx-notes div { padding: 7px 0 0; border-top: 1px solid rgba(255,255,255,.25); margin-top: 7px; }
 /* ---------- gestures ---------- */
 #ptr { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 50%; z-index: 30; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%;
   background: var(--surface); box-shadow: 0 2px 10px rgba(0,0,0,.12); display: grid; place-items: center; opacity: 0; transform: translateY(-50px); pointer-events: none; }
@@ -571,6 +584,11 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <div class="bar" id="heroBar"><i></i><b hidden></b></div>
       <div class="legend-line num"><span id="heroLeft"></span><span id="heroPace"></span></div>
       <div class="status" id="heroStatus" hidden></div>
+    </div>
+    <div class="card wx" id="wxCard" hidden>
+      <div class="wx-top"><div class="wx-ic" id="wxIc">☀️</div><div class="wx-main"><div class="wx-k" id="wxDay">Today</div><div class="wx-h" id="wxHead"></div></div><div class="wx-safe"><small>Safe today</small><b class="num" id="wxSafe">—</b></div></div>
+      <div class="wx-week" id="wxWeek"></div>
+      <div class="wx-notes" id="wxNotes"></div>
     </div>
     <button class="fixme press" id="wrapChip" hidden style="margin-top:0"><span class="dot" style="background:linear-gradient(135deg,#ff375f,#bf5af2)">▶</span><span class="txt"><span id="wrapChipTxt">Your month is wrapped</span><small>Tap to watch your money story</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="reviewChip" hidden style="margin-top:0"><span class="dot" style="background:var(--warn)">!</span><span class="txt"><span id="reviewChipTxt">To review</span><small>Duplicates, skipped messages, checks</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -1044,7 +1062,7 @@ function render() {
   const rows = all.filter(t => inPeriod(t) && passFilters(t));
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
-  if (S.view === 'overview') renderFeed();
+  if (S.view === 'overview') { renderFeed(); renderWeather(); }
   if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
@@ -2951,6 +2969,57 @@ $('mapPlay').onclick = () => {
 function renderMapBtn() {
   const n = mapRows(startOfMonth(S.range === 'month' ? S.month : new Date())).length;
   $('mapBtnSub').textContent = n ? `${n} payments with a place this month · tap to open` : 'Where you spend, on a map of Baku';
+}
+
+
+// ---------- spending weather: today's forecast from your own habits ----------
+const WDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function weekdayHabits() {
+  // the last 12 weeks: what a typical day of each weekday costs (day-to-day spending, big one-offs and fixed bills left out)
+  const since = startOfMonth(new Date()).getTime() - 84 * 864e5, until = new Date().setHours(0, 0, 0, 0);
+  const sums = Array(7).fill(0), days = Array(7).fill(0);
+  for (let d = new Date(since); d.getTime() < until; d.setDate(d.getDate() + 1)) days[d.getDay()]++;
+  S.data.tx.filter(t => t.ts >= since && t.ts < until && t.type === 'expense' && kindOf(t.cat) === 'Flexible' && !t.oneoff).forEach(t => { sums[new Date(t.ts).getDay()] += t.amount; });
+  const avg = sums.map((v, i) => days[i] ? v / days[i] : 0), all = avg.reduce((a, b) => a + b, 0) / 7;
+  return { avg, all, enough: S.data.tx.filter(t => t.ts >= since).length >= 25 };
+}
+function renderWeather() {
+  const card = $('wxCard'); if (!card) return;
+  const h = weekdayHabits();
+  const bud = budgetFor(''), now = new Date(), today = now.getDay();
+  const m0 = startOfMonth(now).getTime(), d0 = new Date(now).setHours(0, 0, 0, 0);
+  const spentMonth = S.data.tx.filter(t => t.ts >= m0 && isSpend(t)).reduce((a, t) => a + t.amount, 0);
+  const spentToday = S.data.tx.filter(t => t.ts >= d0 && isSpend(t)).reduce((a, t) => a + t.amount, 0);
+  card.hidden = !h.enough && !bud;
+  if (card.hidden) return;
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+  // bills due soon are set aside before the safe amount
+  const bills = findBills().filter(b => b.next >= d0 - 2 * 864e5 && b.next < m0 + 40 * 864e5 && b.next < addMonths(startOfMonth(now), 1).getTime());
+  const billsLeft = bills.filter(b => b.next >= d0).reduce((a, b) => a + b.last.amount, 0);
+  const safe = bud ? Math.max(0, (bud - (spentMonth - spentToday) - billsLeft) / daysLeft - spentToday) : null;
+  const ratio = h.all ? h.avg[today] / h.all : 1;
+  const over = bud && spentMonth > bud;
+  // the forecast
+  const W = over ? ['⛈️', 'Stormy', '#5b5f97', '#9a8fc4', 'You are over this month’s budget — a calm day helps'] :
+    ratio >= 1.6 ? ['🌧️', 'Rainy', '#4c6ef5', '#74a6ff', `${WDAY[today]}s are your big days — usually ${ratio.toFixed(1)}× a normal day`] :
+    ratio >= 1.15 ? ['⛅', 'Cloudy', '#3d8bfd', '#8cc8ff', `A bit busier than usual — about ${m(h.avg[today], false)} on a typical ${WDAY[today]}`] :
+    ratio >= .7 ? ['🌤️', 'Fair', '#2b9cf7', '#7fd1ff', `A normal day — around ${m(h.avg[today], false)} is typical`] :
+      ['☀️', 'Sunny', '#ff9f0a', '#ffd166', `${WDAY[today]}s are usually quiet — ${m(h.avg[today], false)} on average`];
+  card.style.setProperty('--wx1', W[2]); card.style.setProperty('--wx2', W[3]);
+  $('wxIc').textContent = W[0];
+  $('wxDay').textContent = WDAY[today] + ' · ' + W[1];
+  $('wxHead').textContent = W[4];
+  $('wxSafe').textContent = safe === null ? '—' : m(safe, false);
+  // the next 7 days, like a weather week
+  $('wxWeek').innerHTML = h.enough ? Array.from({ length: 7 }, (_, i) => { const wd = (today + i) % 7, r = h.all ? h.avg[wd] / h.all : 1;
+    const ic = r >= 1.6 ? '🌧️' : r >= 1.15 ? '⛅' : r >= .7 ? '🌤️' : '☀️';
+    return `<div class="${i ? '' : 'now'}">${i ? WDAY[wd].slice(0, 3) : 'Today'}<b>${ic}</b><span class="num">${m(h.avg[wd], false)}</span></div>`; }).join('') : '';
+  const notes = [];
+  if (spentToday) notes.push(`Spent today so far: <b class="num">${m(spentToday, false)}</b>`);
+  bills.filter(b => b.next >= d0 - 864e5 && b.next < d0 + 4 * 864e5).forEach(b => { const dd = Math.round((b.next - d0) / 864e5);
+    notes.push(`🧾 ${esc(b.label)} ${dd <= 0 ? 'is due today' : dd === 1 ? 'is due tomorrow' : 'is due on ' + WDAY[new Date(b.next).getDay()]} · <b class="num">${m(b.last.amount, false)}</b>`); });
+  if (billsLeft && safe !== null) notes.push(`Safe amount already sets aside <b class="num">${m(billsLeft, false)}</b> for bills still to come`);
+  $('wxNotes').innerHTML = notes.map(n => `<div>${n}</div>`).join('');
 }
 
 // ---------- gestures (like iPhone apps) ----------
