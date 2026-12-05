@@ -418,6 +418,18 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 
 /* ---------- money flow ---------- */
 .flowwrap { margin: 0 -6px; }
+/* ---------- spending clock ---------- */
+.clkwrap { position: relative; width: 300px; max-width: 88vw; margin: 2px auto 8px; aspect-ratio: 1; }
+#clkSvg { width: 100%; height: 100%; display: block; overflow: visible; }
+#clkSvg .cc { cursor: pointer; stroke: var(--surface); stroke-width: .8; transition: opacity .25s, transform .25s; transform-origin: 150px 150px; }
+#clkSvg.enter .cc { animation: clkIn .55s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 4ms); }
+#clkSvg.focus .cc:not(.on) { opacity: .25; }
+#clkSvg text { font-size: 9px; fill: var(--text-2); font-weight: 600; }
+@keyframes clkIn { from { opacity: 0; transform: scale(.85) rotate(-8deg); } to { opacity: 1; transform: none; } }
+.clkc { position: absolute; inset: 34%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; font-size: 12px; color: var(--text-2); line-height: 1.25; }
+.clkc b { font-size: 17px; color: var(--text); }
+.seg2.mini { margin: 0; } .seg2.mini button { padding: 4px 10px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { #clkSvg.enter .cc { animation: none; } }
 #flowSvg { width: 100%; height: auto; display: block; overflow: visible; }
 #flowSvg .lk { fill: none; stroke-opacity: .32; transition: stroke-opacity .3s; }
 #flowSvg .st { fill: none; stroke: #fff; stroke-opacity: .55; stroke-linecap: round; stroke-dasharray: .012 .05; animation: stream 3.2s linear infinite; pointer-events: none; transition: opacity .3s; }
@@ -656,6 +668,12 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <h2 id="dnTitle">Where it went <small>tap a slice</small></h2>
       <div class="dnwrap"><svg id="dnSvg" viewBox="0 0 240 240" role="img" aria-label="Spending by category"></svg><div class="dnc" id="dnCenter"></div></div>
       <div id="dnLegend"></div>
+    </div>
+    <div class="card" id="clkCard" hidden>
+      <h2><span>Spending clock</span><span class="seg2 mini" id="clkMode"><button type="button" data-k="amt" aria-pressed="true">₼</button><button type="button" data-k="n" aria-pressed="false">Count</button></span></h2>
+      <div class="note" style="margin:-6px 0 4px" id="clkSub">When in the week your money goes · tap a cell</div>
+      <div class="clkwrap"><svg id="clkSvg" viewBox="0 0 300 300" role="img" aria-label="Spending by weekday and hour"></svg><div class="clkc" id="clkCenter"></div></div>
+      <div class="legend" id="clkNotes"></div>
     </div>
     <div class="card" id="flowCard">
       <h2><span id="flowTitle">Money flow</span><span style="display:flex;gap:6px"><button class="chip-btn press" id="flowPlay" aria-label="Play month by month">▶ Play</button></span></h2>
@@ -1089,7 +1107,7 @@ function render() {
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
   if (S.view === 'overview') { renderFeed(); renderWeather(); }
-  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
+  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S._clkSpend = spend; renderClock(spend); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
   if (S.view === 'plan') renderPlan();
@@ -2719,6 +2737,70 @@ function renderFlow(rows) {
   $('flowPay').textContent = pay ? `Your pay: ${m(pay, false)} a month · change` : S.range === 'month' ? 'Set your monthly pay to see what\'s left of it' : '';
   if (S.flowFocus) flowFocus(S.flowFocus);
 }
+
+// ---------- spending clock: weekday rings × 24 hours ----------
+const CLK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function renderClock(spend) {
+  const card = $('clkCard'); if (!card) return;
+  let rows = spend.filter(t => t.amount > 0), note = '';
+  if (rows.length < 15) {   // too few for a pattern: use the last 3 months
+    const since = Date.now() - 91 * 864e5;
+    rows = S.data.tx.filter(t => t.ts >= since && isSpend(t) && t.amount > 0); note = 'last 3 months';
+  }
+  card.hidden = rows.length < 8; if (card.hidden) return;
+  const mode = S.clkMode || 'amt';
+  const cell = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ v: 0, n: 0, l: [] })));
+  rows.forEach(t => { const d = new Date(t.ts), c = cell[(d.getDay() + 6) % 7][d.getHours()]; c.v += t.amount; c.n++; c.l.push(t); });
+  const val = (c) => mode === 'n' ? c.n : c.v;
+  const max = Math.max(...cell.flat().map(val)) || 1;
+  const R0 = 48, RW = 13.5, C = 150, a = (h) => (h / 24) * 2 * Math.PI - Math.PI / 2;
+  const P = (r, ang) => (C + r * Math.cos(ang)).toFixed(2) + ',' + (C + r * Math.sin(ang)).toFixed(2);
+  const arc = (r1, r2, h) => { const a1 = a(h) + .012, a2 = a(h + 1) - .012; return `M${P(r1, a1)} A${r1},${r1} 0 0 1 ${P(r1, a2)} L${P(r2, a2)} A${r2},${r2} 0 0 0 ${P(r2, a1)} Z`; };
+  let g = '', i = 0;
+  for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) {
+    const c = cell[d][h], k = val(c) / max, r1 = R0 + d * RW, r2 = r1 + RW - 1;
+    const fill = c.n ? `color-mix(in srgb, var(--accent) ${Math.round(18 + Math.sqrt(k) * 82)}%, var(--fill))` : 'var(--fill)';
+    g += `<path class="cc" data-d="${d}" data-h="${h}" d="${arc(r1, r2, h)}" fill="${fill}" style="--i:${i++}"/>`;
+  }
+  const lab = [0, 3, 6, 9, 12, 15, 18, 21].map(h => { const [x, y] = P(R0 + 7 * RW + 9, a(h)).split(','); return `<text x="${x}" y="${(+y + 3).toFixed(1)}" text-anchor="middle">${String(h).padStart(2, '0')}</text>`; }).join('');
+  const dl = CLK_DAYS.map((n, d) => `<text x="${C + 3}" y="${(C - R0 - d * RW - 3.5).toFixed(1)}" text-anchor="start" style="font-size:7px">${n[0]}</text>`).join('');
+  const svg = $('clkSvg'), key = mode + rows.length + S.range + +S.month;
+  const replay = key !== S._clkKey && !CALM(); S._clkKey = key;
+  svg.innerHTML = g + lab + dl;
+  svg.classList.remove('enter'); if (replay) { void svg.getBoundingClientRect(); svg.classList.add('enter'); }
+  const total = rows.reduce((x, t) => x + t.amount, 0);
+  const centre = (d, h) => {
+    if (d === undefined) { $('clkCenter').innerHTML = `<b class="num">${mode === 'n' ? rows.length : m(total, false)}</b>${mode === 'n' ? 'payments' : 'spent'}${note ? '<br>' + note : ''}`; return; }
+    const c = cell[d][h], top = c.l.slice().sort((p, q) => q.amount - p.amount)[0];
+    $('clkCenter').innerHTML = `${CLK_DAYS[d]} ${String(h).padStart(2, '0')}–${String((h + 1) % 24).padStart(2, '0')}<b class="num">${m(c.v, false)}</b>${c.n} payment${c.n === 1 ? '' : 's'}${top ? '<br>' + esc(label(top)).slice(0, 18) : ''}`;
+  };
+  const focus = () => {
+    const f = S.clkFocus; centre(f ? f[0] : undefined, f ? f[1] : undefined);
+    svg.querySelectorAll('.cc.on').forEach(x => x.classList.remove('on'));
+    if (f) { svg.classList.add('focus'); const el = svg.querySelector(`[data-d="${f[0]}"][data-h="${f[1]}"]`); if (el) el.classList.add('on'); } else svg.classList.remove('focus');
+  };
+  focus();
+  svg.onclick = (e) => { const el = e.target.closest('.cc'); const f = el && cell[+el.dataset.d][+el.dataset.h].n ? [+el.dataset.d, +el.dataset.h] : null;
+    S.clkFocus = !f || (S.clkFocus && f[0] === S.clkFocus[0] && f[1] === S.clkFocus[1]) ? null : f; svg.classList.remove('enter'); focus(); };
+  // what the clock says
+  const byH = Array.from({ length: 24 }, (_, h) => cell.reduce((x, row) => x + val(row[h]), 0));
+  const byD = cell.map(row => row.reduce((x, c) => x + val(c), 0));
+  let bh = 0, bv = 0; for (let h = 0; h < 24; h++) { const v = byH[h] + byH[(h + 1) % 24] + byH[(h + 2) % 24]; if (v > bv) { bv = v; bh = h; } }
+  const sumAll = byH.reduce((x, y) => x + y, 0) || 1, pD = byD.indexOf(Math.max(...byD));
+  const night = rows.filter(t => { const h = new Date(t.ts).getHours(); return h >= 22 || h < 6; });
+  const nightV = mode === 'n' ? night.length : night.reduce((x, t) => x + t.amount, 0);
+  const wkend = byD[5] + byD[6];
+  const fmtV = (v) => mode === 'n' ? Math.round(v) + ' payments' : m(v, false);
+  const row = (k, v) => `<div class="row"><span>${k}</span><b class="num">${v}</b></div>`;
+  $('clkNotes').innerHTML = row(`Busiest 3 hours: ${String(bh).padStart(2, '0')}:00–${String((bh + 3) % 24).padStart(2, '0')}:00`, Math.round(bv / sumAll * 100) + '%')
+    + row(`Busiest day: ${CLK_DAYS[pD]}`, fmtV(byD[pD]))
+    + row('Weekend (Sat–Sun)', Math.round(wkend / sumAll * 100) + '%')
+    + (nightV ? row('Late night (22:00–06:00)', fmtV(nightV)) : '');
+  $('clkSub').textContent = (note ? 'Too few payments this period, so the last 3 months · ' : '') + 'inner ring Monday, outer Sunday · darker = more' + (mode === 'n' ? ' payments' : ' money') + ' · tap a cell';
+  document.querySelectorAll('#clkMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === mode));
+}
+$('clkMode').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.clkMode = b.dataset.k; renderClock(S._clkSpend || []); };
+
 function flowFocus(k) {
   const svg = $('flowSvg'); S.flowFocus = k;
   svg.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
