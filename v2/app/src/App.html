@@ -406,6 +406,18 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .dnrow .pc { color: var(--text-2); font-size: 13px; width: 38px; text-align: right; } .dnrow .am { min-width: 74px; text-align: right; }
 .dnback { display: inline-block; margin: 0 0 6px; color: var(--accent); text-decoration: none; font-weight: 600; }
 
+
+/* ---------- gestures ---------- */
+#ptr { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 50%; z-index: 30; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%;
+  background: var(--surface); box-shadow: 0 2px 10px rgba(0,0,0,.12); display: grid; place-items: center; opacity: 0; transform: translateY(-50px); pointer-events: none; }
+#ptr svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; stroke-width: 2.4; stroke-linecap: round; transition: transform .2s; }
+#ptr.ready svg { transform: rotate(180deg); }
+#ptr.busy svg { animation: spin .8s linear infinite; }
+#edgeBack { position: fixed; top: 50%; left: 0; z-index: 30; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: var(--surface);
+  box-shadow: 0 2px 10px rgba(0,0,0,.15); display: grid; place-items: center; opacity: 0; transform: translateX(-44px); pointer-events: none; }
+#edgeBack svg { width: 20px; height: 20px; stroke: var(--accent); fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#edgeBack.ready { background: var(--accent); } #edgeBack.ready svg { stroke: #fff; }
+.sheet.drag { transition: none; }
 /* ---------- motion (all off with iPhone's Reduce Motion) ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes dnIn { from { opacity: 0; transform: scale(.72) rotate(-24deg); } to { opacity: 1; transform: none; } }
@@ -662,6 +674,8 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast glass" id="toast"></div>
+<div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+<div id="edgeBack" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
 
 <script>
 /*GAS*/const KEY = <?!= JSON.stringify(key) ?>; const EXEC_URL = <?!= JSON.stringify(execUrl || '') ?>; const IS_WEB = false;/*END*/
@@ -2470,13 +2484,89 @@ $('next').onclick = () => { S.month = addMonths(S.month, 1); render(); };
 $('fCatBtn').onclick = () => S.data && openCatFilter();
 $('fSrc').onchange = (e) => { S.src = e.target.value; render(); };
 $('fQ').oninput = (e) => { S.q = e.target.value.trim(); clearTimeout(S._q); S._q = setTimeout(render, 150); };
-function showView(v) {
+function showView(v, fromBack) {
+  if (!fromBack && S.view && S.view !== v) (S.hist = S.hist || []).push(S.view);
   S.view = v;
   document.querySelectorAll('.tab[data-v]').forEach(x => x.setAttribute('aria-selected', x.dataset.v === v));
   document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + S.view);
   render(); window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tab[data-v]').forEach(b => b.onclick = () => showView(b.dataset.v));
+
+// ---------- gestures (like iPhone apps) ----------
+// Back: closes the open page or sheet, steps out of a donut drill-down, then returns to the previous tab.
+function goBack() {
+  if ($('sheet').classList.contains('on')) {
+    const b = [...$('sheetBody').querySelectorAll('.navbar button, .navbar a')].find(x => x.textContent.trim().startsWith('‹'));
+    if (b) b.click(); else closeSheet();
+    return true;
+  }
+  if (S.dn) { const up = document.querySelector('[data-dn-back]'); if (up) { up.click(); return true; } }
+  const prev = (S.hist || []).pop();
+  if (prev) { showView(prev, true); return true; }
+  if (S.view !== 'overview') { showView('overview', true); return true; }
+  return false;
+}
+const refreshNow = () => (window.V2 && V2.sync ? V2.sync().catch(() => {}) : Promise.resolve()).then(() => load(true));
+(function initGestures() {
+  const ptr = $('ptr'), eb = $('edgeBack'), sheet = $('sheet');
+  let mode = null, x0 = 0, y0 = 0, dx = 0, dy = 0;
+  const reset = () => { mode = null; ptr.style.transition = eb.style.transition = 'transform .3s, opacity .3s'; };
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = dy = 0;
+    ptr.style.transition = eb.style.transition = 'none';
+    if (sheet.classList.contains('on')) {
+      // pull a sheet down from its top to close it
+      mode = sheet.contains(e.target) && sheet.scrollTop <= 0 && !e.target.closest('input, textarea, select, .swr') ? 'sheet' : null;
+      if (x0 < 24) mode = 'back';
+      return;
+    }
+    if (x0 < 24) mode = 'back';                                   // from the left edge: back
+    else if (e.target.closest('#monthNav')) mode = 'month';       // swipe the month to change it (down still refreshes)
+    else if (window.scrollY <= 0 && !e.target.closest('.swr, .stack, input, select')) mode = 'pull';   // at the very top: refresh
+    else mode = null;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!mode) return;
+    const t = e.touches[0]; dx = t.clientX - x0; dy = t.clientY - y0;
+    if (mode === 'month' && dy > 30 && dy > Math.abs(dx) * 1.5 && window.scrollY <= 0) mode = 'pull';
+    if (mode === 'pull') {
+      if (dy <= 0 || Math.abs(dx) > dy) { ptr.style.opacity = 0; return; }
+      const d = Math.min(110, dy * .5);
+      ptr.style.opacity = Math.min(1, d / 50); ptr.style.transform = `translateY(${d - 40}px)`; ptr.classList.toggle('ready', d > 62);
+    } else if (mode === 'back') {
+      if (dx <= 0) return;
+      const d = Math.min(110, dx * .6);
+      eb.style.opacity = Math.min(1, d / 45); eb.style.transform = `translateX(${d - 30}px)`; eb.classList.toggle('ready', d > 64);
+    } else if (mode === 'sheet') {
+      if (dy <= 0) { sheet.style.transform = ''; return; }
+      sheet.classList.add('drag'); sheet.style.transform = `translateY(${dy}px)`;
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    const m0 = mode; reset();
+    if (m0 === 'pull') {
+      if (ptr.classList.contains('ready')) {
+        ptr.classList.remove('ready'); ptr.classList.add('busy'); ptr.style.transform = 'translateY(22px)'; ptr.style.opacity = 1;
+        refreshNow().finally(() => { setTimeout(() => { ptr.classList.remove('busy'); ptr.style.opacity = 0; ptr.style.transform = ''; }, 350); });
+      } else { ptr.style.opacity = 0; ptr.style.transform = ''; }
+    } else if (m0 === 'back') {
+      const go = eb.classList.contains('ready'); eb.classList.remove('ready'); eb.style.opacity = 0; eb.style.transform = '';
+      if (go) goBack();
+    } else if (m0 === 'sheet') {
+      sheet.classList.remove('drag'); sheet.style.transform = '';
+      if (dy > 120) closeSheet();
+    } else if (m0 === 'month' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      S.month = addMonths(S.month, dx < 0 ? 1 : -1); render();
+    }
+  }, { passive: true });
+  // tap the tab you're already on: back to the top
+  document.querySelectorAll('.tab[data-v]').forEach(b => b.addEventListener('click', () => { if (b.dataset.v === S.view && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' }); }, true));
+  // keyboard / browser back works too
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') goBack(); });
+})();
+
 $('addBtn').onclick = openAdd;
 $('planBudgets').onclick = () => S.data && openBudgets();
 $('reviewBack').onclick = (e) => { e.preventDefault(); showView('overview'); };
