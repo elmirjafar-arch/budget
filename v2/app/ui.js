@@ -138,7 +138,7 @@ async function boot() {
   if (st === 'signed-out') return loginScreen();
   if (st === 'no-family') return familyScreen();
   document.body.classList.remove('setup-mode');
-  $('loading').innerHTML = '<div class="spinner"></div>Loading';
+  $('loading').innerHTML = '<div class="skel big"></div><div class="skel mid"></div><div class="skel"></div>';
   V2.onChange(() => { clearTimeout(reloadTimer); reloadTimer = setTimeout(() => window.load(), 300); });   // a payment from a shortcut appears at once
   window.load();
 }

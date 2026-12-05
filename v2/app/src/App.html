@@ -405,6 +405,29 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .dnrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dnrow .pc { color: var(--text-2); font-size: 13px; width: 38px; text-align: right; } .dnrow .am { min-width: 74px; text-align: right; }
 .dnback { display: inline-block; margin: 0 0 6px; color: var(--accent); text-decoration: none; font-weight: 600; }
+
+/* ---------- motion (all off with iPhone's Reduce Motion) ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes dnIn { from { opacity: 0; transform: scale(.72) rotate(-24deg); } to { opacity: 1; transform: none; } }
+@keyframes ringIn { from { stroke-dasharray: 0 999; } }
+@keyframes barIn { from { transform: scaleX(0); } }
+@keyframes glow { 0% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.22) translateY(-2px); } 100% { transform: scale(1); } }
+@keyframes shimmer { from { background-position: -320px 0; } to { background-position: 320px 0; } }
+main.anim .view:not([hidden]) > .card, main.anim .view:not([hidden]) > .fixme, main.anim .view:not([hidden]) > .alert, main.anim .view:not([hidden]) .stat {
+  animation: rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--k, 0) * 55ms); }
+main.anim #dnSvg path { transform-box: view-box; transform-origin: 120px 120px; animation: dnIn .75s cubic-bezier(.2,.9,.25,1.15) both; animation-delay: calc(var(--i, 0) * 45ms + 120ms); }
+main.anim #ringSvg circle[stroke-dasharray] { animation: ringIn 1.1s cubic-bezier(.2,.8,.2,1) both; animation-delay: .15s; }
+main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: .2s; }
+.cell.fresh { animation: slideIn .45s cubic-bezier(.2,.8,.2,1), glow 2.4s ease-out; border-radius: 12px; }
+.tab[aria-selected="true"] svg { animation: pop .38s cubic-bezier(.3,1.4,.5,1); }
+.sheet.on #sheetBody > * { animation: rise .42s cubic-bezier(.2,.8,.2,1) both; }
+.sheet.on #sheetBody > *:nth-child(2) { animation-delay: .04s; } .sheet.on #sheetBody > *:nth-child(3) { animation-delay: .08s; } .sheet.on #sheetBody > *:nth-child(n+4) { animation-delay: .12s; }
+.press:active { transform: scale(.97); transition: transform .12s; }
+.skel { height: 96px; border-radius: 20px; margin: 0 0 12px; background: linear-gradient(90deg, var(--fill) 0, color-mix(in srgb, var(--fill) 40%, var(--surface)) 50%, var(--fill) 100%) var(--surface); background-size: 640px 100%; animation: shimmer 1.3s linear infinite; }
+.skel.big { height: 190px; } .skel.mid { height: 130px; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -448,7 +471,7 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 
 <main class="wrap">
   <div class="outbox" id="outboxBar" hidden></div>
-  <div class="loading" id="loading"><div class="spinner"></div>Loading</div>
+  <div class="loading" id="loading"><div class="skel big"></div><div class="skel mid"></div><div class="skel"></div><div class="skel"></div></div>
 
   <section class="view" id="v-overview" hidden>
     <div class="card install press" id="installCard" hidden><div style="font-size:28px">📲</div><div><b>Home-screen app</b><div class="small" style="color:var(--text-2)">Opens instantly, full screen, works offline</div></div><button class="x" id="installX" aria-label="Hide">×</button></div>
@@ -916,6 +939,9 @@ function render() {
   if (S.view === 'plan') renderPlan();
   if (S.view === 'groceries') renderGroceries();
   renderBadge();
+  motionAfterRender();
+  markFresh();
+  if (S.view === 'overview') monthEndConfetti();
 }
 
 // ---------- bills, drill-down, report, cash ----------
@@ -1561,6 +1587,69 @@ function renderBadge() {
   const b = $('reviewBadge'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n;
   const c = $('reviewChip'); if (c) { c.hidden = !n; $('reviewChipTxt').textContent = n + ' to review'; }
 }
+
+// ---------- motion ----------
+const CALM = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// play the entrance only when the screen really changes (tab, period, drill-down), not on every live refresh
+function motionAfterRender() {
+  const k = [S.view, S.range, +S.month, S.dn || '', S.cat || '', S.q || ''].join('|');
+  const main = document.querySelector('main');
+  const v = document.getElementById('v-' + S.view);
+  if (v) [...v.querySelectorAll(':scope > .card, :scope > .fixme, :scope > .alert, .stat')].forEach((el, i) => el.style.setProperty('--k', Math.min(i, 10)));
+  if (k !== S._motionKey && !CALM()) {
+    S._motionKey = k;
+    main.classList.remove('anim'); void main.offsetWidth; main.classList.add('anim');
+    clearTimeout(S._animT); S._animT = setTimeout(() => main.classList.remove('anim'), 1600);
+    countUp(v);
+  } else { S._motionKey = k; }
+}
+// numbers roll up to their value
+function countUp(root) {
+  if (!root || CALM()) return;
+  root.querySelectorAll('.num.rnd, #dnCenter b, #heroSpent').forEach(el => {
+    const txt = el.textContent, m = txt.match(/-?[\d,]+(\.\d+)?/);
+    if (!m) return;
+    const target = parseFloat(m[0].replace(/,/g, '')), dec = (m[1] || '').length - (m[1] ? 1 : 0);
+    if (!isFinite(target) || Math.abs(target) < 2) return;
+    const pre = txt.slice(0, m.index), post = txt.slice(m.index + m[0].length), t0 = performance.now(), dur = 900;
+    const fmt = (v) => pre + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + post;
+    let last = fmt(0);
+    const step = (now) => {
+      if (el.textContent !== last) return;            // the screen redrew this number meanwhile: leave it
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      last = p < 1 ? fmt(target * e) : txt; el.textContent = last;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    el.textContent = last; requestAnimationFrame(step);
+  });
+}
+// a payment that arrived since you last looked slides in and glows
+function markFresh() {
+  const seen = S._feedSeen || 0, latest = Math.max(0, ...S.data.tx.map(t => t.ts));
+  if (seen) document.querySelectorAll('#feedList .cell, #v-tx .cell').forEach(c => { if (Number(c.dataset.ts) > seen) c.classList.add('fresh'); });
+  S._feedSeen = Math.max(seen, latest);
+}
+// a little celebration on the first days of a month you stayed under budget
+function monthEndConfetti() {
+  const now = new Date(); if (now.getDate() > 5 || CALM()) return;
+  const k = 'confetti-' + now.getFullYear() + '-' + now.getMonth();
+  try { if (localStorage.getItem(k)) return; } catch (e) { return; }
+  const a = addMonths(startOfMonth(now), -1).getTime(), b = startOfMonth(now).getTime();
+  const spent = S.data.tx.filter(t => t.ts >= a && t.ts < b && t.type === 'expense' && !notSpending(t.cat)).reduce((s2, t) => s2 + t.amount, 0);
+  const bud = budgetFor('');
+  if (!bud || !spent || spent > bud) return;
+  try { localStorage.setItem(k, '1'); } catch (e) {}
+  toast(MONTHS[new Date(a).getMonth()] + ': ' + m(bud - spent, false) + ' under budget 🎉');
+  const cv = document.createElement('canvas'); cv.id = 'confetti'; document.body.appendChild(cv);
+  const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio, cx = cv.getContext('2d');
+  const cols = ['#ff375f', '#30d158', '#0a84ff', '#ffd60a', '#bf5af2', '#ff9f0a'];
+  const P = Array.from({ length: 140 }, () => ({ x: W / 2, y: H * .35, vx: (Math.random() - .5) * 26, vy: -Math.random() * 26 - 8, r: Math.random() * 6 + 4, c: cols[Math.random() * 6 | 0], a: Math.random() * 6 }));
+  const t0 = performance.now();
+  const frame = (now) => { cx.clearRect(0, 0, W, H); P.forEach(p => { p.vy += .9; p.x += p.vx; p.y += p.vy; p.a += .2; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); cx.restore(); });
+    if (now - t0 < 2600) requestAnimationFrame(frame); else cv.remove(); };
+  requestAnimationFrame(frame);
+}
+
 // Home: the latest payments of the family, newest first (live: a new one appears at the top)
 function renderFeed() {
   const list = S.data.tx.filter(t => t.type !== 'transfer' || t.cat === 'Cash').slice().sort((a, b) => b.ts - a.ts).slice(0, 6);
@@ -1720,7 +1809,7 @@ function renderDonut(spend) {
   const col = (i) => base ? `color-mix(in srgb, ${base} ${Math.max(28, 100 - i * 14)}%, var(--surface))` : DN_COLORS[i % DN_COLORS.length];
   let a = 0;
   $('dnSvg').innerHTML = (tot ? rows.map((r, i) => { const da = r.v / tot * 2 * Math.PI, gap = rows.length > 1 ? 0.012 : 0;
-    const d = dnArc(a + gap, a + da - gap, 74, 112); a += da; return `<path d="${d}" fill="${col(i)}" data-dn="${i}"><title>${esc(r.label)}: ${m(r.v, false)}</title></path>`; }).join('')
+    const d = dnArc(a + gap, a + da - gap, 74, 112); a += da; return `<path d="${d}" fill="${col(i)}" data-dn="${i}" style="--i:${i}"><title>${esc(r.label)}: ${m(r.v, false)}</title></path>`; }).join('')
     : `<circle cx="120" cy="120" r="93" fill="none" stroke="var(--fill)" stroke-width="38"/>`);
   const bud = lvl && lvl !== '__other' ? budgetFor(lvl) : (!lvl ? budgetFor('') : 0);
   const over = bud && tot > bud;
