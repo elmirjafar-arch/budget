@@ -61,7 +61,7 @@ export function findSamePayment(tx, recent) {
   const list = recent.slice().sort((a, b) => new Date(b.ts) - new Date(a.ts));
   for (const r of list) {
     if (Math.abs(new Date(tx.ts) - new Date(r.ts)) / 60000 > DEDUPE_MINUTES) continue;
-    if (Math.abs(Number(r.amount) - tx.amount) > 0.005) continue;
+    if (Math.abs(Number(r.split_total || r.amount) - tx.amount) > 0.005) continue;   // a split payment: the bank still says the full amount
     const have = String(r.source || '').split('+');
     if (!have.every(x => AUTO_SOURCES.indexOf(x) !== -1)) continue;
     const oneIsNotice = isAutoNotice_(tx.raw) !== isAutoNotice_(String(r.raw || ''));

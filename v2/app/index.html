@@ -426,6 +426,12 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .pst-wrap { display: flex; justify-content: center; padding: 6px 16px 10px; }
 .pst-wrap canvas { width: min(62vw, 300px); aspect-ratio: 1170 / 2532; height: auto; border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 .pst-opts { padding: 0 16px; } .pst-opts .seg2 { margin: 6px 0; }
+/* ---------- fair split ---------- */
+.sp-row { display: grid; grid-template-columns: 1fr 96px 34px; gap: 8px; padding: 8px 16px; border-top: .5px solid var(--sep); align-items: center; }
+.sp-row input { border: 0; background: var(--fill); border-radius: 10px; padding: 10px 12px; font: inherit; color: var(--text); min-width: 0; }
+.sp-row button { border: 0; background: none; color: var(--crit); font-size: 22px; }
+.sp-me { display: flex; justify-content: space-between; padding: 12px 16px; font-weight: 700; font-size: 17px; }
+.owe-act { display: flex; gap: 6px; margin-top: 6px; } .owe-act .chip-btn { padding: 6px 10px; }
 /* ---------- anomaly radar ---------- */
 .radar-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); margin-right: 8px; vertical-align: 2px; box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 60%, transparent); animation: radarPing 2s ease-out infinite; }
 @keyframes radarPing { 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -686,6 +692,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <h2><span><span class="radar-dot"></span>Radar</span><small id="radarSub"></small></h2>
       <div id="radarList"></div>
     </div>
+    <div class="card" id="oweCard" hidden><h2>Owed to you <small id="oweSub"></small></h2><div class="list" id="oweList"></div></div>
     <div class="card" id="stkCard" hidden>
       <h2>Streaks <a href="#" class="addlink" id="stkAll">Badges</a></h2>
       <div class="stk-row" id="stkRow"></div>
@@ -1175,7 +1182,7 @@ function render() {
   const rows = all.filter(t => inPeriod(t) && passFilters(t));
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
-  if (S.view === 'overview') { renderFeed(); renderWeather(); renderRadar(); renderStreaks(); }
+  if (S.view === 'overview') { renderFeed(); renderWeather(); renderRadar(); renderOwed(); renderStreaks(); }
   if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S._clkSpend = spend; renderClock(spend); if (!S._racing) renderRace(); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
@@ -1893,7 +1900,7 @@ function findDups() {
   const out = [];
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length && list[j].ts - list[i].ts <= 3600e3; j++) {
     const a = list[i], b = list[j];
-    if (a.cur !== b.cur || Math.abs(a.amount - b.amount) > 0.005) continue;
+    if (a.cur !== b.cur || Math.abs(a.amount - b.amount) > 0.005 || a.source === 'split' || b.source === 'split') continue;
     const k = a.ts + '|' + b.ts;
     if (!nd.has(k)) out.push({ a, b, k });
   }
@@ -2581,6 +2588,9 @@ function openEdit(row, ts) {
     </div>
     ${(S.data.items || []).some(x => x.row === t.row && Math.abs(x.ts - t.ts) < 2 * 864e5) ? `<div class="ghead">On the receipt · <a href="#" data-receipt="${esc((() => { const x = S.data.items.find(y => y.row === t.row && Math.abs(y.ts - t.ts) < 2 * 864e5); return x.receipt + '|' + x.ts; })())}" style="color:var(--accent);text-decoration:none;text-transform:none">open or delete</a></div><div class="form">${(S.data.items || []).filter(x => x.row === t.row && Math.abs(x.ts - t.ts) < 2 * 864e5).map(x => `<div class="fr" data-item="${esc(x.item)}" style="cursor:pointer"><span style="font-size:15px">${esc(x.item)}<small style="display:block;color:var(--text-2);font-size:12px">${x.qty} ${x.unit === 'kq' ? 'kg' : '×'} ${m(x.price)}</small></span><span style="margin-left:auto" class="num">${m(x.total)}</span></div>`).join('')}</div>` : ''}
     ${t.cat === 'Groceries' && t.type === 'expense' && !(S.data.items || []).some(x => x.row === t.row && Math.abs(x.ts - t.ts) < 2 * 864e5) ? `<div style="padding:10px 16px 0"><a href="#" data-additems="${t.row}" style="color:var(--accent);text-decoration:none;font-weight:600">🧾 Add what you bought (no receipt)</a></div>` : ''}
+    ${t.type === 'expense' && !isReimb(t) && !t.splitOf ? (t.splitTotal ? `<div class="ghead">Split</div><div class="form"><div class="fr" id="eSplit" style="cursor:pointer"><span>${m(t.splitTotal)} shared · your part ${m(t.amount)}<small>${S.data.tx.filter(x => x.splitOf === t.row).map(x => esc(x.sub) + ' ' + m(x.amount)).join(' · ')}</small></span><span style="color:var(--accent)">Change</span></div></div>`
+      : `<div style="padding:12px 16px 0"><a href="#" id="eSplit" style="color:var(--accent);text-decoration:none;font-weight:600">➗ Split with others</a></div>`) : ''}
+    ${t.splitOf ? `<div class="gfoot">Someone's share of a split payment · open the original to change the split</div>` : ''}
     <div class="ghead">Planning</div>
     <div class="form">
       ${S.data.tx.some(x => x.by === 'Wife') ? `<div class="fr segrow"><span>Paid by</span><div class="seg2" id="eBy">${['Me', 'Wife'].map(x => `<button type="button" data-by="${x}" aria-pressed="${x === (t.by || 'Me')}">${x}</button>`).join('')}</div></div>` : ''}
@@ -2596,6 +2606,7 @@ function openEdit(row, ts) {
     <div class="gfoot">${byYou ? `You chose ${esc(cat0)} › ${esc(sub0)}. <a href="#" id="eReset" style="color:var(--accent);text-decoration:none">Back to automatic</a>` : `Chosen by the rules: ${esc(cat0)} › ${esc(sub0)}. Change it above if it's wrong.`}</div>
     <div class="form" style="margin-top:22px"><div class="fr danger" id="eDel">Delete payment</div></div>`);
   $('eCancel').onclick = closeSheet;
+  if ($('eSplit')) $('eSplit').onclick = (e) => { e.preventDefault(); openSplit(t); };
   let reset = false;
   const fillSubs = () => {
     const cat = $('eCat').value, want = cat === cat0 ? sub0 : 'General';
@@ -3112,6 +3123,80 @@ function openPoster() {
 }
 $('posterBtn').onclick = openPoster;
 
+
+// ---------- fair split: share a payment, track who owes what, remind gently ----------
+function owedPeople() {
+  const out = {};
+  S.data.tx.filter(t => t.cur === 'AZN' && isReimb(t) && (t.type === 'expense' || t.type === 'income')).sort((a, b) => a.ts - b.ts).forEach(t => {
+    const n = t.sub && t.sub !== 'General' ? t.sub : 'Others', p = out[n] = out[n] || { n, open: [], bal: 0 };
+    if (t.type === 'expense') { p.open.push({ ts: t.ts, left: t.amount, t }); p.bal += t.amount; }
+    else { let v = t.amount; p.bal -= v; while (v > 0.004 && p.open.length) { const o = p.open[0], take = Math.min(o.left, v); o.left -= take; v -= take; if (o.left < 0.005) p.open.shift(); } }
+  });
+  return Object.values(out).map(p => Object.assign(p, { bal: Math.round(p.bal * 100) / 100, since: p.open.length ? p.open[0].ts : 0, last: p.open.length ? p.open[p.open.length - 1].t : null }))
+    .filter(p => p.bal > 0.009).sort((a, b) => b.bal - a.bal);
+}
+function knownPeople() {
+  const n = {}; S.data.tx.filter(t => isReimb(t) && t.sub && t.sub !== 'General').forEach(t => n[t.sub] = (n[t.sub] || 0) + 1);
+  return Object.keys(n).sort((a, b) => n[b] - n[a]);
+}
+function openSplit(t) {
+  const total = t.splitTotal || t.amount;
+  let rows = S.data.tx.filter(x => x.splitOf === t.row).map(x => ({ person: x.sub, amount: x.amount }));
+  if (!rows.length) rows = [{ person: '', amount: '' }];
+  const people = knownPeople();
+  const paint = () => {
+    $('spRows').innerHTML = rows.map((p, i) => `<div class="sp-row"><input data-sp="${i}" data-k="person" value="${esc(p.person)}" placeholder="Name" list="spPeople" autocomplete="off"><input data-sp="${i}" data-k="amount" type="number" inputmode="decimal" value="${p.amount}" placeholder="₼"><button data-del="${i}" aria-label="Remove">−</button></div>`).join('');
+    me();
+  };
+  const me = () => { const o = rows.reduce((a, p) => a + (Number(p.amount) || 0), 0); $('spMe').innerHTML = `<span>Your part</span><span class="num" style="color:${o >= total ? 'var(--crit)' : ''}">${m(Math.max(0, total - o))}</span>`; };
+  openSheet(`<div class="navbar"><button id="spCancel">Cancel</button><div class="nt">Split ${m(total)}</div><button id="spSave">Save</button></div>
+    <div class="note" style="padding:8px 16px">${esc(t.where || t.what || 'Payment')} · ${new Date(t.ts).getDate()} ${MONTHS[new Date(t.ts).getMonth()]}. Each person's share goes to "Paid for others" — they owe you it — and only your part counts as your spending.</div>
+    <datalist id="spPeople">${people.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div id="spRows"></div>
+    <div style="display:flex;gap:10px;padding:10px 16px"><button class="chip-btn press" id="spAdd" style="flex:1;padding:10px">+ Person</button><button class="chip-btn press" id="spEven" style="flex:1;padding:10px">Split equally</button></div>
+    <div class="sp-me" id="spMe"></div>
+    ${t.splitTotal ? `<div style="padding:0 16px 24px"><button class="chip-btn press" id="spUndo" style="width:100%;padding:12px;color:var(--crit)">Undo the split</button></div>` : ''}`);
+  paint();
+  $('spRows').oninput = (e) => { const el = e.target.closest('[data-sp]'); if (!el) return; rows[+el.dataset.sp][el.dataset.k] = el.value; me(); };
+  $('spRows').onclick = (e) => { const b = e.target.closest('[data-del]'); if (!b) return; rows.splice(+b.dataset.del, 1); if (!rows.length) rows.push({ person: '', amount: '' }); paint(); };
+  $('spAdd').onclick = () => { rows.push({ person: '', amount: '' }); paint(); const ins = $('spRows').querySelectorAll('input[data-k="person"]'); ins[ins.length - 1].focus(); };
+  $('spEven').onclick = () => { const n = rows.length + 1, each = Math.floor(total / n * 100) / 100; rows.forEach(p => p.amount = each.toFixed(2)); paint(); };
+  $('spCancel').onclick = () => openEdit(t.row, t.ts);
+  const save = async (parts) => {
+    try { await call('apiSplit', t.row, parts); await load(); closeSheet(); toast(parts.length ? `➗ Split · ${parts.map(p => p.person).join(', ')} owe${parts.length === 1 ? 's' : ''} you ${m(parts.reduce((a, p) => a + Number(p.amount), 0))}` : 'Split undone'); }
+    catch (e) { toast(e); }
+  };
+  $('spSave').onclick = () => { const parts = rows.filter(p => String(p.person).trim() && Number(p.amount) > 0); if (!parts.length) return toast('Add a name and an amount'); save(parts); };
+  if ($('spUndo')) $('spUndo').onclick = () => save([]);
+}
+function renderOwed() {
+  const card = $('oweCard'); if (!card) return;
+  const list = owedPeople(); card.hidden = !list.length; if (!list.length) return;
+  const days = (ts) => Math.max(0, Math.floor((Date.now() - ts) / 864e5));
+  $('oweSub').textContent = m(list.reduce((a, p) => a + p.bal, 0), false) + ' in all';
+  $('oweList').innerHTML = list.slice(0, 5).map((p, i) => `<div class="cell plain"><div class="ic" style="background:var(--fill)">🤝</div>
+    <div class="mid"><div class="t1"><span>${esc(p.n)}</span></div><div class="t2">since ${new Date(p.since).getDate()} ${MONTHS[new Date(p.since).getMonth()]}${days(p.since) >= 14 ? ` · ${days(p.since)} days` : ''}${p.last && (p.last.where || p.last.what) ? ' · last: ' + esc(p.last.where || p.last.what) : ''}</div>
+      <div class="owe-act"><button class="chip-btn press" data-remind="${i}">💬 Remind</button><button class="chip-btn press" data-back="${i}">✓ Paid back</button></div></div>
+    <div class="end num">${m(p.bal)}</div></div>`).join('');
+  $('oweList').onclick = async (e) => {
+    const rb = e.target.closest('[data-remind]'), pb = e.target.closest('[data-back]');
+    if (rb) { const p = list[+rb.dataset.remind], l = p.last;
+      const text = `Hi ${p.n}! Just a small reminder about ${m(p.bal)}${l && (l.where || l.what) ? ' for ' + (l.where || l.what) : ''}${p.open.length === 1 ? ' on ' + new Date(p.since).getDate() + ' ' + MONTHS_LONG[new Date(p.since).getMonth()] : ''} 🙂 No rush.`;
+      try { if (navigator.share) { await navigator.share({ text }); return; } } catch (x) { if (x.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(text); toast('Message copied · paste it in WhatsApp'); } catch (x) { toast(text); } }
+    if (pb) { const p = list[+pb.dataset.back];
+      openSheet(`<div class="navbar"><button id="pbCancel">Cancel</button><div class="nt">${esc(p.n)} paid back</div><button id="pbSave">Save</button></div>
+        <div class="form" style="margin-top:14px"><label class="fr"><span>Amount ₼</span><input id="pbAmt" type="number" inputmode="decimal" value="${p.bal}"></label>
+        <div class="fr segrow"><span>How</span><div class="seg2" id="pbHow"><button type="button" data-h="Cash" aria-pressed="true">Cash</button>${myCards().slice(0, 2).map(c => `<button type="button" data-h="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div></div></div>
+        <div class="note" style="padding:8px 16px">Recorded under Paid for others › ${esc(p.n)} — it isn't counted as income. Part of it is fine too.</div>`);
+      let how = 'Cash';
+      $('pbHow').onclick = (x) => { const b = x.target.closest('[data-h]'); if (!b) return; how = b.dataset.h; $('pbHow').querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === b)); };
+      $('pbCancel').onclick = closeSheet;
+      $('pbSave').onclick = async () => { try { await call('apiSettle', p.n, $('pbAmt').value, how); await load(); closeSheet(); toast('✓ ' + p.n + ' paid back ' + m(Number($('pbAmt') ? $('pbAmt').value : 0) || p.bal)); } catch (x) { toast(x); } };
+    }
+  };
+}
+
 // ---------- anomaly radar: things worth a second look (last 30 days) ----------
 function radarFlags() {
   const now = Date.now(), since = now - 30 * 864e5, out = [];
@@ -3142,6 +3227,8 @@ function radarFlags() {
     const h = new Date(t.ts).getHours();
     if (h < 5 && lateAll <= 4) out.push({ k: 'late-' + t.ts, e: '🌙', t: `Payment at ${String(h).padStart(2, '0')}:${String(new Date(t.ts).getMinutes()).padStart(2, '0')}`, s: `${m(t.amount)} · ${esc(label(t))} · ${new Date(t.ts).getDate()} ${MONTHS[new Date(t.ts).getMonth()]}`, row: t });
   });
+  owedPeople().filter(p => p.bal >= 5 && now - p.since > 14 * 864e5).forEach(p => out.push({ k: 'owe-' + p.n + '-' + p.since + '-' + p.bal, e: '🤝', t: `${esc(p.n)} owes you ${m(p.bal)}`,
+    s: `since ${new Date(p.since).getDate()} ${MONTHS[new Date(p.since).getMonth()]} · maybe a gentle reminder? (Owed to you, below)`, go: 'owe' }));
   (S.data.wishes || []).filter(w => !w.bought).forEach(w => { const i = wishInsight(w); if (i.go && i.price) out.push({ k: 'wish-' + w.id + '-' + i.price, e: '✨', t: `Wishlist: ${esc(w.name)}`, s: i.txt, wish: w.id }); });
   let ok = []; try { ok = JSON.parse(localStorage.getItem('v2-radar-ok') || '[]'); } catch (e) {}
   return out.filter(f => !ok.includes(f.k));
@@ -3158,7 +3245,7 @@ function renderRadar() {
       ok.push(okB.dataset.rok); try { localStorage.setItem('v2-radar-ok', JSON.stringify(ok.slice(-300))); } catch (x) {}
       const row = okB.closest('.rd'); row.classList.add('gone'); setTimeout(renderRadar, CALM() ? 0 : 340); return; }
     const rd = e.target.closest('.rd'); if (!rd) return; e.stopPropagation();
-    const f = flags[Number(rd.dataset.i)]; if (f.go === 'review') showView('review'); else if (f.wish) openWish(f.wish); else if (f.row) openEdit(f.row.row, f.row.ts);
+    const f = flags[Number(rd.dataset.i)]; if (f.go === 'review') showView('review'); else if (f.go === 'owe') $('oweCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); else if (f.wish) openWish(f.wish); else if (f.row) openEdit(f.row.row, f.row.ts);
   };
 }
 

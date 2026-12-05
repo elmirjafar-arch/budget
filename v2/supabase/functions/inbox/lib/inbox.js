@@ -136,7 +136,7 @@ async function addPayment(ctx, data, src) {
   }
   await captureBalance(db, hid, tx.raw, tx.card, now);
 
-  const recent = await db`select id, ts, amount, source, raw, card, type, merchant, what, deleted_at, lat, lng from transactions
+  const recent = await db`select id, ts, amount, split_total, source, raw, card, type, merchant, what, deleted_at, lat, lng from transactions
     where household_id = ${hid} and ts > ${new Date(now.getTime() - 20 * 60000)} order by ts desc limit 50`;
   const same = findSamePayment(tx, recent);
   if (same) {

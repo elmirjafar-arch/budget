@@ -2,7 +2,7 @@
 // The screens are the same as before; every `call('apiSomething', …)` lands here and gets the same answer shape.
 // A copy of the family's data is kept on the phone: the app opens instantly and works offline, then catches up.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
-import { buildTx_, parseSms_, skipReason_, merchantKeyword_, norm_, itemKey_, itemType_, titleCase_, ITEM_TYPES, ONEOFF_WORDS, AUTO_SOURCES } from '../shared/readers.js';
+import { buildTx_, parseSms_, skipReason_, merchantKeyword_, norm_, itemKey_, itemType_, titleCase_, money_, ITEM_TYPES, ONEOFF_WORDS, AUTO_SOURCES } from '../shared/readers.js';
 import { compileRules, classify, receiptStep, shopName } from '../shared/logic.js';
 import { planImport, runImport } from '../shared/import.js';
 
@@ -230,6 +230,7 @@ function rec(t, cats = byId('categories'), subs = byId('subcategories')) {
     forWho: forWho(t, cat), forSet: !!String(t.for_whom || '').trim(), by: byLabel(t.paid_by),
     orig: t.orig_currency ? (Number(t.orig_amount) + ' ' + t.orig_currency) : '',
     lat: t.lat == null ? null : Number(t.lat), lng: t.lng == null ? null : Number(t.lng),
+    splitTotal: t.split_total == null ? 0 : Number(t.split_total), splitOf: t.split_of ? Number((byId('transactions').get(t.split_of) || {}).seq || 0) : 0,
   };
 }
 const txBySeq = (row) => live('transactions').find(t => Number(t.seq) === Number(row));
@@ -345,6 +346,38 @@ const API = {
     if (error) throw error.message;
     D.household = data; save();
     return s.pay;
+  },
+  // ---- Fair split: keep your share on the payment, each other person's share becomes "Paid for others › name" ----
+  async apiSplit(row, parts) {
+    const t = needTx(row);
+    if (t.type !== 'expense') throw 'Only payments can be split';
+    const total = Number(t.split_total || t.amount);
+    // undo an earlier split first
+    const kids = live('transactions').filter(x => x.split_of === t.id);
+    if (kids.length) await put('transactions', kids.map(x => Object.assign({}, x, { deleted_at: nowIso() })));
+    parts = (parts || []).map(p => ({ person: String(p.person || '').trim().slice(0, 40), amount: r2(Number(String(p.amount).replace(',', '.')) || 0) })).filter(p => p.person && p.amount > 0);
+    const others = r2(parts.reduce((a, p) => a + p.amount, 0));
+    if (others >= total) throw 'The others can\'t pay all of it · leave a share for you';
+    if (!parts.length) { await patch('transactions', t.id, { amount: total, split_total: null }); return rec(byId('transactions').get(t.id)); }
+    const cat = live('categories').find(c => c.kind === 'Reimbursable') || await ensureCategory('Paid for others', 'Reimbursable');
+    const where = t.merchant || t.what || 'a payment';
+    for (const p of parts) {
+      const ids = await idsFor(cat.name, p.person);
+      await put('transactions', { ts: t.ts, amount: p.amount, type: 'expense', merchant: t.merchant, what: t.what, card: t.card, source: 'split', paid_by: t.paid_by,
+        note: `Their share of ${money_(total)} at ${where}`, category_id: ids.category_id, subcategory_id: ids.subcategory_id, category_set_by: 'person', split_of: t.id, created_by: D.uid });
+    }
+    await patch('transactions', t.id, { amount: r2(total - others), split_total: total });
+    return rec(byId('transactions').get(t.id));
+  },
+  // someone paid you back: money in, under "Paid for others › name" (not counted as income)
+  async apiSettle(person, amount, card) {
+    const v = r2(Number(String(amount).replace(',', '.')) || 0); if (!(v > 0)) throw 'Type the amount';
+    const cat = live('categories').find(c => c.kind === 'Reimbursable') || await ensureCategory('Paid for others', 'Reimbursable');
+    const ids = await idsFor(cat.name, String(person).trim());
+    const c = String(card || 'Cash');
+    const [row] = await put('transactions', { ts: nowIso(), amount: v, type: 'income', what: 'Paid back', merchant: String(person).trim(), card: c.toLowerCase() === 'cash' ? null : c,
+      source: c.toLowerCase() === 'cash' ? 'cash' : 'manual', note: 'Paid back', category_id: ids.category_id, subcategory_id: ids.subcategory_id, category_set_by: 'person', created_by: D.uid });
+    return rec(byId('transactions').get(row.id));
   },
   async apiNotDup(k) { return API.apiNotDupMany([k]); },
   async apiNotDupMany(keys) {
