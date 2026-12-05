@@ -2705,10 +2705,12 @@ function openPasteReceipt(mode) {
     let r; try { r = V2.readReceipt(txt); } catch (e) { $('prOut').innerHTML = `<div class="note">${esc(String(e))}</div>`; return; }
     const head = r.items.length ? `<div class="wi-goal"><span><b>${esc(r.shop || 'Receipt')}</b><small>${r.date ? new Date(r.date).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}${r.no ? ' · № ' + esc(r.no) : ''}</small></span><b class="num">${r.total ? m(r.total) : ''}</b></div>` : '';
     const list = r.items.map(it => `<div class="wi-goal"><span>${esc(it.name)}<small class="num">${it.qty} ${esc(it.unit || '')} × ${m(it.price)}</small></span><span class="num">${m(it.total)}</span></div>`).join('');
-    const msg = !r.ok ? `<div class="note" style="color:var(--crit);margin:6px 0">⚠ ${esc(r.message || 'Could not read this receipt')}</div>${txt.length > 150 ? '<div class="wi-row"><button class="chip-btn press" id="prKeep">Keep it so the reader can be fixed</button></div>' : ''}`
+    const gap = r.ok && !r.sumOk && r.total ? r.total - r.sum : 0;
+    const msg = gap ? `<div class="note" style="color:var(--warn);margin:6px 0;font-weight:600">⚠ ${r.items.length} items read, but ${m(Math.abs(gap))} ${gap > 0 ? 'is missing' : 'too much'} compared with the total ${m(r.total)}.<br>Some lines were not read: tap 📷 Photos again to add the missing part (it joins on), or save as it is.</div>`
+      : !r.ok ? `<div class="note" style="color:var(--crit);margin:6px 0">⚠ ${esc(r.message || 'Could not read this receipt')}</div>${txt.length > 150 ? '<div class="wi-row"><button class="chip-btn press" id="prKeep">Keep it so the reader can be fixed</button></div>' : ''}`
       : `<div class="note" style="color:var(--good);margin:6px 0">✓ ${r.items.length} item${r.items.length === 1 ? '' : 's'}${r.sumOk ? ', they add up to the total' : ' · ⚠ items add up to ' + m(r.sum) + ', receipt says ' + m(r.total)}</div>`;
     $('prOut').innerHTML = msg + head + list;
-    ready = r.ok; $('prSave').disabled = !ready;
+    ready = r.ok; $('prSave').disabled = !ready; $('prSave').textContent = gap ? 'Save anyway' : 'Save';
     if ($('prKeep')) $('prKeep').onclick = async () => { try { await call('apiKeepReceiptText', txt, r.message); closeSheet(); toast('Kept · it shows in Review › Not recorded'); } catch (e) { toast(e); } };
   };
   $('prText').oninput = show;
@@ -2719,14 +2721,19 @@ function openPasteReceipt(mode) {
     catch (e) { $('prText').focus(); toast('Tap the box below and choose Paste'); }
   };
   $('prImg').onchange = async (e) => {
-    const files = [...e.target.files].sort((a, b) => a.lastModified - b.lastModified); e.target.value = '';
+    const files = [...e.target.files]; e.target.value = '';
     if (!files.length) return;
     const pr = $('prProg'); pr.hidden = false;
     try {
       const texts = await ocrImages(files, (i, p) => { pr.textContent = `Reading ${files.length > 1 ? 'picture ' + (i + 1) + ' of ' + files.length : 'the picture'}… ${Math.round(p * 100)}%`; });
       if (typeof V2.joinReceiptParts !== 'function') throw 'The app is still updating · close it and open it again';
-      const joined = V2.joinReceiptParts(texts);
-      $('prText').value = joined || texts.join('\n'); pr.hidden = true; show();
+      // top of the receipt first, the part with the total last (whatever order the pictures were picked in);
+      // pictures added later continue the receipt already in the box
+      const rank = (t) => /obyektin ad|vergi [öo]d|v[öo]en/i.test(t) ? 0 : /c[əe]mi\s*\d|na[ğg]ds[ıi]z|toplam vergi/i.test(t) ? 2 : 1;
+      const parts = texts.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+      const before = $('prText').value.trim();
+      const joined = V2.joinReceiptParts(before ? [before].concat(parts) : parts);
+      $('prText').value = joined || parts.join('\n'); pr.hidden = true; show();
     } catch (err) { pr.textContent = '⚠ ' + (err && err.message ? err.message : err); }
   };
   $('prCancel').onclick = closeSheet;

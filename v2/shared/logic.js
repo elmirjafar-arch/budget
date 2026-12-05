@@ -2,7 +2,7 @@
 // Used by the inbox (server) and by the app (to show categories instantly, even offline).
 import {
   norm_, escape_, money_, LEND_WORDS, REIMB_CAT, personOf_, DEDUPE_MINUTES, AUTO_SOURCES,
-  titleCase_, isAutoNotice_, isTransferWord_, hasSender_, mergeReceiptText_, receiptNewLines_, parseReceipt_,
+  titleCase_, isAutoNotice_, isTransferWord_, hasSender_, receiptNewLines_, parseReceipt_, recLine_,
 } from './readers.js';
 
 const NOT_SPENDING = ['Saving', 'Reimbursable', 'Transfer'];
@@ -138,9 +138,31 @@ export const isSpending = (kind) => NOT_SPENDING.indexOf(kind) === -1;
 
 // Receipt screenshots arrive one part at a time. Given the part waiting (or null) and the new text, decide what to do.
 // Returns { step: 'same' | 'wait' | 'done', text, n, parsed?, message? }
+// Two screenshots (or readings) of one receipt, top part first: keep A, add what B shows below it.
+// Only product lines count as "already seen": the VAT lines ("*ƏDV: 18%"), units and prices repeat on every item,
+// so matching them would throw away the new items in B.
+const itemLine_ = (l) => { const k = recLine_(l).replace(/\(?(adad|aded|ad|kq|kg)\)?.*$/, ''); return /^\*?[a-z]?dv|ticar|^cami|^say|^qiym|mahsulun/.test(k) ? '' : (/[a-z]{4,}/.test(k) ? k : ''); };
+export function mergeParts_(a, b) {
+  const A = String(a).split('\n').map(x => x.trim()).filter(Boolean), B = String(b).split('\n').map(x => x.trim()).filter(Boolean);
+  for (let k = Math.min(A.length, B.length); k >= 2; k--) if (A.slice(A.length - k).join('\n') === B.slice(0, k).join('\n')) return A.concat(B.slice(k)).join('\n');
+  const seen = new Set(A.map(itemLine_).filter(Boolean));
+  // the overlap is at the top of B: walk down while B's products are ones A already has; stop at the first run of new ones
+  let cut = 0, fresh = 0;
+  for (let i = 0; i < B.length; i++) {
+    const k = itemLine_(B[i]); if (!k) continue;
+    if (seen.has(k)) { cut = i + 1; fresh = 0; } else if (++fresh >= 2) break;
+  }
+  let tail = B.slice(cut);
+  // no shared product: drop the phone's clock and the page title, and header lines A already has
+  if (!cut) tail = tail.filter((l, i) => !/^\d{1,2}:\d{2}(\s|$)|monitoring\.e-kassa/i.test(l)
+    && !(i < 25 && A.includes(l) && /obyektin|v[öo]en|vergi [öo]d|sat\S* [çc]eki|kassir|tarix|vaxt|m\S?hsulun|say qiym/i.test(l)));
+  return A.concat(tail).join('\n');
+}
 export function receiptStep(pending, data, now = Date.now()) {
   const full = /^(yes|true|1)$/i.test(String(data.full || '')) || /^receipt-?full$/i.test(String(data.source || ''));
-  const clean = (x) => String(x || '').replace(/\r/g, '').replace(/[\t ]+/g, ' ').replace(/[​-‏‪-‮⁦-⁩﻿]/g, '');
+  const clean = (x) => String(x || '').replace(/\r/g, '').replace(/[\t ]+/g, ' ').replace(/[​-‏‪-‮⁦-⁩﻿]/g, '')
+    .replace(/^[\s.)(]*\.{2,}[\s.)(\d]*$|^\s*[.,]\s*$/gm, '')   // reader noise like "12...)" or a lone "."
+    .replace(/^[ *]*ticar\S*t\s*[əeaәo3@]lav\S*.*$/gim, '*ƏDV-dən azad');   // "Ticarət əlavəsi: 18%" closes an item like a VAT line (goods sold by weight)
   const pend = full ? null : pending;
   let text = clean(data.text);
   const live = pend && now - pend.ts < 10 * 60000 && text.trim();
@@ -148,7 +170,7 @@ export function receiptStep(pending, data, now = Date.now()) {
     const hasFoot = /na[ğg]ds[ıi]z|na[ğg]d\s*:|fiskal id|[öo]d[əeaәo3@]ni[şs] n[öo]v/i.test(text);
     if (!hasFoot && receiptNewLines_(pend.text, text) < 2)
       return { step: 'same', text: pend.text, n: pend.n || 1, message: '↺ Same part as before · scroll down until "Cəmi" (the total) is on screen, then triple-tap. Easier: open the receipt in Safari → Share → Receipt (full)' };
-    text = mergeReceiptText_(pend.text, text);
+    text = mergeParts_(pend.text, text);
   }
   const part = parseReceipt_(text);
   // the total "Cəmi" comes after the last item's VAT line ("*ƏDV: 18%"); a "Cəmi" column title above the items is not it
