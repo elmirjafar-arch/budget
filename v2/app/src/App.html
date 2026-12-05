@@ -470,6 +470,20 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 @keyframes wrPop { from { opacity: 0; transform: scale(.3) rotate(-20deg); } }
 .wr-blob { position: absolute; width: 140vw; height: 140vw; border-radius: 50%; filter: blur(60px); opacity: .55; animation: wrFloat 9s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes wrFloat { to { transform: translate(-18vw, 14vh) scale(1.15); } }
+
+/* ---------- money map ---------- */
+#mapView { position: fixed; inset: 0; z-index: 45; background: var(--bg); }
+#mapEl { position: absolute; inset: 0; }
+.mv-top { position: absolute; z-index: 500; top: calc(env(safe-area-inset-top) + 8px); left: 10px; right: 10px; display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 6px; border-radius: 18px; }
+.mv-top .mv-t { flex: 1; min-width: 0; } .mv-top .mv-t b { display: block; font-size: 17px; } .mv-top .mv-t small { color: var(--text-2); font-size: 12px; }
+.mv-x { border: 0; background: none; color: var(--accent); font-size: 30px; line-height: 1; width: 34px; }
+.mv-bot { position: absolute; z-index: 500; bottom: calc(env(safe-area-inset-bottom) + 14px); left: 10px; right: 10px; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 18px; }
+.mv-bot .seg { flex: 1; margin: 0; display: flex; } .mv-bot .seg button { flex: 1; }
+.mv-empty { position: absolute; z-index: 500; left: 20px; right: 20px; top: 40%; background: var(--surface); border-radius: 18px; padding: 18px; text-align: center; font-size: 15px; line-height: 1.45; box-shadow: 0 8px 30px rgba(0,0,0,.15); }
+.mv-pin { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); display: grid; place-items: center; color: #fff; font: 700 11px/1 -apple-system, system-ui, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.mv-pin.pop { animation: wrPop .6s cubic-bezier(.3,1.5,.5,1) both; }
+.leaflet-popup-content { font: 14px/1.4 -apple-system, system-ui, sans-serif; margin: 10px 12px; }
+.leaflet-popup-content b { font-size: 15px; } .mv-pl { margin-top: 6px; max-height: 180px; overflow: auto; } .mv-pl div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: .5px solid #ddd; }
 /* ---------- gestures ---------- */
 #ptr { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 50%; z-index: 30; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%;
   background: var(--surface); box-shadow: 0 2px 10px rgba(0,0,0,.12); display: grid; place-items: center; opacity: 0; transform: translateY(-50px); pointer-events: none; }
@@ -609,6 +623,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <div class="budsum num" id="budSum"></div>
       <div class="list" id="catList"></div>
     </div>
+    <button class="fixme press" id="mapBtn"><span class="dot" style="background:linear-gradient(135deg,#30d158,#0a84ff)">📍</span><span class="txt">Money map<small id="mapBtnSub">Where you spend, on a map of Baku</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card press" id="pwMini" hidden><h2>Prices this month <small>tap for Price watch</small></h2><div id="pwMiniBody"></div></div>
     <div class="card" id="subCard" hidden>
       <h2>Subcategories <small id="subCardSub"></small></h2>
@@ -750,6 +765,13 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast glass" id="toast"></div>
 <div id="wrap" hidden role="dialog" aria-label="Money Wrapped"><div class="wr-bars" id="wrBars"></div><button class="wr-x" id="wrX" aria-label="Close">×</button><div class="wr-stage" id="wrStage"></div></div>
+<div id="mapView" hidden role="dialog" aria-label="Money map">
+  <div id="mapEl"></div>
+  <div class="mv-top glass"><button class="mv-x" id="mapX" aria-label="Close">‹</button><div class="mv-t"><b id="mapTitle">Money map</b><small id="mapSub"></small></div>
+    <button class="chevbtn press" id="mapPrev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="chevbtn press" id="mapNext" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="mv-bot glass"><div class="seg" id="mapMode"><button data-mm="places" aria-pressed="true">Places</button><button data-mm="dots" aria-pressed="false">Payments</button></div><button class="chip-btn press" id="mapPlay">▶ Replay month</button></div>
+  <div class="mv-empty" id="mapEmpty" hidden></div>
+</div>
 <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
 <div id="edgeBack" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
 
@@ -1023,7 +1045,7 @@ function render() {
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
   if (S.view === 'overview') renderFeed();
-  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
+  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
   if (S.view === 'plan') renderPlan();
@@ -2850,10 +2872,89 @@ function renderWrapChip() {
 $('wrapBtn').onclick = () => S.data && openWrapped(S.range === 'month' && +S.month < +startOfMonth(new Date()) ? S.month : wrapMonth());
 $('wrapChip').onclick = () => S.data && openWrapped(wrapMonth());
 
+
+// ---------- money map: payments on a map (location comes from the Apple Pay shortcut) ----------
+const LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+let MAP = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = LEAFLET + 'leaflet.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = LEAFLET + 'leaflet.js'; js.onload = ok; js.onerror = () => no('Could not load the map — check the internet'); document.head.appendChild(js);
+  });
+}
+const darkMode = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+function mapRows(mo) {
+  const a = mo.getTime(), b = addMonths(mo, 1).getTime();
+  return S.data.tx.filter(t => t.ts >= a && t.ts < b && t.type === 'expense' && t.lat != null && t.lng != null);
+}
+async function openMap(mo) {
+  S.mapMonth = mo || startOfMonth(S.range === 'month' ? S.month : new Date());
+  $('mapView').hidden = false; document.body.style.overflow = 'hidden';
+  try { await loadLeaflet(); } catch (e) { $('mapEmpty').hidden = false; $('mapEmpty').textContent = e; return; }
+  if (!MAP) {
+    MAP = { map: L.map('mapEl', { zoomControl: false, attributionControl: true }).setView([40.4093, 49.8671], 12), layer: null, mode: 'places' };
+    MAP.tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (darkMode() ? 'dark_all' : 'light_all') + '/{z}/{x}/{y}{r}.png',
+      { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' }).addTo(MAP.map);
+  }
+  setTimeout(() => MAP.map.invalidateSize(), 50);
+  drawMap(true);
+}
+function closeMap() { $('mapView').hidden = true; document.body.style.overflow = ''; if (MAP && MAP.play) { clearInterval(MAP.play); MAP.play = null; $('mapPlay').textContent = '▶ Replay month'; } }
+function catColor(c, i) { return (LOOK[c] || [])[1] || DN_COLORS[(i || 0) % DN_COLORS.length]; }
+function drawMap(fit, upto) {
+  const rows = mapRows(S.mapMonth).sort((a, b) => a.ts - b.ts);
+  const shown = upto == null ? rows : rows.slice(0, upto);
+  $('mapTitle').textContent = 'Money map · ' + MONTHS_LONG[S.mapMonth.getMonth()];
+  const tot = shown.reduce((s2, t) => s2 + t.amount, 0);
+  $('mapSub').textContent = rows.length ? `${shown.length} payments · ${m(tot, false)}` : 'No located payments this month';
+  $('mapEmpty').hidden = !!rows.length;
+  if (!rows.length) $('mapEmpty').innerHTML = `<b>No places yet for ${MONTHS_LONG[S.mapMonth.getMonth()]}</b><br>Payments get a place on the map once your Apple Pay shortcut sends your location (one small step — ask Claude for it). Payments from before that have no place.`;
+  if (MAP.layer) MAP.layer.remove();
+  MAP.layer = L.layerGroup().addTo(MAP.map);
+  const bounds = [];
+  if (MAP.mode === 'places') {
+    // one bubble per place: payments within ~60 m with the same name
+    const g = {};
+    shown.forEach(t => { const k = (t.where || t.what || '?').toLowerCase() + '|' + t.lat.toFixed(3) + '|' + t.lng.toFixed(3); const x = g[k] = g[k] || { name: t.where || t.what || t.cat, cat: t.cat, lat: 0, lng: 0, v: 0, list: [] }; x.lat += t.lat; x.lng += t.lng; x.v += t.amount; x.list.push(t); });
+    const max = Math.max(1, ...Object.values(g).map(x => x.v));
+    Object.values(g).sort((a, b) => b.v - a.v).forEach((x, i) => {
+      const lat = x.lat / x.list.length, lng = x.lng / x.list.length, d = Math.round(26 + 34 * Math.sqrt(x.v / max));
+      const ic = L.divIcon({ className: '', html: `<div class="mv-pin${upto != null ? ' pop' : ''}" style="width:${d}px;height:${d}px;background:${catColor(x.cat, i)}">${d > 34 ? m(x.v, false).replace('₼', '') : ''}</div>`, iconSize: [d, d] });
+      L.marker([lat, lng], { icon: ic }).addTo(MAP.layer).bindPopup(`<b>${esc(x.name)}</b><br>${m(x.v, false)} · ${x.list.length} payment${x.list.length === 1 ? '' : 's'} · ${esc(x.cat)}<div class="mv-pl">${x.list.slice().reverse().map(t => `<div><span>${new Date(t.ts).getDate()} ${MONTHS[new Date(t.ts).getMonth()]}${t.by === 'Wife' ? ' · Parvin' : ''}</span><b>${m(t.amount)}</b></div>`).join('')}</div>`);
+      bounds.push([lat, lng]);
+    });
+  } else {
+    shown.forEach((t, i) => {
+      L.circleMarker([t.lat, t.lng], { radius: Math.max(5, Math.min(22, Math.sqrt(t.amount) * 1.6)), color: '#fff', weight: 1.5, fillColor: catColor(t.cat, i), fillOpacity: .8 })
+        .addTo(MAP.layer).bindPopup(`<b>${esc(t.where || t.what || t.cat)}</b><br>${m(t.amount)} · ${esc(t.cat)}<br>${new Date(t.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`);
+      bounds.push([t.lat, t.lng]);
+    });
+  }
+  if (fit && bounds.length) MAP.map.fitBounds(bounds, { padding: [70, 90], maxZoom: 15 });
+}
+$('mapBtn').onclick = () => S.data && openMap();
+$('mapX').onclick = closeMap;
+$('mapPrev').onclick = () => { S.mapMonth = addMonths(S.mapMonth, -1); drawMap(true); };
+$('mapNext').onclick = () => { S.mapMonth = addMonths(S.mapMonth, 1); drawMap(true); };
+document.querySelectorAll('#mapMode button').forEach(b => b.onclick = () => { MAP.mode = b.dataset.mm; document.querySelectorAll('#mapMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawMap(false); });
+// replay: the month's payments pop onto the map in the order they happened
+$('mapPlay').onclick = () => {
+  if (MAP.play) { clearInterval(MAP.play); MAP.play = null; $('mapPlay').textContent = '▶ Replay month'; drawMap(false); return; }
+  const n = mapRows(S.mapMonth).length; if (!n) return;
+  let k = 0; $('mapPlay').textContent = '❚❚ Stop';
+  MAP.play = setInterval(() => { k++; drawMap(false, k); if (k >= n) { clearInterval(MAP.play); MAP.play = null; $('mapPlay').textContent = '▶ Replay month'; } }, Math.max(120, Math.min(600, 7000 / n)));
+};
+function renderMapBtn() {
+  const n = mapRows(startOfMonth(S.range === 'month' ? S.month : new Date())).length;
+  $('mapBtnSub').textContent = n ? `${n} payments with a place this month · tap to open` : 'Where you spend, on a map of Baku';
+}
+
 // ---------- gestures (like iPhone apps) ----------
 // Back: closes the open page or sheet, steps out of a donut drill-down, then returns to the previous tab.
 function goBack() {
   if (!$('wrap').hidden) { closeWrapped(); return true; }
+  if (!$('mapView').hidden) { closeMap(); return true; }
   if ($('sheet').classList.contains('on')) {
     const b = [...$('sheetBody').querySelectorAll('.navbar button, .navbar a')].find(x => x.textContent.trim().startsWith('‹'));
     if (b) b.click(); else closeSheet();
@@ -2873,7 +2974,7 @@ const refreshNow = () => (window.V2 && V2.sync ? V2.sync().catch(() => {}) : Pro
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) return;
     const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = dy = 0;
-    if (!$('wrap').hidden) { mode = null; return; }                // the story has its own taps
+    if (!$('wrap').hidden || !$('mapView').hidden) { mode = null; return; }                // the story has its own taps
     ptr.style.transition = eb.style.transition = 'none';
     if (sheet.classList.contains('on')) {
       // pull a sheet down from its top to close it

@@ -119,6 +119,9 @@ async function addPayment(ctx, data, src) {
     return out;
   }
   tx.ts = now;
+  // where it happened (the Apple Pay shortcut can send the phone's location): lat/lng, or "40.40, 49.86"
+  const loc = readLocation(data);
+  if (loc) { tx.lat = loc.lat; tx.lng = loc.lng; }
   // another currency → ₼ at the central bank (CBAR) rate of the day, original kept
   if (tx.currency && tx.currency !== 'AZN' && opts.rate) {
     const rate = await opts.rate(tx.currency, now).catch(() => 0);
@@ -130,12 +133,13 @@ async function addPayment(ctx, data, src) {
   }
   await captureBalance(db, hid, tx.raw, tx.card, now);
 
-  const recent = await db`select id, ts, amount, source, raw, card, type, merchant, what, deleted_at from transactions
+  const recent = await db`select id, ts, amount, source, raw, card, type, merchant, what, deleted_at, lat, lng from transactions
     where household_id = ${hid} and ts > ${new Date(now.getTime() - 20 * 60000)} order by ts desc limit 50`;
   const same = findSamePayment(tx, recent);
   if (same) {
     const r = recent.find(x => x.id === same.id);
     if (r.deleted_at) return { ok: true, result: 'skipped', ask: 'no', askCat: 'no', message: '⏭ Not recorded · you skipped this payment' };
+    if (tx.lat != null && r.lat == null) { same.patch.lat = tx.lat; same.patch.lng = tx.lng; }
     await db`update transactions set ${db(same.patch)} where id = ${same.id}`;
     await recategorize(db, hid, [same.id]);
     const t = await txView(db, same.id);
@@ -150,13 +154,24 @@ async function addPayment(ctx, data, src) {
   const [row] = await db`insert into transactions ${db({
     household_id: hid, ts: now, amount: tx.amount, orig_amount: tx.orig_amount || null, orig_currency: tx.orig_currency || null,
     type: tx.type, merchant: tx.merchant || null, what: tx.what || null, note: tx.note || null, card: tx.card || null,
-    source: tx.source, raw: tx.raw || null, paid_by: k.person, created_by: k.user_id,
+    source: tx.source, raw: tx.raw || null, paid_by: k.person, created_by: k.user_id, lat: tx.lat ?? null, lng: tx.lng ?? null,
   })} returning id`;
   await recategorize(db, hid, pairedId ? [row.id, pairedId] : [row.id]);
   await db`update ingest_keys set last_tx_id = ${row.id}, last_tx_at = ${now} where id = ${k.id}`;
   const t = await txView(db, row.id);
   return { ok: true, result: pairedId ? 'added (transfer between your cards)' : 'added', id: row.id, ask: 'yes', amount: t.amount,
     category: t.category + ' / ' + t.subcategory, message: paymentMessage(t, false, t.kind) };
+}
+
+export function readLocation(data) {
+  let lat = Number(String(data.lat ?? '').replace(',', '.')), lng = Number(String(data.lng ?? data.lon ?? '').replace(',', '.'));
+  if (!(isFinite(lat) && isFinite(lng)) || (!lat && !lng)) {
+    const m = String(data.location || data.loc || '').match(/(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)/);
+    if (!m) return null;
+    lat = Number(m[1].replace(',', '.')); lng = Number(m[2].replace(',', '.'));
+  }
+  if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) || (!lat && !lng)) return null;
+  return { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5 };
 }
 
 async function captureBalance(db, hid, raw, card, now) {

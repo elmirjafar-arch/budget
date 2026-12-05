@@ -229,6 +229,7 @@ function rec(t, cats = byId('categories'), subs = byId('subcategories')) {
     card: t.card || '', source: t.source || '', type: t.type, oneoff: !!t.one_off,
     forWho: forWho(t, cat), forSet: !!String(t.for_whom || '').trim(), by: byLabel(t.paid_by),
     orig: t.orig_currency ? (Number(t.orig_amount) + ' ' + t.orig_currency) : '',
+    lat: t.lat == null ? null : Number(t.lat), lng: t.lng == null ? null : Number(t.lng),
   };
 }
 const txBySeq = (row) => live('transactions').find(t => Number(t.seq) === Number(row));

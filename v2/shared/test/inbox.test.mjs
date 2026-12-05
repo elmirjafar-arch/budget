@@ -51,6 +51,12 @@ r = await send({ key: A.key, source: 'subcategory', text: 'Outings' });
 ok(/next time automatic/.test(r.message), r.message);
 at(30); r = await send({ key: A.key, source: 'push', text: 'Ödəniş: -10.00 AZN ZOOPARK LLC kart *1111' });
 ok(/Entertainment › Outings/.test(r.message), 'learned shop is automatic next time: ' + r.message);
+// location from the Apple Pay shortcut is kept for the money map
+at(30); r = await send({ key: A.key, source: 'applepay', amount: '9,40 ₼', merchant: 'Coffee Moffie', card: 'Birbank_0035', lat: '40.3777', lng: '49.8920' });
+let [locRow] = await sql`select lat, lng from transactions where household_id = ${A.hid} and merchant ilike 'coffee%'`;
+ok(locRow && Math.abs(locRow.lat - 40.3777) < 1e-6 && Math.abs(locRow.lng - 49.892) < 1e-6, 'payment location saved');
+at(1); r = await send({ key: A.key, source: 'push', text: 'Ödəniş: -9.40 AZN COFFEE MOFFIE kart *1111' });
+ok(r.result === 'merged', 'bank push merges into the located Apple Pay payment');
 // moving money between own cards
 at(30); await send({ key: A.key, source: 'push', text: 'Köçürmə: -50.00 AZN kart *1111' });
 at(1); r = await send({ key: A.key, source: 'push', text: 'Mədaxil: +50.00 AZN köçürmə kart *2222' });
