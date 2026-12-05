@@ -19,6 +19,7 @@ sb.auth.onAuthStateChange((ev) => {
 export const INBOX_URL = CONF.url + '/functions/v1/inbox';
 
 const TABLES = ['categories', 'subcategories', 'budgets', 'rules', 'cards', 'transactions', 'skipped', 'receipts', 'receipt_items', 'item_type_rules', 'goals', 'accounts', 'worth_months'];
+const SMALL = ['categories', 'subcategories', 'budgets', 'rules', 'cards', 'item_type_rules', 'goals', 'accounts', 'worth_months'];
 const LIVE = ['transactions', 'skipped', 'receipts', 'receipt_items', 'cards'];
 const STORE = 'v2-db';
 const DAY = 864e5;
@@ -104,7 +105,13 @@ async function doSync() {
   ]);
   if (hh) D.household = hh;
   if (mem) D.members = mem;
-  await Promise.all(TABLES.map(async (t) => {
+  // small tables are re-read whole, so rows removed on the server also disappear here
+  await Promise.all(SMALL.map(async (t) => {
+    const { data, error } = await sb.from(t).select('*').eq('household_id', D.hid).limit(5000);
+    if (error) throw error.message;
+    D[t] = data; D.synced[t] = data.reduce((m, r) => (r.updated_at > m ? r.updated_at : m), '1970-01-01T00:00:00Z');
+  }));
+  await Promise.all(TABLES.filter(t => !SMALL.includes(t)).map(async (t) => {
     let since = D.synced[t] || '1970-01-01T00:00:00Z';
     for (let page = 0; page < 50; page++) {
       const { data, error } = await sb.from(t).select('*').eq('household_id', D.hid).gt('updated_at', since).order('updated_at').limit(1000);

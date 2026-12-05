@@ -53,7 +53,7 @@ const srv = http.createServer((q, s) => {
   let d = await call('apiData');
   const u2 = d.tx.find(x => x.row === t2.row);
   assert(u2.oneoff && u2.forWho === 'Child' && u2.by === 'Wife', 'one-off, for whom, paid by');
-  assert(d.budget.find(b => b.cat === 'Kids').amount === 1100 && d.subBudget.find(b => b.sub === 'Kindergarten').amount === 800, 'default budgets (Kids 1,100 · Kindergarten 800)');
+  assert(d.budget.every(b => b.amount === 0) && d.subBudget.length === 0, 'new family starts with empty budgets');
   await call('apiSaveBudget', [{ cat: 'Groceries', amount: 550, type: 'Flexible' }]);
   await call('apiSaveSubBudgets', [{ cat: 'Groceries', sub: 'Fruits & vegetables', amount: 120 }]);
   d = await call('apiData');

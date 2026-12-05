@@ -18,7 +18,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select public.create_household('Jafarovs', 'Elmir') as hid_a \gset
 select pg_temp.check((select count(*) from categories) = 25, 'new family gets 25 categories');
 select pg_temp.check((select count(*) from rules) > 400, 'new family gets the shop rules');
-select pg_temp.check((select amount from budgets b join subcategories s on s.id = b.subcategory_id where s.name = 'Kindergarten') = 800, 'Kindergarten budget 800');
+select pg_temp.check((select count(*) from budgets) = 0, 'new family starts with no budget amounts');
 insert into transactions(household_id, amount, merchant, category_id) select :'hid_a', 12.5, 'Bravo', id from categories where name = 'Groceries';
 select public.create_invite(:'hid_a', 'Parvin') as code \gset
 
