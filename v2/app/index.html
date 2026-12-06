@@ -422,6 +422,13 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .wish .t2 { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; } .wish .t2.good { color: var(--good); font-weight: 600; } .wish .t2.warn { color: var(--warn); }
 .wish-ic { background: color-mix(in srgb, #bf5af2 16%, transparent) !important; }
 .wish-done { font-size: 13px; color: var(--text-2); padding: 8px 0 0; } .wish-done s { color: var(--text-3); }
+/* ---------- year in review ---------- */
+.yr-bars { display: flex; align-items: flex-end; gap: 5px; height: 34vh; max-height: 260px; margin: 14px 0 26px; }
+.yr-bars i { flex: 1; background: rgba(255,255,255,.92); border-radius: 6px 6px 2px 2px; position: relative; animation: yrUp .9s cubic-bezier(.3,.7,.2,1) both; }
+.yr-bars i s { position: absolute; bottom: -22px; left: 0; right: 0; text-align: center; font: 600 12px/1 inherit; text-decoration: none; opacity: .8; }
+.yr-bars i:nth-child(n) { animation-delay: calc(var(--k, 0) * 1ms); }
+@keyframes yrUp { from { transform: scaleY(0); transform-origin: bottom; } to { transform: scaleY(1); transform-origin: bottom; } }
+@media (prefers-reduced-motion: reduce) { .yr-bars i { animation: none; } }
 /* ---------- month poster ---------- */
 .pst-wrap { display: flex; justify-content: center; padding: 6px 16px 10px; }
 .pst-wrap canvas { width: min(62vw, 300px); aspect-ratio: 1170 / 2532; height: auto; border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
@@ -683,6 +690,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
       <div class="wx-week" id="wxWeek"></div>
       <div class="wx-notes" id="wxNotes"></div>
     </div>
+    <button class="fixme press" id="yearChip" hidden style="margin-top:0"><span class="dot" style="background:linear-gradient(135deg,#ffd60a,#ff375f)">🎆</span><span class="txt"><span id="yearChipTxt">Your year in money is ready</span><small>Tap to watch your year</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="wrapChip" hidden style="margin-top:0"><span class="dot" style="background:linear-gradient(135deg,#ff375f,#bf5af2)">▶</span><span class="txt"><span id="wrapChipTxt">Your month is wrapped</span><small>Tap to watch your money story</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="reviewChip" hidden style="margin-top:0"><span class="dot" style="background:var(--warn)">!</span><span class="txt"><span id="reviewChipTxt">To review</span><small>Duplicates, skipped messages, checks</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card" id="ringCard" hidden><div class="rings"><svg viewBox="0 0 128 128" id="ringSvg"></svg><div class="rleg" id="ringLeg"></div></div></div>
@@ -728,6 +736,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
 
   <section class="view" id="v-trends" hidden>
     <button class="fixme press" id="posterBtn" style="margin-top:0"><span class="dot" style="background:conic-gradient(#ff9f0a,#30d158,#0a84ff,#bf5af2,#ff375f,#ff9f0a)">◐</span><span class="txt">Month in one picture<small>Your month as a poster or phone wallpaper</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="fixme press" id="yearBtn" style="margin-top:0"><span class="dot" style="background:linear-gradient(135deg,#ffd60a,#ff375f)">🎆</span><span class="txt"><span id="yearBtnTxt">Year in review</span><small>The whole year as a story, shareable</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="wrapBtn" style="margin-top:0"><span class="dot" style="background:linear-gradient(135deg,#ff375f,#bf5af2)">▶</span><span class="txt"><span id="wrapBtnTxt">Money Wrapped</span><small>Your month as a story · tap to play</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card" id="dnCard">
       <h2 id="dnTitle">Where it went <small>tap a slice</small></h2>
@@ -1189,7 +1198,7 @@ function render() {
   if (S.view === 'plan') renderPlan();
   if (S.view === 'groceries') { renderGroceries(); renderPriceWatch(); }
   renderBadge();
-  renderWrapChip();
+  renderWrapChip(); renderYearChip();
   motionAfterRender();
   markFresh();
   if (S.view === 'overview') monthEndConfetti();
@@ -3689,7 +3698,7 @@ function wrShow(i) {
   const sh = $('wrShare'); if (sh) sh.onclick = (e) => { e.stopPropagation(); shareWrapped(); };
   clearTimeout(WR.t); if (!last) WR.t = setTimeout(() => wrShow(WR.i + 1), 5500);
 }
-function closeWrapped() { if (WR) clearTimeout(WR.t); WR = null; $('wrap').hidden = true; document.body.style.overflow = ''; renderWrapChip(); }
+function closeWrapped() { if (WR) clearTimeout(WR.t); WR = null; $('wrap').hidden = true; document.body.style.overflow = ''; renderWrapChip(); renderYearChip(); }
 // tap right: next · tap left: back · hold: pause · swipe down: close
 (function () {
   const w = $('wrap'); let t0 = 0, y0 = 0, x0 = 0, held = false, hold = null;
@@ -3706,15 +3715,15 @@ function closeWrapped() { if (WR) clearTimeout(WR.t); WR = null; $('wrap').hidde
 async function shareWrapped() {
   const d = WR.d, cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const c = cv.getContext('2d');
   const g = c.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#ff375f'); g.addColorStop(1, '#5e17eb'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
-  c.fillStyle = '#fff'; c.font = '600 44px -apple-system, system-ui, sans-serif'; c.fillText('MONEY WRAPPED', 90, 160);
-  c.font = '800 120px -apple-system, system-ui, sans-serif'; c.fillText(MONTHS_LONG[d.mo.getMonth()], 90, 300);
+  c.fillStyle = '#fff'; c.font = '600 44px -apple-system, system-ui, sans-serif'; c.fillText(d.kicker || 'MONEY WRAPPED', 90, 160);
+  c.font = '800 120px -apple-system, system-ui, sans-serif'; c.fillText(d.label || MONTHS_LONG[d.mo.getMonth()], 90, 300);
   c.font = '800 150px -apple-system, system-ui, sans-serif'; c.fillText(m(d.total, false), 90, 500);
   c.font = '500 46px -apple-system, system-ui, sans-serif'; c.globalAlpha = .9; c.fillText('spent' + (d.bud ? (d.total <= d.bud ? ' · ' + m(d.bud - d.total, false) + ' under budget' : ' · ' + m(d.total - d.bud, false) + ' over budget') : ''), 90, 580);
   const rows = [d.cats[0] && ['Top category', d.cats[0].k], d.shops[0] && ['Favourite place', d.shops[0].k], d.big && ['Biggest payment', m(d.big.amount, false)], d.wd[0] && ['Big days', d.wd[0].k]].filter(Boolean);
   rows.forEach((r, i) => { const y = 740 + i * 130; c.globalAlpha = .7; c.font = '500 40px -apple-system, system-ui, sans-serif'; c.fillText(r[0], 90, y); c.globalAlpha = 1; c.font = '700 58px -apple-system, system-ui, sans-serif'; c.fillText(String(r[1]).slice(0, 26), 90, y + 64); });
   c.globalAlpha = .6; c.font = '500 34px -apple-system, system-ui, sans-serif'; c.fillText('Budget · budceaz.vercel.app', 90, 1290);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-  const file = new File([blob], 'money-wrapped-' + MONTHS[d.mo.getMonth()].toLowerCase() + '.png', { type: 'image/png' });
+  const file = new File([blob], d.label ? 'year-in-review-' + d.label + '.png' : 'money-wrapped-' + MONTHS[d.mo.getMonth()].toLowerCase() + '.png', { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Money Wrapped' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
 }
@@ -3727,6 +3736,76 @@ function renderWrapChip() {
 }
 $('wrapBtn').onclick = () => S.data && openWrapped(S.range === 'month' && +S.month < +startOfMonth(new Date()) ? S.month : wrapMonth());
 $('wrapChip').onclick = () => S.data && openWrapped(wrapMonth());
+
+// ---------- year in review: Money Wrapped for a whole year ----------
+function yearData(y) {
+  const a = new Date(y, 0, 1).getTime(), b = new Date(y + 1, 0, 1).getTime();
+  const tx = S.data.tx.filter(t => t.ts >= a && t.ts < b);
+  const spend = tx.filter(t => t.type === 'expense' && !notSpending(t.cat));
+  const sum = (l) => l.reduce((s2, t) => s2 + t.amount, 0);
+  const by = (l, f) => { const o = {}; l.forEach(t => { const k = f(t); if (!k) return; const x = o[k] = o[k] || { k, v: 0, n: 0 }; x.v += t.amount; x.n++; }); return Object.values(o).sort((p, q) => q.v - p.v); };
+  const months = Array.from({ length: 12 }, (_, i) => ({ i, v: sum(spend.filter(t => new Date(t.ts).getMonth() === i)) }));
+  const active = months.filter(x => x.v > 0);
+  const first = spend.length ? new Date(Math.min(...spend.map(t => t.ts))) : null;
+  const hours = Array(24).fill(0); spend.forEach(t => { const dd = new Date(t.ts); if (dd.getHours() || dd.getMinutes() || dd.getSeconds()) hours[dd.getHours()] += t.amount; });   // imported rows without a time are left out
+  const hBest = hours.indexOf(Math.max(...hours));
+  let infl = null, offers = 0;
+  try { const pw = priceWatchData(startOfMonth(new Date(Math.min(Date.now(), b - 1)))); infl = pw.infl; } catch (e) {}
+  try { const items = (S.data.items || []).filter(x => x.ts >= a && x.ts < b), book = priceBook(S.data.items || []);
+    items.forEach(x => { if (book.offer(x)) offers += (book.regular[x.item + '|' + (x.shop || '?')] - pwUnitPrice(x)) * (x.qty > 0 ? x.qty : 1); }); } catch (e) {}
+  let badges = []; try { badges = badgeList(streakData()).filter(x => x.on); } catch (e) {}
+  return { y, label: String(y), total: sum(spend), n: spend.length, months, active, first,
+    cats: by(spend, t => t.cat), shops: by(spend, t => t.where || t.what).sort((p, q) => q.n - p.n || q.v - p.v), big: spend.slice().sort((p, q) => q.amount - p.amount)[0],
+    wd: by(spend, t => ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][new Date(t.ts).getDay()]), hBest,
+    kid: sum(spend.filter(t => t.cat === 'Kids' || t.forWho === 'Child')), me: sum(spend.filter(t => t.by !== 'Wife')), wife: sum(spend.filter(t => t.by === 'Wife')),
+    saved: sum(tx.filter(t => t.type === 'expense' && kindOf(t.cat) === 'Saving')), places: new Set(tx.filter(t => t.lat != null).map(t => t.where || t.what)).size,
+    receipts: new Set((S.data.items || []).filter(x => x.ts >= a && x.ts < b).map(x => x.receipt + '|' + x.ts)).size, infl, offers, badges, bud: budgetFor('') };
+}
+function yearSlides(d) {
+  const S2 = [], n0 = (v) => `<span class="num" data-cu="${v}">${m(v, false)}</span>`;
+  const sinceTxt = d.first && d.first.getMonth() > 0 ? ` (since ${MONTHS_LONG[d.first.getMonth()]})` : '';
+  S2.push(`<div class="eyebrow">Year in review</div><div class="huge">${d.y}</div><div class="line">${d.n} payments${sinceTxt}. Here's your year in money.</div>`);
+  const avg = d.active.length ? d.total / d.active.length : 0;
+  S2.push(`<div class="eyebrow">You spent</div><div class="huge">${n0(d.total)}</div><div class="line">About ${m(avg, false)} a month${d.bud ? ` · budget ${m(d.bud, false)} a month` : ''}</div>`);
+  if (d.active.length > 1) { const mx = Math.max(...d.months.map(x => x.v)), hi = d.active.slice().sort((p, q) => q.v - p.v)[0], full = d.active.filter(x => !(d.y === new Date().getFullYear() && x.i === new Date().getMonth())), lo = (full.length > 1 ? full : d.active).slice().sort((p, q) => p.v - q.v)[0];
+    S2.push(`<div class="eyebrow">Month by month</div><div class="yr-bars">${d.months.map(x => `<i style="height:${x.v ? Math.max(4, x.v / mx * 100) : 2}%;opacity:${x.v ? 1 : .25}" title="${MONTHS[x.i]}"><s>${MONTHS[x.i][0]}</s></i>`).join('')}</div>
+      <div class="line">Biggest: <b>${MONTHS_LONG[hi.i]}</b> ${m(hi.v, false)}${full.length > 1 ? ` · calmest: <b>${MONTHS_LONG[lo.i]}</b> ${m(lo.v, false)}` : ''}</div>`); }
+  if (d.cats[0]) S2.push(`<div class="eyebrow">Where it went</div><div class="emo">${(LOOK[d.cats[0].k] || ['💸'])[0]}</div><div class="big">${esc(d.cats[0].k)}</div><div class="line">${n0(d.cats[0].v)} · ${Math.round(d.cats[0].v / d.total * 100)}% of the year</div>` +
+    d.cats.slice(1, 5).map((x, i) => `<div class="row"><span>${i + 2}. ${esc(x.k)}</span><b class="num">${m(x.v, false)}</b></div>`).join(''));
+  if (d.shops[0]) S2.push(`<div class="eyebrow">Your place of the year</div><div class="emo">📍</div><div class="big">${esc(d.shops[0].k)}</div><div class="line">${d.shops[0].n} visit${d.shops[0].n === 1 ? '' : 's'} · ${n0(d.shops[0].v)}</div><div class="line" style="margin-top:6px">${d.shops.length} different places in all${d.places ? ` · ${d.places} on the map` : ''}</div>`);
+  if (d.big) S2.push(`<div class="eyebrow">The biggest one</div><div class="emo">💥</div><div class="huge">${n0(d.big.amount)}</div><div class="line">${esc(d.big.what || d.big.where || d.big.cat)} · ${new Date(d.big.ts).getDate()} ${MONTHS_LONG[new Date(d.big.ts).getMonth()]}</div>`);
+  if (d.wd[0]) S2.push(`<div class="eyebrow">Your rhythm</div><div class="emo">⏰</div><div class="big">${d.wd[0].k}</div><div class="line">were your big days${d.hBest >= 0 && d.hBest !== 0 ? `, and most money went out around ${String(d.hBest).padStart(2, '0')}:00` : ''}.</div>`);
+  if (d.kid) S2.push(`<div class="eyebrow">Atilla's year</div><div class="emo">🧸</div><div class="huge">${n0(d.kid)}</div><div class="line">${Math.round(d.kid / d.total * 100)}% of everything went to the little one.</div>`);
+  if (d.wife && d.me) S2.push(`<div class="eyebrow">Who paid</div><div class="emo">👫</div><div class="wbar"><b style="width:${d.me / (d.me + d.wife) * 100}%"></b><b style="width:${d.wife / (d.me + d.wife) * 100}%"></b></div><div class="row"><span>You</span><b class="num">${m(d.me, false)}</b></div><div class="row"><span>${esc((window.V2 && V2.family && (V2.family().members || []).find(x => x.person !== V2.family().person) || {}).person || 'Parvin')}</span><b class="num">${m(d.wife, false)}</b></div>`);
+  if (d.infl || d.offers > 1) S2.push(`<div class="eyebrow">Prices</div><div class="emo">🛒</div>` + (d.infl ? `<div class="big">${Math.abs(d.infl.r) < 0.0005 ? 'Steady' : (d.infl.r > 0 ? '+' : '') + (d.infl.r * 100).toFixed(1) + '%'}</div><div class="line">your grocery basket since ${MONTHS_LONG[d.infl.since.getMonth()]} (same products, same shops)</div>` : '') + (d.offers > 1 ? `<div class="line" style="margin-top:8px">and offers saved you <b>${m(d.offers)}</b></div>` : ''));
+  if (d.saved) S2.push(`<div class="eyebrow">Set aside</div><div class="emo">💰</div><div class="huge">${n0(d.saved)}</div><div class="line">went to savings and the family's own pots this year.</div>`);
+  if (d.badges.length || d.receipts) S2.push(`<div class="eyebrow">Small wins</div><div class="emo">${d.badges.slice(0, 4).map(b2 => b2.e).join(' ') || '🧾'}</div>` + (d.badges.length ? `<div class="big">${d.badges.length} badge${d.badges.length === 1 ? '' : 's'}</div><div class="line">${d.badges.slice(0, 4).map(b2 => esc(b2.name)).join(' · ')}</div>` : '') + (d.receipts ? `<div class="line" style="margin-top:6px">${d.receipts} receipts kept, item by item</div>` : ''));
+  S2.push(`<div class="eyebrow">${d.y} in one card</div><div class="big">${m(d.total, false)} spent</div>` +
+    [d.cats[0] && ['Top category', d.cats[0].k], d.shops[0] && ['Place of the year', d.shops[0].k], d.big && ['Biggest', m(d.big.amount, false)], d.saved && ['Set aside', m(d.saved, false)]].filter(Boolean).map(x => `<div class="row"><span>${x[0]}</span><b>${esc(String(x[1]))}</b></div>`).join('') +
+    `<button class="share" id="wrShare">Share as image</button>`);
+  return S2;
+}
+function openYear(y) {
+  const d = yearData(y || yearToShow());
+  if (!d.n) { toast('No spending in ' + d.y + ' yet'); return; }
+  d.mo = new Date(d.y, 0, 1); d.kicker = 'YEAR IN REVIEW'; d.wd = d.wd || [];
+  const slides = yearSlides(d);
+  WR = { d, slides, i: 0, t: null };
+  $('wrBars').innerHTML = slides.map(() => '<i><b></b></i>').join('');
+  $('wrap').hidden = false; document.body.style.overflow = 'hidden';
+  try { localStorage.setItem('year-seen-' + d.y, '1'); } catch (e) {}
+  wrShow(0);
+}
+// from 20 December the year is shown; until mid-January it's last year's
+const yearToShow = () => { const n = new Date(); return n.getMonth() === 0 && n.getDate() <= 20 ? n.getFullYear() - 1 : n.getFullYear(); };
+function renderYearChip() {
+  const y = yearToShow(), n = new Date(); let seen = false; try { seen = !!localStorage.getItem('year-seen-' + y); } catch (e) {}
+  $('yearBtnTxt').textContent = 'Year in review · ' + y;
+  $('yearChip').hidden = seen || !((n.getMonth() === 11 && n.getDate() >= 20) || (n.getMonth() === 0 && n.getDate() <= 20));
+  $('yearChipTxt').textContent = 'Your ' + y + ' in money is ready';
+}
+$('yearBtn').onclick = () => S.data && openYear(S.range === 'year' ? S.month.getFullYear() : yearToShow());
+$('yearChip').onclick = () => S.data && openYear(yearToShow());
 
 
 // ---------- money map: payments on a map (location comes from the Apple Pay shortcut) ----------
