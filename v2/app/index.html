@@ -433,6 +433,29 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .pst-wrap { display: flex; justify-content: center; padding: 6px 16px 10px; }
 .pst-wrap canvas { width: min(62vw, 300px); aspect-ratio: 1170 / 2532; height: auto; border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 .pst-opts { padding: 0 16px; } .pst-opts .seg2 { margin: 6px 0; }
+/* ---------- R4 live island ---------- */
+.island { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; z-index: 60; transform: translateX(-50%); background: #000; color: #fff;
+  border-radius: 28px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 8px; width: 126px; height: 36px; overflow: hidden; cursor: pointer;
+  box-shadow: 0 8px 30px rgba(0,0,0,.35); transition: width .55s cubic-bezier(.2,1.3,.4,1), height .55s cubic-bezier(.2,1.3,.4,1), opacity .3s; opacity: 0; }
+.island.open { width: min(92vw, 380px); height: 64px; opacity: 1; }
+.island > * { opacity: 0; transition: opacity .25s .2s; } .island.open > * { opacity: 1; }
+.isl-ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; flex: none; }
+.isl-tx { flex: 1; min-width: 0; } .isl-tx b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isl-tx small { display: block; font-size: 12px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isl-amt { font-weight: 700; font-size: 17px; } .isl-amt.in { color: #30d158; }
+@media (prefers-reduced-motion: reduce) { .island { transition: opacity .2s; } }
+/* ---------- R3 morphing & tab slides ---------- */
+.sheet.vt-now, .scrim.vt-now { transition: none !important; }
+::view-transition-group(morph) { animation-duration: .48s; animation-timing-function: cubic-bezier(.32,.72,0,1); }
+::view-transition-old(morph), ::view-transition-new(morph) { animation-duration: .48s; height: 100%; width: 100%; object-fit: cover; object-position: top; }
+::view-transition-group(root) { animation-duration: .32s; }
+html[data-vt-dir] .dock { view-transition-name: dock; } .island { view-transition-name: island; }
+html[data-vt-dir="fwd"]::view-transition-old(root) { animation: vtOutL .3s cubic-bezier(.4,0,.2,1) both; }
+html[data-vt-dir="fwd"]::view-transition-new(root) { animation: vtInR .3s cubic-bezier(.2,.8,.2,1) both; }
+html[data-vt-dir="back"]::view-transition-old(root) { animation: vtOutR .3s cubic-bezier(.4,0,.2,1) both; }
+html[data-vt-dir="back"]::view-transition-new(root) { animation: vtInL .3s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes vtOutL { to { opacity: 0; transform: translateX(-28px); } } @keyframes vtInR { from { opacity: 0; transform: translateX(28px); } }
+@keyframes vtOutR { to { opacity: 0; transform: translateX(28px); } } @keyframes vtInL { from { opacity: 0; transform: translateX(-28px); } }
 /* ---------- switch ---------- */
 .sw { position: relative; width: 51px; height: 31px; flex: none; } .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
 .sw i { position: absolute; inset: 0; border-radius: 99px; background: var(--fill); transition: background .2s; }
@@ -920,6 +943,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
   </section>
 </main>
 
+<div class="island" id="island" hidden role="status"></div>
 <nav class="dock">
   <div class="wrap">
     <div class="tabs glass" role="tablist">
@@ -965,6 +989,7 @@ const MONTHS_LONG = ['January','February','March','April','May','June','July','A
 const $ = (id) => document.getElementById(id);
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2400); }
 function call(fn, ...args) {
+  if (fn !== 'apiData') S._lastLocalWrite = Date.now();
   const done = (r) => { S.fetchedAt = Date.now(); return r; };
   if (!IS_WEB) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e.message : String(e)))[fn](KEY, ...args)).then(done);
   if (QUEUE_FNS[fn] && (navigator.onLine === false || outbox().length)) return queueCall(fn, args);   // keep the order of changes
@@ -2040,6 +2065,8 @@ const healthBad = () => S.data.health && S.data.health.lastAuto && (Date.now() -
 function renderBadge() {
   const n = findDups().length + (S.data.skipped || []).length + (healthBad() ? 1 : 0);
   const b = $('reviewBadge'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n;
+  // the red number on the Home Screen icon (needs notifications allowed on iPhone)
+  try { const all = n + toSort().length; if (navigator.setAppBadge) { if (all) navigator.setAppBadge(all).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } } catch (e) {}
   const c = $('reviewChip'); if (c) { c.hidden = !n; $('reviewChipTxt').textContent = n + ' to review'; }
 }
 
@@ -2619,6 +2646,15 @@ function allCats() {
 }
 function openSheet(html) { $('sheetBody').onclick = null; $('sheetBody').oninput = null; $('sheetBody').innerHTML = html; $('sheet').scrollTop = 0; $('sheet').classList.add('on'); $('scrim').classList.add('on'); }
 function closeSheet() { $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); }
+// R3: the tapped row/card grows into the sheet (Safari 18 view transitions); elsewhere it just slides up as before
+const canVT = () => !!document.startViewTransition && !CALM();
+function morphOpen(src, open) {
+  if (!canVT() || !src || $('sheet').classList.contains('on')) return open();
+  const sh = $('sheet'), sc = $('scrim');
+  src.style.viewTransitionName = 'morph';
+  const t = document.startViewTransition(() => { src.style.viewTransitionName = ''; sh.classList.add('vt-now'); sc.classList.add('vt-now'); open(); sh.style.viewTransitionName = 'morph'; });
+  t.finished.finally(() => { sh.style.viewTransitionName = ''; sh.classList.remove('vt-now'); sc.classList.remove('vt-now'); });
+}
 $('scrim').onclick = closeSheet;
 
 // ---------- Review as a card stack ----------
@@ -3013,7 +3049,7 @@ document.addEventListener('click', async (e) => {
   if (sp) { e.preventDefault(); subPage(sp.dataset.subpage); return; }
   if (e.target.closest('#heroCard') && S.data) { S.hero = S.hero === 'spent' ? 'left' : 'spent'; try { localStorage.setItem('hero', S.hero); } catch (x) {} render(); return; }
   const dc = e.target.closest('[data-drill-cat]');
-  if (dc) { e.preventDefault(); catPage(dc.dataset.drillCat); return; }
+  if (dc) { e.preventDefault(); morphOpen(dc.closest('.cat, .card, .cell') || dc, () => catPage(dc.dataset.drillCat)); return; }
   const ds = e.target.closest('[data-drill-shop]');
   if (ds) { const k = ds.dataset.drillShop; drillSheet(ds.dataset.label || k, t => txShop(t) === k, t => t.card === 'Cash' ? 'Cash' : (t.card || 'Card')); return; }
   const f = e.target.closest('[data-filter]');
@@ -3024,7 +3060,7 @@ document.addEventListener('click', async (e) => {
   const c = e.target.closest('.crow');
   if (c) { const k = c.dataset.cat; S.openCats[k] = !S.openCats[k]; c.classList.toggle('open'); return; }
   const r = e.target.closest('[data-row]');
-  if (r) openEdit(Number(r.dataset.row), Number(r.dataset.ts));
+  if (r) morphOpen(r, () => openEdit(Number(r.dataset.row), Number(r.dataset.ts)));
 });
 function setRange(r) {
   S.range = r;
@@ -3040,7 +3076,15 @@ $('next').onclick = () => { S.month = addMonths(S.month, 1); render(); };
 $('fCatBtn').onclick = () => S.data && openCatFilter();
 $('fSrc').onchange = (e) => { S.src = e.target.value; render(); };
 $('fQ').oninput = (e) => { S.q = e.target.value.trim(); clearTimeout(S._q); S._q = setTimeout(render, 150); };
+const TAB_ORDER = ['overview', 'trends', 'tx', 'groceries', 'plan', 'review'];
 function showView(v, fromBack) {
+  if (canVT() && S.view && S.view !== v && !$('sheet').classList.contains('on')) {
+    document.documentElement.dataset.vtDir = (TAB_ORDER.indexOf(v) < TAB_ORDER.indexOf(S.view) || fromBack) ? 'back' : 'fwd';
+    const t = document.startViewTransition(() => showViewNow(v, fromBack)); t.finished.finally(() => { delete document.documentElement.dataset.vtDir; }); return;
+  }
+  showViewNow(v, fromBack);
+}
+function showViewNow(v, fromBack) {
   if (!fromBack && S.view && S.view !== v) (S.hist = S.hist || []).push(S.view);
   S.view = v;
   document.querySelectorAll('.tab[data-v]').forEach(x => x.setAttribute('aria-selected', x.dataset.v === v));
@@ -3268,6 +3312,7 @@ function openSettings(focus) {
   const q = (S.stRuleQ || '').toLowerCase();
   const rules = st.rules.filter(x => !q || (x.keyword + ' ' + x.cat + ' ' + x.sub + ' ' + x.display).toLowerCase().includes(q));
   openSheet(`<div class="navbar"><span></span><div class="nt">Settings</div><button id="stDone">Done</button></div>
+    <div class="st-sec">Feel</div><div class="st-grp"><div class="st-row" style="cursor:default"><div class="tx">Haptic taps<small>A soft click under your finger (iPhone with iOS 18)</small></div><label class="sw"><input type="checkbox" id="stHap" ${hapticsOn() ? 'checked' : ''}><i></i></label></div></div>
     <div class="st-sec">Notifications</div><div class="st-grp" id="stPush"><div class="st-row" style="cursor:default;color:var(--text-2)">Checking…</div></div>
     <div class="st-sec">Family</div><div class="st-grp">
       ${row('data-st="family"', '🏠', esc(st.family || 'Family'), 'Family name', '', '')}
@@ -3290,6 +3335,7 @@ function openSettings(focus) {
     </div>
     <div class="note" style="padding:10px 16px 30px">A shop rule files every payment whose shop name contains the word. Changing one re-files the payments it filed before; ones you filed by hand stay as they are.</div>`);
   $('stDone').onclick = closeSheet;
+  $('stHap').onchange = (e) => { try { localStorage.setItem('haptics', e.target.checked ? '1' : '0'); } catch (x) {} if (e.target.checked) haptic(); };
   $('stRuleQ').oninput = (e) => { S.stRuleQ = e.target.value; clearTimeout(S._stq); S._stq = setTimeout(() => { const y = $('sheetBody').scrollTop; openSettings('rules'); $('sheetBody').scrollTop = y; const i = $('stRuleQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
   $('sheetBody').onclick = (e) => {
     const el = e.target.closest('[data-st]'); if (!el) return;
@@ -4284,6 +4330,24 @@ function wiDraw(B, list) {
 }
 $('wiBtn').onclick = () => S.data && openWhatIf();
 
+// ---------- R1 haptics: a real tap under the finger (iOS 18 Safari: the system switch clicks) ----------
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.platform) || (navigator.userAgent.includes('Mac') && 'ontouchend' in document);
+function hapticsOn() { try { return localStorage.getItem('haptics') !== '0'; } catch (e) { return true; } }
+function haptic() {
+  if (!hapticsOn()) return;
+  try {
+    if (navigator.vibrate && !IS_IOS) { navigator.vibrate(8); return; }
+    const l = document.createElement('label'); l.ariaHidden = 'true'; l.style.display = 'none';
+    const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); l.appendChild(i);
+    document.head.appendChild(l); l.click(); l.remove();
+  } catch (e) {}
+}
+window.haptic = haptic;
+// taps that should feel like a button
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.tab, .press, .chip-btn, .seg2 button, .navbar button, [data-row], .st-row, .rd .ok, .cell, label.sw, #addBtn, .fixme')) haptic();
+}, true);
+
 // ---------- gestures (like iPhone apps) ----------
 // Back: closes the open page or sheet, steps out of a donut drill-down, then returns to the previous tab.
 function goBack() {
@@ -4342,17 +4406,17 @@ const refreshNow = () => (window.V2 && V2.sync ? V2.sync().catch(() => {}) : Pro
     const m0 = mode; reset();
     if (m0 === 'pull') {
       if (ptr.classList.contains('ready')) {
-        ptr.classList.remove('ready'); ptr.classList.add('busy'); ptr.style.transform = 'translateY(22px)'; ptr.style.opacity = 1;
+        haptic(); ptr.classList.remove('ready'); ptr.classList.add('busy'); ptr.style.transform = 'translateY(22px)'; ptr.style.opacity = 1;
         refreshNow().finally(() => { setTimeout(() => { ptr.classList.remove('busy'); ptr.style.opacity = 0; ptr.style.transform = ''; }, 350); });
       } else { ptr.style.opacity = 0; ptr.style.transform = ''; }
     } else if (m0 === 'back') {
       const go = eb.classList.contains('ready'); eb.classList.remove('ready'); eb.style.opacity = 0; eb.style.transform = '';
-      if (go) goBack();
+      if (go) { haptic(); goBack(); }
     } else if (m0 === 'sheet') {
       sheet.classList.remove('drag'); sheet.style.transform = '';
-      if (dy > 120) closeSheet();
+      if (dy > 120) { haptic(); closeSheet(); }
     } else if (m0 === 'month' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-      S.month = addMonths(S.month, dx < 0 ? 1 : -1); render();
+      haptic(); S.month = addMonths(S.month, dx < 0 ? 1 : -1); render();
     }
   }, { passive: true });
   // tap the tab you're already on: back to the top
@@ -4416,6 +4480,28 @@ function keepPending() {
   });
 }
 function showViews() { $('loading').hidden = true; document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + S.view); }
+// ---------- R4 live island: a payment from another phone (or a shortcut) drops in from the top ----------
+function islandCheck() {
+  const tx = S.data.tx, seen = S._seen;
+  S._seen = new Set(tx.map(t => t.row));
+  if (!seen || !S._islandArmed) return;               // the first loads after opening: nothing is "new"
+  if (Date.now() - (S._lastLocalWrite || 0) < 8000) return;   // your own change from this phone
+  const fresh = tx.filter(t => !seen.has(t.row) && !t.pending && (t.type === 'expense' || t.type === 'income') && Date.now() - t.ts < 30 * 60 * 1000).sort((a, b) => b.ts - a.ts);
+  if (fresh.length) showIsland(fresh[0], fresh.length - 1);
+}
+function showIsland(t, more) {
+  const el = $('island');
+  const other = (window.V2 && V2.family && (V2.family().members || []).find(x => x.person !== V2.family().person) || {}).person || 'Parvin';
+  const who = t.by === 'Wife' ? other : 'You';
+  el.innerHTML = `<div class="isl-ic" style="background:${(LOOK[t.cat] || [, '#8e8e93'])[1]}">${(LOOK[t.cat] || ['💳'])[0]}</div>
+    <div class="isl-tx"><b>${esc(t.where || t.what || t.cat)}</b><small>${esc(who)} · ${esc(t.cat)}${more > 0 ? ` · +${more} more` : ''}</small></div>
+    <div class="isl-amt num ${t.type === 'income' ? 'in' : ''}">${t.type === 'income' ? '+' : '−'}${m(t.amount)}</div>`;
+  el.onclick = () => { hideIsland(); openEdit(t.row, t.ts); };
+  el.hidden = false; el.classList.remove('open'); void el.offsetWidth; el.classList.add('open');
+  clearTimeout(S._islT); S._islT = setTimeout(hideIsland, 5000);
+}
+function hideIsland() { const el = $('island'); el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) el.hidden = true; }, 450); }
+
 // a tapped notification asks for a screen
 function openFromUrl(u) {
   try { const q = new URL(u || location.href).searchParams.get('open');
@@ -4436,6 +4522,7 @@ async function load(quiet) {
     showViews();
     render();
     if (!S._openedUrl) { S._openedUrl = true; openFromUrl(); }
+    islandCheck(); if (!S._islandArmed) setTimeout(() => { S._islandArmed = true; }, 2500);
     setSync('ok');
     if (quiet) toast('Up to date');
   } catch (e) {
