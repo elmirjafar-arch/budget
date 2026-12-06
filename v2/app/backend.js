@@ -795,7 +795,9 @@ export async function pushStatus() {
   const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if (!can) return { can, standalone, on: false };
-  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
+  if (!reg) return { can: false, standalone, on: false };
+  const sub = await reg.pushManager.getSubscription();
   let prefs = { week: true, month: true };
   if (sub) { const { data } = await sb.from('push_subscriptions').select('prefs').eq('endpoint', sub.endpoint).maybeSingle(); if (data) prefs = data.prefs; else return { can, standalone, on: false, perm: Notification.permission }; }
   return { can, standalone, on: !!sub, prefs, perm: Notification.permission };
