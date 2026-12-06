@@ -271,6 +271,7 @@ const API = {
       pay: Number((D.household && D.household.settings && D.household.settings.pay) || 0),
       balances: live('cards').filter(c => c.balance !== null && c.balance !== undefined).map(c => ({ card: c.last4, name: c.label || '', bal: Number(c.balance), cur: 'AZN', ts: new Date(c.balance_at || c.updated_at).getTime() })).sort((a, b) => b.ts - a.ts),
       health: { lastAuto, lastBackup: Date.now(), lastSkipped: 0, automations: true },
+      catMeta: live('categories').filter(c => c.icon || c.color).map(c => ({ name: c.name, icon: c.icon || '', color: c.color || '' })),
       wishes: wishes(), goals: goals(), accounts: accounts(), worth: worth(tx), subs: subMap, items: items(), itemTypes: ITEM_TYPES.map(x => [x[0], x[1]]),
     };
   },
@@ -348,6 +349,98 @@ const API = {
     await patch('transactions', b.id, { deleted_at: nowIso() });
     await recategorize([a.id]);
     return rec(byId('transactions').get(a.id));
+  },
+  // ---------- settings: family, people, cards, categories, shop rules ----------
+  apiSettings() {
+    const cats = byId('categories'), subs = byId('subcategories'), tx = live('transactions');
+    const nCat = {}, nSub = {}; tx.forEach(t => { if (t.category_id) nCat[t.category_id] = (nCat[t.category_id] || 0) + 1; if (t.subcategory_id) nSub[t.subcategory_id] = (nSub[t.subcategory_id] || 0) + 1; });
+    return {
+      family: (D.household && D.household.name) || '', me: D.person, owner: (D.members.find(m => m.user_id === D.uid) || {}).role === 'owner',
+      people: D.members.map(m => ({ person: m.person, role: m.role, me: m.user_id === D.uid })),
+      cards: live('cards').map(c => ({ id: c.id, last4: c.last4, label: c.label || '', person: c.person || '', n: tx.filter(t => String(t.card || '').includes(c.last4)).length })).sort((a, b) => b.n - a.n),
+      categories: live('categories').slice().sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name)).map(c => ({ id: c.id, name: c.name, kind: c.kind, icon: c.icon || '', color: c.color || '', n: nCat[c.id] || 0,
+        subs: live('subcategories').filter(x => x.category_id === c.id).sort((a, b) => a.name.localeCompare(b.name)).map(x => ({ id: x.id, name: x.name, n: nSub[x.id] || 0 })) })),
+      rules: live('rules').slice().sort((a, b) => a.keyword.localeCompare(b.keyword)).map(x => ({ id: x.id, keyword: x.keyword, cat: (cats.get(x.category_id) || {}).name || '', sub: (subs.get(x.subcategory_id) || {}).name || '', display: x.display_name || '', mine: x.mine })),
+    };
+  },
+  async apiRenameFamily(name) {
+    name = String(name || '').trim().slice(0, 60); if (!name) throw 'Give the family a name';
+    const { data, error } = await sb.from('households').update({ name }).eq('id', D.hid).select().single(); if (error) throw error.message;
+    D.household = Object.assign({}, D.household, data && data.id ? data : { name }); save(); return name;
+  },
+  // renaming a person also renames "paid by" on their payments and cards, so nothing is lost
+  async apiRenamePerson(old, name) {
+    name = String(name || '').trim().slice(0, 40); if (!name) throw 'Type a name';
+    if (D.members.some(m => m.person === name && m.person !== old)) throw 'Someone in the family already has that name';
+    const m = D.members.find(x => x.person === old); if (!m) throw 'Not found';
+    const { error } = await sb.from('members').update({ person: name }).eq('household_id', D.hid).eq('user_id', m.user_id); if (error) throw (/permission|policy|row-level/i.test(error.message) ? 'Only the family owner can rename people' : error.message);
+    await sb.from('transactions').update({ paid_by: name }).eq('household_id', D.hid).eq('paid_by', old);
+    await sb.from('cards').update({ person: name }).eq('household_id', D.hid).eq('person', old);
+    if (D.person === old) D.person = name;
+    m.person = name; save(); await sync(); return true;
+  },
+  async apiSaveCard(c) {
+    const have = live('cards').find(x => x.id === c.id); if (!have) throw 'Card not found';
+    if (c.remove) { await patch('cards', have.id, { deleted_at: nowIso() }); return true; }
+    await patch('cards', have.id, { label: String(c.label || '').trim().slice(0, 40) || null, person: String(c.person || '').trim() || null }); return true;
+  },
+  async apiSaveCategory(c) {
+    const KINDS = ['Fixed', 'Flexible', 'Saving', 'Repayment', 'Reimbursable', 'Transfer'];
+    const have = c.id ? live('categories').find(x => x.id === c.id) : null;
+    if (c.remove || c.mergeInto) {
+      if (!have) throw 'Not found';
+      const into = c.mergeInto ? live('categories').find(x => x.id === c.mergeInto) : null;
+      const used = live('transactions').some(t => t.category_id === have.id);
+      if (used && !into) throw 'It has payments · move them to another category first';
+      if (into) {
+        // its subcategories go along (same name joins the target's one), then payments and shop rules follow
+        for (const sc of live('subcategories').filter(x => x.category_id === have.id)) {
+          const same = live('subcategories').find(x => x.category_id === into.id && x.name.toLowerCase() === sc.name.toLowerCase());
+          const to = same || (await put('subcategories', { category_id: into.id, name: sc.name }))[0];
+          await sb.from('transactions').update({ category_id: into.id, subcategory_id: to.id }).eq('household_id', D.hid).eq('subcategory_id', sc.id);
+          await sb.from('rules').update({ category_id: into.id, subcategory_id: to.id }).eq('household_id', D.hid).eq('subcategory_id', sc.id);
+        }
+        await sb.from('transactions').update({ category_id: into.id }).eq('household_id', D.hid).eq('category_id', have.id);
+        await sb.from('rules').update({ category_id: into.id }).eq('household_id', D.hid).eq('category_id', have.id);
+      }
+      await sb.from('budgets').delete().eq('household_id', D.hid).eq('category_id', have.id);
+      await patch('categories', have.id, { deleted_at: nowIso(), name: have.name + ' (removed ' + Date.now() + ')' });
+      await sync(); return true;
+    }
+    const name = String(c.name || '').trim().slice(0, 40); if (!name) throw 'Give it a name';
+    if (live('categories').some(x => x.name.toLowerCase() === name.toLowerCase() && x.id !== c.id)) throw 'There is already a category called ' + name;
+    const kind = KINDS.includes(c.kind) ? c.kind : 'Flexible';
+    const row = { name, kind, icon: String(c.icon || '').trim().slice(0, 8) || null, color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : null };
+    if (have) await patch('categories', have.id, row);
+    else await put('categories', Object.assign(row, { sort: live('categories').reduce((mx, x) => Math.max(mx, x.sort), 0) + 1 }));
+    return true;
+  },
+  async apiSaveSub(x) {
+    const have = x.id ? live('subcategories').find(s => s.id === x.id) : null;
+    if (x.remove || x.mergeInto) {
+      if (!have) throw 'Not found';
+      const into = x.mergeInto ? live('subcategories').find(s => s.id === x.mergeInto) : null;
+      await sb.from('transactions').update({ subcategory_id: into ? into.id : null, category_id: into ? into.category_id : have.category_id }).eq('household_id', D.hid).eq('subcategory_id', have.id);
+      await sb.from('rules').update({ subcategory_id: into ? into.id : null }).eq('household_id', D.hid).eq('subcategory_id', have.id);
+      await sb.from('budgets').delete().eq('household_id', D.hid).eq('subcategory_id', have.id);
+      await patch('subcategories', have.id, { deleted_at: nowIso(), name: have.name + ' (removed ' + Date.now() + ')' });
+      await sync(); return true;
+    }
+    const name = String(x.name || '').trim().slice(0, 40); if (!name) throw 'Give it a name';
+    const catId = have ? have.category_id : x.catId;
+    if (live('subcategories').some(s => s.category_id === catId && s.name.toLowerCase() === name.toLowerCase() && s.id !== x.id)) throw 'That subcategory already exists';
+    if (have) await patch('subcategories', have.id, { name }); else await put('subcategories', { category_id: catId, name });
+    return true;
+  },
+  async apiSaveRule(x) {
+    const have = x.id ? live('rules').find(r => r.id === x.id) : null;
+    if (x.remove) { if (have) await patch('rules', have.id, { deleted_at: nowIso(), keyword: have.keyword + ' (removed ' + Date.now() + ')' }); return 0; }
+    const keyword = String(x.keyword || '').trim().toLowerCase().slice(0, 60); if (keyword.length < 2) throw 'Type a word from the shop name';
+    if (live('rules').some(r => r.keyword === keyword && r.id !== x.id)) throw 'There is already a rule for “' + keyword + '”';
+    const ids = await idsFor(x.cat, x.sub || ''); if (!ids.category_id) throw 'Pick a category';
+    const row = { keyword, category_id: ids.category_id, subcategory_id: ids.subcategory_id, display_name: String(x.display || '').trim().slice(0, 60) || null, mine: true };
+    if (have) await patch('rules', have.id, row); else await put('rules', Object.assign(row, { sort: -Math.floor(Date.now() / 1000) }));
+    return await recategorize();   // payments the rules filed follow the change (ones you filed yourself stay)
   },
   async apiSetPay(v) {
     const s = Object.assign({}, (D.household && D.household.settings) || {});
@@ -682,3 +775,6 @@ export function joinReceiptParts(texts) {
 }
 // read a pasted receipt without saving it (live preview in the app)
 export function readReceipt(text) { return API.apiReadReceipt(text); }
+
+// everything the Settings screen lists
+export function settings() { return API.apiSettings(); }

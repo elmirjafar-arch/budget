@@ -58,6 +58,7 @@ async function openFamily() {
   const keys = await V2.myKeys().catch(() => []);
   const old = V2.oldSheetConfig();
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Family & shortcuts</div><button id="fmDone">Done</button></div>
+    <div class="form" style="margin-top:14px"><div class="fr" id="fmSettings" style="cursor:pointer"><span>⚙️ Settings</span><span style="margin-left:auto;color:var(--text-2);font-size:14px">cards, categories, shop rules</span></div></div>
     <div class="ghead">Family</div>
     <div class="form">${(f.members || []).map(m => `<div class="fr"><span>${esc(m.person)}${m.person === f.person ? ' (you)' : ''}</span><span style="margin-left:auto;color:var(--text-2)">${m.role === 'owner' ? 'owner' : 'member'}</span></div>`).join('')}
       <div class="fr" id="fmInvite" style="color:var(--accent);cursor:pointer">＋ Invite someone</div></div>
@@ -79,6 +80,7 @@ async function openFamily() {
 
     <div class="form" style="margin-top:22px"><div class="fr danger" id="fmOut">Sign out</div></div>`);
   $('fmDone').onclick = window.closeSheet;
+  $('fmSettings').onclick = () => window.openSettings();
   $('fmOut').onclick = () => V2.signOut();
   $('fmInvite').onclick = async () => {
     const who = prompt('Their name (shown on their payments)'); if (!who) return;

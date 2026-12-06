@@ -433,6 +433,17 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .pst-wrap { display: flex; justify-content: center; padding: 6px 16px 10px; }
 .pst-wrap canvas { width: min(62vw, 300px); aspect-ratio: 1170 / 2532; height: auto; border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 .pst-opts { padding: 0 16px; } .pst-opts .seg2 { margin: 6px 0; }
+/* ---------- settings ---------- */
+.st-sec { font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .02em; margin: 22px 16px 6px; }
+.st-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--surface); border-bottom: .5px solid var(--sep); cursor: pointer; font-size: 16px; }
+.st-row:last-child { border-bottom: 0; } .st-row .ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 17px; flex: none; }
+.st-row .tx { flex: 1; min-width: 0; } .st-row small { display: block; color: var(--text-2); font-size: 12px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-row .vl { color: var(--text-2); font-size: 14px; } .st-row.add { color: var(--accent); font-weight: 600; }
+.st-grp { margin: 0 12px; border-radius: 14px; overflow: hidden; }
+.st-in { width: 100%; box-sizing: border-box; border: 0; background: var(--fill); border-radius: 10px; padding: 11px 12px; font: inherit; color: var(--text); }
+.st-sw { display: flex; gap: 8px; flex-wrap: wrap; } .st-sw button { width: 30px; height: 30px; border-radius: 50%; border: 3px solid transparent; }
+.st-sw button[aria-pressed="true"] { border-color: var(--text); }
+.st-f { padding: 8px 16px; } .st-f label { display: block; font-size: 13px; color: var(--text-2); margin: 10px 0 5px; }
 /* ---------- fair split ---------- */
 .sp-row { display: grid; grid-template-columns: 1fr 96px 34px; gap: 8px; padding: 8px 16px; border-top: .5px solid var(--sep); align-items: center; }
 .sp-row input { border: 0; background: var(--fill); border-radius: 10px; padding: 10px 12px; font: inherit; color: var(--text); min-width: 0; }
@@ -1170,6 +1181,8 @@ function budgetFor(cat) {
 // ---------- render ----------
 const TITLES = { overview: 'Home', trends: 'Spending', tx: 'Payments', plan: 'Plan', review: 'Review', groceries: 'Groceries' };
 function render() {
+  // icons and colours chosen in Settings
+  (S.data && S.data.catMeta || []).forEach(c => { const o = LOOK[c.name] || ['🏷️', '#8e8e93']; LOOK[c.name] = [c.icon || o[0], c.color || o[1]]; });
   if (!S.data) return;
   saveCache();
   let hideInstall = false; try { hideInstall = localStorage.getItem('installHidden') === '1'; } catch (e) {}
@@ -3132,6 +3145,130 @@ function openPoster() {
 }
 $('posterBtn').onclick = openPoster;
 
+
+
+// ---------- Settings: family, people, cards, categories, shop rules ----------
+const KIND_NAMES = { Fixed: 'Fixed bills', Flexible: 'Day-to-day', Repayment: 'Debt & taksit', Saving: 'Savings', Reimbursable: 'Paid for others', Transfer: 'Transfers' };
+const SWATCH = ['#34c759', '#30d158', '#007aff', '#5e5ce6', '#af52de', '#ff2d55', '#ff3b30', '#ff9500', '#ffcc00', '#30b0c7', '#a2845e', '#8e8e93'];
+async function settingsSave(fn, args, okMsg, back) {
+  try { const res = await call(fn, ...args); await load(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(res) : okMsg); (back || openSettings)(); return true; } catch (e) { toast(e); return false; }
+}
+function openSettings(focus) {
+  const st = V2.settings();
+  const row = (attrs, ic, title, sub, val, bg) => `<div class="st-row" ${attrs}>${ic ? `<div class="ic" style="background:${bg || 'var(--fill)'}">${ic}</div>` : ''}<div class="tx">${title}${sub ? `<small>${sub}</small>` : ''}</div>${val ? `<span class="vl">${val}</span>` : ''}<svg width="8" height="14" viewBox="0 0 8 14" style="opacity:.35"><path d="M1 1l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>`;
+  const byKind = {}; st.categories.forEach(c => (byKind[c.kind] = byKind[c.kind] || []).push(c));
+  const q = (S.stRuleQ || '').toLowerCase();
+  const rules = st.rules.filter(x => !q || (x.keyword + ' ' + x.cat + ' ' + x.sub + ' ' + x.display).toLowerCase().includes(q));
+  openSheet(`<div class="navbar"><span></span><div class="nt">Settings</div><button id="stDone">Done</button></div>
+    <div class="st-sec">Family</div><div class="st-grp">
+      ${row('data-st="family"', '🏠', esc(st.family || 'Family'), 'Family name', '', '')}
+      ${st.people.map(p => row(`data-st="person" data-v="${esc(p.person)}"`, '👤', esc(p.person) + (p.me ? ' (you)' : ''), p.role === 'owner' ? 'owner' : 'member', '', '')).join('')}
+    </div>
+    <div class="st-sec">Cards</div><div class="st-grp">
+      ${st.cards.length ? st.cards.map(c => row(`data-st="card" data-v="${c.id}"`, '💳', `•••• ${esc(c.last4)}${c.label ? ' · ' + esc(c.label) : ''}`, (c.person ? esc(c.person) + "'s" : 'Shared') + ` · ${c.n} payments`, '', '')).join('') : '<div class="st-row">No cards yet · they appear after the first payment</div>'}
+    </div>
+    <div class="st-sec">Categories</div><div class="st-grp">
+      ${Object.keys(KIND_NAMES).filter(k => byKind[k]).map(k => `<div class="st-row" style="cursor:default;background:var(--fill);font-size:13px;color:var(--text-2);padding:7px 16px">${KIND_NAMES[k]}</div>` +
+        byKind[k].map(c => row(`data-st="cat" data-v="${c.id}"`, (LOOK[c.name] || ['🏷️'])[0], esc(c.name), c.subs.length ? c.subs.map(x => esc(x.name)).join(' · ') : 'no subcategories', String(c.n), ((LOOK[c.name] || [, '#8e8e93'])[1]) + '33')).join('')).join('')}
+      <div class="st-row add" data-st="newcat">＋ New category</div>
+    </div>
+    <div class="st-sec">Shop rules · ${st.rules.length}</div>
+    <div style="padding:0 12px 8px"><input class="st-in" id="stRuleQ" placeholder="Search shops and categories" value="${esc(S.stRuleQ || '')}" autocomplete="off"></div>
+    <div class="st-grp" id="stRules">
+      <div class="st-row add" data-st="newrule">＋ New rule</div>
+      ${rules.slice(0, 80).map(x => row(`data-st="rule" data-v="${x.id}"`, '', `<b>${esc(x.keyword)}</b>`, esc(x.cat) + (x.sub ? ' › ' + esc(x.sub) : '') + (x.display ? ' · shown as “' + esc(x.display) + '”' : ''), '', '')).join('')}
+      ${rules.length > 80 ? `<div class="st-row" style="cursor:default;color:var(--text-2)">+${rules.length - 80} more · search to find them</div>` : ''}
+    </div>
+    <div class="note" style="padding:10px 16px 30px">A shop rule files every payment whose shop name contains the word. Changing one re-files the payments it filed before; ones you filed by hand stay as they are.</div>`);
+  $('stDone').onclick = closeSheet;
+  $('stRuleQ').oninput = (e) => { S.stRuleQ = e.target.value; clearTimeout(S._stq); S._stq = setTimeout(() => { const y = $('sheetBody').scrollTop; openSettings('rules'); $('sheetBody').scrollTop = y; const i = $('stRuleQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
+  $('sheetBody').onclick = (e) => {
+    const el = e.target.closest('[data-st]'); if (!el) return;
+    const k = el.dataset.st, v = el.dataset.v;
+    if (k === 'family') { const n = prompt('Family name', st.family); if (n && n.trim() !== st.family) settingsSave('apiRenameFamily', [n], 'Renamed'); }
+    else if (k === 'person') { if (!st.owner) return toast('Only the family owner can rename people');
+      const n = prompt('Name for ' + v + ' (shown on their payments)', v); if (n && n.trim() && n.trim() !== v) settingsSave('apiRenamePerson', [v, n.trim()], 'Renamed · their payments follow'); }
+    else if (k === 'card') openCardSet(st, st.cards.find(c => c.id === v));
+    else if (k === 'cat') openCatSet(st, st.categories.find(c => c.id === v));
+    else if (k === 'newcat') openCatSet(st, null);
+    else if (k === 'rule') openRuleSet(st, st.rules.find(x => x.id === v));
+    else if (k === 'newrule') openRuleSet(st, null);
+  };
+  if (focus === 'rules') $('stRuleQ').scrollIntoView({ block: 'start' });
+}
+function openCardSet(st, c) {
+  let who = c.person || '';
+  openSheet(`<div class="navbar"><button id="cdBack">Back</button><div class="nt">•••• ${esc(c.last4)}</div><button id="cdSave">Save</button></div>
+    <div class="st-f"><label>Name</label><input class="st-in" id="cdLabel" value="${esc(c.label)}" placeholder="e.g. Birbank Cashback" autocomplete="off">
+    <label>Whose card</label><div class="seg2" id="cdWho">${st.people.map(p => p.person).concat('').map(p => `<button type="button" data-w="${esc(p)}" aria-pressed="${p === who}">${p ? esc(p) : 'Shared'}</button>`).join('')}</div>
+    <div class="note" style="margin-top:8px">Payments on this card are marked as paid by this person.</div></div>
+    <div style="padding:20px 16px"><button class="chip-btn press" id="cdDel" style="width:100%;padding:12px;color:var(--crit)">Remove this card</button></div>`);
+  $('cdBack').onclick = () => openSettings();
+  $('cdWho').onclick = (e) => { const b = e.target.closest('[data-w]'); if (!b) return; who = b.dataset.w; $('cdWho').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('cdSave').onclick = () => settingsSave('apiSaveCard', [{ id: c.id, label: $('cdLabel').value, person: who }], 'Saved');
+  $('cdDel').onclick = () => { if (confirm('Remove card •••• ' + c.last4 + '? Its payments stay.')) settingsSave('apiSaveCard', [{ id: c.id, remove: true }], 'Removed'); };
+}
+function openCatSet(st, c) {
+  const cur = c || { name: '', kind: 'Flexible', icon: '', color: '', subs: [], n: 0 };
+  let kind = cur.kind, color = cur.color || (LOOK[cur.name] || [, ''])[1] || SWATCH[0];
+  const others = st.categories.filter(x => !c || x.id !== c.id);
+  openSheet(`<div class="navbar"><button id="ctBack">Back</button><div class="nt">${c ? esc(c.name) : 'New category'}</div><button id="ctSave">Save</button></div>
+    <div class="st-f">
+      <label>Name</label><input class="st-in" id="ctName" value="${esc(cur.name)}" placeholder="e.g. Pets" autocomplete="off">
+      <label>Icon (one emoji)</label><input class="st-in" id="ctIcon" value="${esc(cur.icon || (c ? (LOOK[c.name] || [''])[0] : ''))}" placeholder="🐶" style="width:80px;font-size:22px;text-align:center">
+      <label>Colour</label><div class="st-sw" id="ctCol">${SWATCH.map(x => `<button type="button" data-c="${x}" style="background:${x}" aria-pressed="${x.toLowerCase() === String(color).toLowerCase()}"></button>`).join('')}</div>
+      <label>Type</label><div class="seg2" id="ctKind" style="flex-wrap:wrap">${Object.entries(KIND_NAMES).map(([k2, n]) => `<button type="button" data-k="${k2}" aria-pressed="${k2 === kind}">${n}</button>`).join('')}</div>
+      <div class="note" style="margin-top:6px">Fixed, Day-to-day and Debt count as spending. Savings, Paid for others and Transfers leave your account but aren't spending.</div>
+    </div>
+    ${c ? `<div class="st-sec">Subcategories</div><div class="st-grp">${c.subs.map(x => `<div class="st-row" data-sub="${x.id}"><div class="tx">${esc(x.name)}<small>${x.n} payments</small></div><span class="vl">Edit</span></div>`).join('')}<div class="st-row add" id="ctAddSub">＋ Add subcategory</div></div>
+      <div class="st-sec">Move or remove</div><div class="st-f">
+        <label>Move its ${c.n} payments, subcategories and shop rules into</label>
+        <select class="st-in" id="ctInto"><option value="">Choose a category…</option>${others.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
+        <button class="chip-btn press" id="ctMerge" style="width:100%;padding:12px;margin-top:10px">Move and remove ${esc(c.name)}</button>
+        ${c.n ? '' : `<button class="chip-btn press" id="ctDel" style="width:100%;padding:12px;margin-top:10px;color:var(--crit)">Delete ${esc(c.name)}</button>`}
+      </div>` : ''}<div style="height:30px"></div>`);
+  $('ctBack').onclick = () => openSettings();
+  $('ctCol').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; color = b.dataset.c; $('ctCol').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('ctKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; $('ctKind').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('ctSave').onclick = () => settingsSave('apiSaveCategory', [{ id: c && c.id, name: $('ctName').value, kind, icon: $('ctIcon').value, color }], 'Saved');
+  if (!c) { setTimeout(() => $('ctName').focus(), 300); return; }
+  const back = () => openCatSet(V2.settings(), V2.settings().categories.find(x => x.id === c.id));
+  $('ctAddSub').onclick = () => { const n = prompt('New subcategory in ' + c.name); if (n && n.trim()) settingsSave('apiSaveSub', [{ catId: c.id, name: n }], 'Added', back); };
+  $('sheetBody').addEventListener('click', (e) => {
+    const r2 = e.target.closest('[data-sub]'); if (!r2) return;
+    const sub = c.subs.find(x => x.id === r2.dataset.sub);
+    const what = prompt(`“${sub.name}” · type a new name, or type - to remove it (its ${sub.n} payments stay in ${c.name})`, sub.name);
+    if (what === null || what.trim() === sub.name) return;
+    if (what.trim() === '-') settingsSave('apiSaveSub', [{ id: sub.id, remove: true }], 'Removed', back);
+    else settingsSave('apiSaveSub', [{ id: sub.id, name: what }], 'Renamed', back);
+  });
+  $('ctMerge').onclick = () => { const into = $('ctInto').value; if (!into) return toast('Choose where to move them');
+    const t = others.find(x => x.id === into); if (confirm(`Move everything from ${c.name} into ${t.name} and remove ${c.name}?`)) settingsSave('apiSaveCategory', [{ id: c.id, mergeInto: into }], 'Moved into ' + t.name); };
+  if ($('ctDel')) $('ctDel').onclick = () => { if (confirm('Delete ' + c.name + '?')) settingsSave('apiSaveCategory', [{ id: c.id, remove: true }], 'Deleted'); };
+}
+function openRuleSet(st, x) {
+  const cur = x || { keyword: '', cat: '', sub: '', display: '' };
+  const subsOf = (name) => ((st.categories.find(c => c.name === name) || {}).subs || []).map(s2 => s2.name);
+  openSheet(`<div class="navbar"><button id="rlBack">Back</button><div class="nt">${x ? 'Shop rule' : 'New shop rule'}</div><button id="rlSave">Save</button></div>
+    <div class="st-f">
+      <label>When the shop name contains</label><input class="st-in" id="rlKw" value="${esc(cur.keyword)}" placeholder="e.g. bravo" autocomplete="off" autocapitalize="off">
+      <label>File it under</label><select class="st-in" id="rlCat"><option value="">Choose…</option>${st.categories.map(c => `<option ${c.name === cur.cat ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <label>Subcategory</label><select class="st-in" id="rlSub"></select>
+      <label>Show the shop as (optional)</label><input class="st-in" id="rlDisp" value="${esc(cur.display)}" placeholder="e.g. Bravo" autocomplete="off">
+      <div class="note" id="rlHits" style="margin-top:8px"></div>
+    </div>
+    ${x ? `<div style="padding:12px 16px 30px"><button class="chip-btn press" id="rlDel" style="width:100%;padding:12px;color:var(--crit)">Delete this rule</button></div>` : ''}`);
+  const fillSubs = () => { const l = subsOf($('rlCat').value); $('rlSub').innerHTML = '<option value="">General</option>' + l.map(n => `<option ${n === cur.sub ? 'selected' : ''}>${esc(n)}</option>`).join(''); };
+  const hits = () => { const k = $('rlKw').value.trim().toLowerCase(); const n = k.length >= 2 ? S.data.tx.filter(t => String((t.where || '') + ' ' + (t.raw || '')).toLowerCase().includes(k)).length : 0; $('rlHits').textContent = k.length >= 2 ? `${n} payment${n === 1 ? '' : 's'} so far have “${k}” in the shop name` : ''; };
+  fillSubs(); hits();
+  $('rlCat').onchange = () => { cur.sub = ''; fillSubs(); };
+  $('rlKw').oninput = hits;
+  $('rlBack').onclick = () => openSettings('rules');
+  $('rlSave').onclick = () => settingsSave('apiSaveRule', [{ id: x && x.id, keyword: $('rlKw').value, cat: $('rlCat').value, sub: $('rlSub').value, display: $('rlDisp').value }], (n) => 'Saved' + (n ? ` · ${n} payment${n === 1 ? '' : 's'} re-filed` : ''), () => openSettings('rules'));
+  if (x) $('rlDel').onclick = () => { if (confirm('Delete the rule for “' + x.keyword + '”? Payments keep their category.')) settingsSave('apiSaveRule', [{ id: x.id, remove: true }], 'Deleted', () => openSettings('rules')); };
+  if (!x) setTimeout(() => $('rlKw').focus(), 300);
+}
+window.openSettings = openSettings;
 
 // ---------- fair split: share a payment, track who owes what, remind gently ----------
 function owedPeople() {
