@@ -433,6 +433,12 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .pst-wrap { display: flex; justify-content: center; padding: 6px 16px 10px; }
 .pst-wrap canvas { width: min(62vw, 300px); aspect-ratio: 1170 / 2532; height: auto; border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 .pst-opts { padding: 0 16px; } .pst-opts .seg2 { margin: 6px 0; }
+/* ---------- bills calendar ---------- */
+.bc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 6px 12px 8px; text-align: center; }
+.bc-grid s { text-decoration: none; font-size: 11px; color: var(--text-2); font-weight: 600; }
+.bc-grid i { font-style: normal; font-size: 14px; padding: 7px 0 4px; border-radius: 10px; min-height: 36px; font-variant-numeric: tabular-nums; }
+.bc-grid i.today { background: var(--fill); font-weight: 800; }
+.bc-grid i span { display: flex; justify-content: center; gap: 2px; margin-top: 3px; } .bc-grid i b { width: 6px; height: 6px; border-radius: 50%; }
 /* ---------- settings ---------- */
 .st-sec { font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .02em; margin: 22px 16px 6px; }
 .st-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--surface); border-bottom: .5px solid var(--sep); cursor: pointer; font-size: 16px; }
@@ -878,7 +884,8 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
     <button class="fixme press" id="wiBtn"><span class="dot" style="background:linear-gradient(135deg,#5e5ce6,#bf5af2)">⏳</span><span class="txt">What if…<small>Try changes and watch your year and goals move</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="fixme press" id="planBudgets" style="margin-top:0"><span class="dot" style="background:var(--accent)">₼</span><span class="txt">Budgets<small>Category and subcategory amounts</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="card" id="billsCard" hidden>
-      <h2>Bills &amp; subscriptions <small id="billsSub"></small></h2>
+      <h2>Bills &amp; subscriptions <a href="#" class="addlink" id="billsCal">Calendar</a></h2>
+      <div class="note" style="margin:-6px 0 4px" id="billsSub"></div>
       <div class="list" id="billsList"></div>
     </div>
 
@@ -1239,14 +1246,32 @@ function findBills() {
     out.push({ key: k, label: last.what && /ev|auto/i.test(last.what) ? last.what : (last.where || last.what), last, prev, next, cat: last.cat,
       change: prev && Math.abs(last.amount - prev.amount) / prev.amount > 0.08 && Math.abs(last.amount - prev.amount) >= 0.5 ? last.amount - prev.amount : 0 });
   });
-  return out.sort((a, b) => a.next - b.next);
+  // the family's own bills (added by hand): matched to payments by a word in the shop or note
+  const bs = (window.V2 && V2.billSettings) ? V2.billSettings() : { bills: [], ignore: [] };
+  const res = out.filter(b => !bs.ignore.includes(b.key));
+  const now = new Date(), m0 = startOfMonth(now).getTime();
+  bs.bills.forEach(mb => {
+    const word = String(mb.match || mb.name).toLowerCase();
+    const pays = S.data.tx.filter(t => t.type === 'expense' && (String(txShop(t) || '') + ' ' + (t.what || '') + ' ' + (t.note || '')).toLowerCase().includes(word)).sort((a, b) => a.ts - b.ts);
+    const last = pays[pays.length - 1], prev = pays[pays.length - 2];
+    const day = Math.min(28, Math.max(1, Number(mb.day) || 1));
+    let next = new Date(now.getFullYear(), now.getMonth(), day).getTime();
+    if (last && last.ts >= m0) next = new Date(now.getFullYear(), now.getMonth() + 1, day).getTime();   // paid this month already
+    const fake = { amount: Number(mb.amount) || (last ? last.amount : 0), ts: last ? last.ts : 0, where: mb.name, what: mb.name, cat: mb.cat || (last ? last.cat : 'Utilities') };
+    res.push({ key: 'manual:' + mb.id, manual: mb, label: mb.name, last: last || fake, prev, next, cat: fake.cat, amount: fake.amount,
+      change: last && prev && Math.abs(last.amount - prev.amount) / prev.amount > 0.08 && Math.abs(last.amount - prev.amount) >= 0.5 ? last.amount - prev.amount : 0 });
+  });
+  res.forEach(b => { b.amount = b.amount || b.last.amount; b.paidThisMonth = b.last.ts >= m0; b.pays = b.manual ? null : null; });
+  return res.sort((a, b) => a.next - b.next);
 }
 function renderBills() {
   const bills = findBills(), now = Date.now();
-  $('billsCard').hidden = !bills.length || selOn();
+  $('billsCard').hidden = selOn();
+  if (!bills.length) { $('billsSub').textContent = 'None found yet · they appear after two months of the same payment, or add your own in Calendar'; $('billsList').innerHTML = ''; return; }
   const monthEnd = addMonths(startOfMonth(new Date()), 1).getTime();
-  const left = bills.filter(b => b.next >= now - 5 * 864e5 && b.next < monthEnd).reduce((s2, b) => s2 + b.last.amount, 0);
-  $('billsSub').textContent = left ? m(left, false) + ' still to come this month' : 'by next date';
+  const left = bills.filter(b => !b.paidThisMonth && b.next < monthEnd).reduce((s2, b) => s2 + b.amount, 0);
+  const paid = bills.filter(b => b.paidThisMonth).reduce((s2, b) => s2 + b.last.amount, 0);
+  $('billsSub').textContent = `${m(paid, false)} paid this month · ${left ? m(left, false) + ' still to come' : 'nothing left to pay'}`;
   $('billsList').innerHTML = bills.slice(0, 10).map(b => {
     const days = Math.round((b.next - now) / 864e5);
     const due = days < -5 ? `<span class="due late">missed? ${-days} days late</span>` : days < 0 ? `<span class="due soon">due ${-days} day${days === -1 ? '' : 's'} ago</span>`
@@ -1257,6 +1282,84 @@ function renderBills() {
       <div class="end num">${m(b.last.amount)}<small>${b.change ? 'was ' + m(b.prev.amount) : 'monthly'}</small></div></div>`;
   }).join('');
 }
+
+
+// ---------- bills calendar: what's paid, what's coming, price rises ----------
+function billStatus(b) {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0); const dn = new Date(b.next); dn.setHours(0, 0, 0, 0);
+  const days = Math.round((dn - d0) / 864e5);
+  if (b.paidThisMonth && new Date(b.next).getMonth() !== new Date().getMonth()) return { k: 'paid', t: `✓ paid ${new Date(b.last.ts).getDate()} ${MONTHS[new Date(b.last.ts).getMonth()]}`, days };
+  if (days < -5) return { k: 'late', t: `missed? ${-days} days late`, days };
+  if (days < 0) return { k: 'late', t: `due ${-days} day${days === -1 ? '' : 's'} ago`, days };
+  if (days === 0) return { k: 'soon', t: 'due today', days };
+  if (days <= 5) return { k: 'soon', t: `in ${days} day${days === 1 ? '' : 's'} · ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(b.next).getDay()]}`, days };
+  return { k: 'ok', t: `${new Date(b.next).getDate()} ${MONTHS[new Date(b.next).getMonth()]}`, days };
+}
+function openBillsCal(mo) {
+  const bills = findBills(); mo = mo || startOfMonth(new Date());
+  const y = mo.getFullYear(), mi = mo.getMonth(), first = new Date(y, mi, 1), daysIn = new Date(y, mi + 1, 0).getDate();
+  // each bill's day in the shown month
+  const onDay = {}; bills.forEach(b => { const d = new Date(b.next); let day = d.getDate();
+    if (!(d.getFullYear() === y && d.getMonth() === mi)) { const dd = b.manual ? Number(b.manual.day) : new Date(b.last.ts).getDate(); day = Math.min(daysIn, dd); }
+    (onDay[day] = onDay[day] || []).push(b); });
+  const st = (b) => billStatus(b).k, col = { paid: 'var(--good)', late: 'var(--crit)', soon: 'var(--warn)', ok: 'var(--accent)' };
+  const isNow = y === new Date().getFullYear() && mi === new Date().getMonth();
+  const cells = []; for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells.push('<i></i>');
+  for (let d = 1; d <= daysIn; d++) { const l = onDay[d] || [];
+    cells.push(`<i class="${isNow && d === new Date().getDate() ? 'today' : ''}">${d}${l.length ? `<span>${l.slice(0, 3).map(b => `<b style="background:${isNow ? col[st(b)] : 'var(--accent)'}"></b>`).join('')}</span>` : ''}</i>`); }
+  const total = bills.reduce((a, b) => a + b.amount, 0);
+  const group = (k, title) => { const l = bills.filter(b => st(b) === k || (k === 'soon' && st(b) === 'late')); return l.length ? `<div class="st-sec">${title}</div><div class="st-grp">${l.map(b => `<div class="st-row" data-bill="${esc(b.key)}"><div class="ic" style="background:${((LOOK[b.cat] || [, '#8e8e93'])[1])}33">${(LOOK[b.cat] || ['🧾'])[0]}</div><div class="tx">${esc(b.label)}${b.change ? ` <em class="flag ${b.change > 0 ? 'over' : 'fixed'}">${b.change > 0 ? '▲' : '▼'} ${m(Math.abs(b.change))}</em>` : ''}<small style="color:${col[st(b)]}">${billStatus(b).t}${b.manual ? ' · added by you' : ''}</small></div><span class="vl num">${m(b.amount)}</span></div>`).join('')}</div>` : ''; };
+  openSheet(`<div class="navbar"><button id="bcClose">Close</button><div class="nt">Bills</div><button id="bcAdd">＋ Add</button></div>
+    <div class="wi-row" style="justify-content:space-between;padding:6px 16px"><button class="chip-btn press" id="bcPrev">‹</button><b>${MONTHS_LONG[mi]} ${y}</b><button class="chip-btn press" id="bcNext">›</button></div>
+    <div class="bc-grid">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<s>${x}</s>`).join('')}${cells.join('')}</div>
+    <div class="note" style="padding:4px 16px">About ${m(total, false)} a month in ${bills.length} bill${bills.length === 1 ? '' : 's'} · <span style="color:var(--good)">●</span> paid <span style="color:var(--warn)">●</span> soon <span style="color:var(--crit)">●</span> late <span style="color:var(--accent)">●</span> later</div>
+    ${group('soon', 'Due soon')}${group('ok', 'Later this month')}${group('paid', 'Paid this month')}
+    <div class="note" style="padding:12px 16px 30px">Bills are found by themselves: the same place charging about once a month. Tap one to see its history, change it, or say it isn't a bill. Due-soon bills also show on the Home radar 3 days before.</div>`);
+  $('bcClose').onclick = closeSheet;
+  $('bcPrev').onclick = () => openBillsCal(addMonths(mo, -1));
+  $('bcNext').onclick = () => openBillsCal(addMonths(mo, 1));
+  $('bcAdd').onclick = () => openBillEdit(null, mo);
+  $('sheetBody').onclick = (e) => { const r2 = e.target.closest('[data-bill]'); if (r2) openBill(bills.find(b => b.key === r2.dataset.bill), mo); };
+}
+function openBill(b, mo) {
+  const word = b.manual ? String(b.manual.match || b.manual.name).toLowerCase() : null;
+  const hist = S.data.tx.filter(t => t.type === 'expense' && (word ? (String(txShop(t) || '') + ' ' + (t.what || '') + ' ' + (t.note || '')).toLowerCase().includes(word) : txShop(t) === b.key)).sort((a, b2) => b2.ts - a.ts).slice(0, 12);
+  const mx = Math.max(1, ...hist.map(t => t.amount));
+  openSheet(`<div class="navbar"><button id="blBack">Back</button><div class="nt">${esc(b.label)}</div><span></span></div>
+    <div class="st-f"><div class="big num" style="font-size:30px;font-weight:800">${m(b.amount)}<small style="font-size:14px;color:var(--text-2);font-weight:500"> a month</small></div>
+      <div class="note" style="margin-top:4px">${billStatus(b).t}${b.change ? ` · ${b.change > 0 ? 'went up' : 'went down'} from ${m(b.prev.amount)}` : ''}</div></div>
+    ${hist.length ? `<div class="st-sec">History</div><div class="st-grp">${hist.map(t => `<div class="st-row" style="cursor:default"><div class="tx">${new Date(t.ts).getDate()} ${MONTHS[new Date(t.ts).getMonth()]} ${new Date(t.ts).getFullYear()}</div><span style="flex:0 0 90px;height:6px;border-radius:3px;background:var(--fill);overflow:hidden"><i style="display:block;height:100%;width:${t.amount / mx * 100}%;background:var(--accent)"></i></span><span class="vl num" style="min-width:70px;text-align:right">${m(t.amount)}</span></div>`).join('')}</div>` : '<div class="note" style="padding:8px 16px">No payment found yet</div>'}
+    <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+      ${b.manual ? `<button class="chip-btn press" id="blEdit" style="padding:12px">Edit</button><button class="chip-btn press" id="blDel" style="padding:12px;color:var(--crit)">Remove this bill</button>`
+        : `<button class="chip-btn press" id="blNot" style="padding:12px;color:var(--crit)">Not a bill · stop showing it</button>`}
+    </div>`);
+  $('blBack').onclick = () => openBillsCal(mo);
+  if (b.manual) {
+    $('blEdit').onclick = () => openBillEdit(b.manual, mo);
+    $('blDel').onclick = async () => { const bs = V2.billSettings(); try { await V2.setBillSettings(bs.bills.filter(x => x.id !== b.manual.id)); render(); openBillsCal(mo); toast('Removed'); } catch (e) { toast(e); } };
+  } else $('blNot').onclick = async () => { const bs = V2.billSettings(); try { await V2.setBillSettings(null, bs.ignore.concat(b.key)); render(); openBillsCal(mo); toast('It won\'t show as a bill any more'); } catch (e) { toast(e); } };
+}
+function openBillEdit(mb, mo) {
+  const cur = mb || { name: '', amount: '', day: new Date().getDate(), cat: 'Utilities', match: '' };
+  const cats = S.data.budget.map(b => b.cat);
+  openSheet(`<div class="navbar"><button id="beBack">Back</button><div class="nt">${mb ? 'Edit bill' : 'New bill'}</div><button id="beSave">Save</button></div>
+    <div class="st-f">
+      <label>Name</label><input class="st-in" id="beName" value="${esc(cur.name)}" placeholder="e.g. Kindergarten" autocomplete="off">
+      <label>About how much ₼</label><input class="st-in" id="beAmt" type="number" inputmode="decimal" value="${esc(cur.amount)}">
+      <label>Day of the month it's due</label><input class="st-in" id="beDay" type="number" inputmode="numeric" min="1" max="28" value="${esc(cur.day)}">
+      <label>Category</label><select class="st-in" id="beCat">${cats.map(c => `<option ${c === cur.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <label>A word in the payment that shows it's paid (optional)</label><input class="st-in" id="beMatch" value="${esc(cur.match)}" placeholder="the shop name, or a word you type in the note" autocomplete="off" autocapitalize="off">
+      <div class="note" style="margin-top:8px">The bill counts as paid when a payment this month has that word (or the bill's name) in its shop, description or note.</div>
+    </div>`);
+  $('beBack').onclick = () => openBillsCal(mo);
+  $('beSave').onclick = async () => {
+    const nb = { id: (mb && mb.id) || String(Date.now()), name: $('beName').value.trim().slice(0, 40), amount: Number($('beAmt').value) || 0, day: Math.min(28, Math.max(1, Number($('beDay').value) || 1)), cat: $('beCat').value, match: $('beMatch').value.trim().toLowerCase().slice(0, 40) };
+    if (!nb.name) return toast('Give it a name');
+    const bs = V2.billSettings(); try { await V2.setBillSettings(bs.bills.filter(x => x.id !== nb.id).concat(nb)); render(); openBillsCal(mo); toast('Saved'); } catch (e) { toast(e); }
+  };
+  if (!mb) setTimeout(() => $('beName').focus(), 300);
+}
+$('billsCal').onclick = (e) => { e.preventDefault(); openBillsCal(); };
 
 // ---------- Category page: this month vs budget, trend, subcategories, places, regular vs one-off ----------
 function catPage(c) {
@@ -3373,6 +3476,8 @@ function radarFlags() {
     const h = new Date(t.ts).getHours();
     if (h < 5 && lateAll <= 4) out.push({ k: 'late-' + t.ts, e: '🌙', t: `Payment at ${String(h).padStart(2, '0')}:${String(new Date(t.ts).getMinutes()).padStart(2, '0')}`, s: `${m(t.amount)} · ${esc(label(t))} · ${new Date(t.ts).getDate()} ${MONTHS[new Date(t.ts).getMonth()]}`, row: t });
   });
+  findBills().filter(b => !(b.paidThisMonth && new Date(b.next).getMonth() !== new Date().getMonth())).forEach(b => { const d = billStatus(b).days;
+    if (d >= 0 && d <= 3) out.push({ k: 'due-' + b.key + '-' + new Date(b.next).toDateString(), e: '🗓️', t: `${esc(b.label)} · ${m(b.amount)} due ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(b.next).getDay()]}`, s: 'A regular bill · tap for its calendar', go: 'bills' }); });
   owedPeople().filter(p => p.bal >= 5 && now - p.since > 14 * 864e5).forEach(p => out.push({ k: 'owe-' + p.n + '-' + p.since + '-' + p.bal, e: '🤝', t: `${esc(p.n)} owes you ${m(p.bal)}`,
     s: `since ${new Date(p.since).getDate()} ${MONTHS[new Date(p.since).getMonth()]} · maybe a gentle reminder? (Owed to you, below)`, go: 'owe' }));
   (S.data.wishes || []).filter(w => !w.bought).forEach(w => { const i = wishInsight(w); if (i.go && i.price) out.push({ k: 'wish-' + w.id + '-' + i.price, e: '✨', t: `Wishlist: ${esc(w.name)}`, s: i.txt, wish: w.id }); });
@@ -3391,7 +3496,7 @@ function renderRadar() {
       ok.push(okB.dataset.rok); try { localStorage.setItem('v2-radar-ok', JSON.stringify(ok.slice(-300))); } catch (x) {}
       const row = okB.closest('.rd'); row.classList.add('gone'); setTimeout(renderRadar, CALM() ? 0 : 340); return; }
     const rd = e.target.closest('.rd'); if (!rd) return; e.stopPropagation();
-    const f = flags[Number(rd.dataset.i)]; if (f.go === 'review') showView('review'); else if (f.go === 'owe') $('oweCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); else if (f.wish) openWish(f.wish); else if (f.row) openEdit(f.row.row, f.row.ts);
+    const f = flags[Number(rd.dataset.i)]; if (f.go === 'review') showView('review'); else if (f.go === 'bills') openBillsCal(); else if (f.go === 'owe') $('oweCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); else if (f.wish) openWish(f.wish); else if (f.row) openEdit(f.row.row, f.row.ts);
   };
 }
 

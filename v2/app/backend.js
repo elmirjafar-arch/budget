@@ -92,6 +92,15 @@ export async function invite(person) { const { data, error } = await sb.rpc('cre
 export async function newShortcutKey(label) { const { data, error } = await sb.rpc('new_ingest_key', { p_household: D.hid, p_label: label || 'iPhone' }); if (error) throw error.message; return data; }
 export async function myKeys() { const { data } = await sb.from('ingest_keys').select('id, label, created_at, last_used_at, revoked_at').order('created_at'); return data || []; }
 export async function revokeKey(id) { const { error } = await sb.from('ingest_keys').update({ revoked_at: nowIso() }).eq('id', id); if (error) throw error.message; }
+// bills: ones added by hand, and detected ones the family said are not bills
+export function billSettings() { const st = (D.household && D.household.settings) || {}; return { bills: st.bills || [], ignore: st.billsIgnore || [] }; }
+export async function setBillSettings(bills, ignore) {
+  const s = Object.assign({}, (D.household && D.household.settings) || {});
+  if (bills) s.bills = bills.slice(0, 60); if (ignore) s.billsIgnore = ignore.slice(-200);
+  const { data, error } = await sb.from('households').update({ settings: s }).eq('id', D.hid).select().single();
+  if (error) throw error.message;
+  D.household = Object.assign({}, D.household, data && data.id ? data : {}, { settings: s }); save(); return true;
+}
 // the family's shared shortcut links (iCloud), so a new phone can install them in a tap
 export function familyShortcuts() { return ((D.household && D.household.settings && D.household.settings.shortcuts) || []).filter(x => x && x.link); }
 export async function setFamilyShortcuts(list) {
