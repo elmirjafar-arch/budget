@@ -136,6 +136,7 @@ body.scrolled .topbar .small { opacity: 1; }
 .cell.plain + .cell.plain::before { left: 18px; }
 .cell:active { background: var(--fill); }
 .ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; flex: none; line-height: 1; position: relative; }
+.ic .logo.own { padding: 0; object-fit: cover; }
 .ic .logo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; background: #fff; object-fit: contain; padding: 18%; box-sizing: border-box; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }
 .cell .mid { flex: 1; min-width: 0; }
 .cell .t1 { font-size: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
@@ -1130,13 +1131,39 @@ function shopDomain(t) {
   const s2 = String((t.where || '') + ' ' + (t.what || '')).toLowerCase();
   const hit = SHOP_LOGOS.find(([re]) => re.test(s2)); return hit ? hit[1] : '';
 }
+// the family can pick a picture for any shop (stored small, shared with the family)
+const logoKey = (t) => shopDomain(t) || String(txShop(t) || '').toLowerCase().replace(/[^a-z0-9əğıöüçş]+/g, ' ').trim().split(' ').slice(0, 2).join(' ');
+function ownLogo(t) { const l = (window.V2 && V2.getSetting && V2.getSetting('logos')) || {}; return t && typeof t === 'object' ? l[logoKey(t)] || '' : ''; }
+// logo sources: the family's own picture, then Google's, then DuckDuckGo's
+function logoImg(t, cls, style) {
+  const own = ownLogo(t); if (own) return `<img class="${cls} own" alt="" src="${own}" style="${style || ''}${cls ? '' : ';padding:0'}">`;
+  const dom = shopDomain(t); if (!dom) return '';
+  return `<img class="${cls}" alt="" loading="lazy" style="${style || ''}" src="https://www.google.com/s2/favicons?domain=${dom}&sz=128" data-alt="https://icons.duckduckgo.com/ip3/${dom}.ico" onerror="logoFail(this)" onload="if(this.naturalWidth<20)logoFail(this)">`;
+}
+window.logoFail = (img) => { if (img.dataset.alt) { const a = img.dataset.alt; delete img.dataset.alt; img.src = a; } else img.remove(); };
+async function pickLogo(t) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f), c = document.createElement('canvas'), n = 96; c.width = c.height = n;
+      const x = c.getContext('2d'), side = Math.min(bmp.width, bmp.height);
+      x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
+      x.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, n, n);
+      const url = c.toDataURL('image/jpeg', 0.85), key = logoKey(t);
+      const l = Object.assign({}, V2.getSetting('logos') || {}, { [key]: url });
+      await V2.setSetting('logos', l); render(); toast('Logo saved · it shows on every ' + (t.where || key) + ' payment'); openEdit(t.row, t.ts);
+    } catch (e) { toast(e); }
+  };
+  inp.click();
+}
+async function clearLogo(t) { const l = Object.assign({}, V2.getSetting('logos') || {}); delete l[logoKey(t)]; try { await V2.setSetting('logos', l); render(); toast('Back to the usual logo'); openEdit(t.row, t.ts); } catch (e) { toast(e); } }
 function icon(t, big) {
   const c = typeof t === 'string' ? t : t.cat;
   const [e, col] = LOOK[c] || ['🏷️', '#8e8e93'];
   const size = big ? 'width:60px;height:60px;font-size:30px;margin:0 auto 10px;' : '';
-  const dom = shopDomain(t);
-  const logo = dom ? `<img class="logo" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain=${dom}&sz=128" onerror="this.remove()" onload="if(this.naturalWidth<20)this.remove()">` : '';
-  return `<div class="ic${dom ? ' has-logo' : ''}" style="${size}background:color-mix(in srgb, ${col} 18%, transparent)">${e}${logo}</div>`;
+  const logo = logoImg(t, 'logo');
+  return `<div class="ic${logo ? ' has-logo' : ''}" style="${size}background:color-mix(in srgb, ${col} 18%, transparent)">${e}${logo}</div>`;
 }
 
 // ---------- period & filters ----------
@@ -2782,7 +2809,8 @@ function openEdit(row, ts) {
   openSheet(`<div class="navbar"><button id="eCancel">Cancel</button><div class="nt">Payment</div><button id="eSave">Save</button></div>
     <div class="amounthead">${icon(t, true)}
       <div class="a num rnd">${t.type === 'income' ? '+' : ''}${m(t.amount)}</div>
-      <div class="meta">${d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} · ${esc(isCash(t) ? 'Cash' : t.card || t.source)}</div></div>
+      <div class="meta">${d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} · ${esc(isCash(t) ? 'Cash' : t.card || t.source)}</div>
+      ${txShop(t) ? `<div style="margin-top:6px;font-size:13px"><a href="#" id="eLogo" style="color:var(--accent);text-decoration:none">${ownLogo(t) ? 'Change' : 'Choose a'} logo for ${esc(t.where || logoKey(t))}</a>${ownLogo(t) ? ' · <a href="#" id="eLogoX" style="color:var(--text-2);text-decoration:none">use the usual</a>' : ''}</div>` : ''}</div>
     <div class="ghead">Details</div>
     <div class="form">
       <label class="fr"><span>What</span><input id="eWhat" value="${esc(t.what)}" placeholder="groceries, gift…"></label>
@@ -2817,6 +2845,8 @@ function openEdit(row, ts) {
     <div class="gfoot">${byYou ? `You chose ${esc(cat0)} › ${esc(sub0)}. <a href="#" id="eReset" style="color:var(--accent);text-decoration:none">Back to automatic</a>` : `Chosen by the rules: ${esc(cat0)} › ${esc(sub0)}. Change it above if it's wrong.`}</div>
     <div class="form" style="margin-top:22px"><div class="fr danger" id="eDel">Delete payment</div></div>`);
   $('eCancel').onclick = closeSheet;
+  if ($('eLogo')) $('eLogo').onclick = (e) => { e.preventDefault(); pickLogo(t); };
+  if ($('eLogoX')) $('eLogoX').onclick = (e) => { e.preventDefault(); clearLogo(t); };
   if ($('eSplit')) $('eSplit').onclick = (e) => { e.preventDefault(); openSplit(t); };
   let reset = false;
   const fillSubs = () => {
@@ -4552,8 +4582,7 @@ function showIsland(t, more) {
   const el = $('island');
   const other = (window.V2 && V2.family && (V2.family().members || []).find(x => x.person !== V2.family().person) || {}).person || 'Parvin';
   const who = t.by === 'Wife' ? other : 'You';
-  const dom = shopDomain(t);
-  el.innerHTML = `<div class="isl-ic" style="background:${(LOOK[t.cat] || [, '#8e8e93'])[1]};position:relative">${(LOOK[t.cat] || ['💳'])[0]}${dom ? `<img alt="" src="https://www.google.com/s2/favicons?domain=${dom}&sz=128" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;border-radius:50%;background:#fff;padding:9px;box-sizing:border-box">` : ''}</div>
+  el.innerHTML = `<div class="isl-ic" style="background:${(LOOK[t.cat] || [, '#8e8e93'])[1]};position:relative">${(LOOK[t.cat] || ['💳'])[0]}${logoImg(t, '', 'position:absolute;inset:0;width:100%;height:100%;border-radius:50%;background:#fff;object-fit:contain;box-sizing:border-box')}</div>
     <div class="isl-tx"><b>${esc(t.where || t.what || t.cat)}</b><small>${esc(who)} · ${esc(t.cat)}${more > 0 ? ` · +${more} more` : ''}</small></div>
     <div class="isl-amt num ${t.type === 'income' ? 'in' : ''}">${t.type === 'income' ? '+' : '−'}${m(t.amount)}</div>`;
   el.onclick = () => { hideIsland(); openEdit(t.row, t.ts); };

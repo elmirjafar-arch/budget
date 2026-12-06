@@ -92,6 +92,15 @@ export async function invite(person) { const { data, error } = await sb.rpc('cre
 export async function newShortcutKey(label) { const { data, error } = await sb.rpc('new_ingest_key', { p_household: D.hid, p_label: label || 'iPhone' }); if (error) throw error.message; return data; }
 export async function myKeys() { const { data } = await sb.from('ingest_keys').select('id, label, created_at, last_used_at, revoked_at').order('created_at'); return data || []; }
 export async function revokeKey(id) { const { error } = await sb.from('ingest_keys').update({ revoked_at: nowIso() }).eq('id', id); if (error) throw error.message; }
+// any small family setting (shop logos chosen by the family, …)
+export function getSetting(k) { return ((D.household && D.household.settings) || {})[k]; }
+export async function setSetting(k, v) {
+  const s = Object.assign({}, (D.household && D.household.settings) || {}, { [k]: v });
+  if (JSON.stringify(s).length > 400000) throw 'Too much saved · remove a few logos first';
+  const { data, error } = await sb.from('households').update({ settings: s }).eq('id', D.hid).select().single();
+  if (error) throw error.message;
+  D.household = Object.assign({}, D.household, data && data.id ? data : {}, { settings: s }); save(); return true;
+}
 // bills: ones added by hand, and detected ones the family said are not bills
 export function billSettings() { const st = (D.household && D.household.settings) || {}; return { bills: st.bills || [], ignore: st.billsIgnore || [] }; }
 export async function setBillSettings(bills, ignore) {
