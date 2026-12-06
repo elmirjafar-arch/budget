@@ -462,6 +462,35 @@ html[data-vt-dir="back"]::view-transition-old(root) { animation: vtOutR .3s cubi
 html[data-vt-dir="back"]::view-transition-new(root) { animation: vtInL .3s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes vtOutL { to { opacity: 0; transform: translateX(-28px); } } @keyframes vtInR { from { opacity: 0; transform: translateX(28px); } }
 @keyframes vtOutR { to { opacity: 0; transform: translateX(28px); } } @keyframes vtInL { from { opacity: 0; transform: translateX(-28px); } }
+/* ---------- R11 liquid-glass tab bar ---------- */
+.tabs.lg { position: relative; isolation: isolate; border: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.28)) , color-mix(in srgb, var(--bg) 35%, transparent);
+  backdrop-filter: blur(14px) saturate(200%) brightness(1.06); -webkit-backdrop-filter: blur(14px) saturate(200%) brightness(1.06);
+  box-shadow: 0 12px 34px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.06), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(255,255,255,.25), inset 0 0 0 .5px rgba(255,255,255,.5);
+  transition: transform .45s cubic-bezier(.3,1.3,.45,1), padding .35s; transform-origin: 50% 100%; touch-action: pan-y; }
+/* the glass edge: a thin bright rim, brighter at the top-left like light hitting it */
+.tabs.lg::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+  background: linear-gradient(140deg, rgba(255,255,255,.95), rgba(255,255,255,.15) 35%, rgba(255,255,255,.05) 60%, rgba(255,255,255,.6));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.tabs.lg::after { content: ''; position: absolute; left: 12%; right: 12%; top: 1px; height: 40%; border-radius: 999px; pointer-events: none; z-index: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0)); opacity: .55; }
+:root[data-theme="dark"] .tabs.lg { background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), rgba(30,30,32,.45); box-shadow: 0 12px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 .5px rgba(255,255,255,.12); }
+:root[data-theme="dark"] .tabs.lg::after { opacity: .18; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .tabs.lg { background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), rgba(30,30,32,.45); box-shadow: 0 12px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 .5px rgba(255,255,255,.12); } :root:where(:not([data-theme="light"])) .tabs.lg::after { opacity: .18; } }
+.tabs.lg .tab { z-index: 1; background: none !important; transition: color .3s; }
+/* the lens: a drop of glass that slides (and can be dragged) to the chosen tab */
+.lens { position: absolute; top: 4px; bottom: 4px; left: 0; width: 60px; border-radius: 999px; z-index: 0; pointer-events: none;
+  background: radial-gradient(120% 120% at 50% 0%, rgba(255,255,255,.75), rgba(255,255,255,.18) 55%, rgba(255,255,255,.08)), color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.95), inset 0 -2px 4px rgba(0,0,0,.05), inset 0 0 0 .5px rgba(255,255,255,.6), 0 3px 10px rgba(0,0,0,.08);
+  backdrop-filter: saturate(170%) brightness(1.08); -webkit-backdrop-filter: saturate(170%) brightness(1.08);
+  transition: transform .55s cubic-bezier(.3,1.35,.45,1), width .55s cubic-bezier(.3,1.35,.45,1), scale .3s cubic-bezier(.3,1.5,.5,1); }
+:root[data-theme="dark"] .lens { background: radial-gradient(120% 120% at 50% 0%, rgba(255,255,255,.28), rgba(255,255,255,.06) 60%), color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 0 1px 1px rgba(255,255,255,.35), inset 0 0 0 .5px rgba(255,255,255,.15); }
+.lens.drag { transition: width .3s, scale .3s cubic-bezier(.3,1.5,.5,1); scale: 1.12 1.18; }
+/* scrolling down shrinks the bar to icons; scrolling up brings it back */
+body.dock-min .tabs.lg { transform: scale(.9) translateY(4px); }
+body.dock-min .tabs.lg .tab { font-size: 0; gap: 0; padding: 8px 0; }
+body.dock-min .fab { transform: scale(.88); } .fab { transition: transform .45s cubic-bezier(.3,1.3,.45,1); }
+@media (prefers-reduced-motion: reduce) { .lens, .tabs.lg { transition: none; } }
 /* ---------- switch ---------- */
 .sw { position: relative; width: 51px; height: 31px; flex: none; } .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
 .sw i { position: absolute; inset: 0; border-radius: 99px; background: var(--fill); transition: background .2s; }
@@ -952,7 +981,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
 <div class="island" id="island" hidden role="status"></div>
 <nav class="dock">
   <div class="wrap">
-    <div class="tabs glass" role="tablist">
+    <div class="tabs glass lg" role="tablist" id="tabBar"><i class="lens" id="tabLens" aria-hidden="true"></i>
       <button class="tab" role="tab" data-v="overview" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Home<span class="badge" id="reviewBadge" hidden></span></button>
       <button class="tab" role="tab" data-v="trends" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Spending</button>
       <button class="tab" role="tab" data-v="tx" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>Payments</button>
@@ -3163,6 +3192,7 @@ function showViewNow(v, fromBack) {
   if (!fromBack && S.view && S.view !== v) (S.hist = S.hist || []).push(S.view);
   S.view = v;
   document.querySelectorAll('.tab[data-v]').forEach(x => x.setAttribute('aria-selected', x.dataset.v === v));
+  placeLens();
   document.querySelectorAll('.view').forEach(x => x.hidden = x.id !== 'v-' + S.view);
   render(); window.scrollTo(0, 0);
 }
@@ -4423,6 +4453,38 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('.tab, .press, .chip-btn, .seg2 button, .navbar button, [data-row], .st-row, .rd .ok, .cell, label.sw, #addBtn, .fixme')) haptic();
 }, true);
 
+
+// ---------- R11 liquid-glass tab bar: the lens slides to the chosen tab, and can be dragged across ----------
+function placeLens(x) {
+  const lens = $('tabLens'), bar = $('tabBar'); if (!lens || !bar) return;
+  const sel = bar.querySelector('.tab[aria-selected="true"]'); if (!sel && x == null) return;
+  const w = (sel || bar.querySelector('.tab')).offsetWidth;
+  const left = x != null ? Math.max(4, Math.min(bar.clientWidth - w - 4, x - w / 2)) : sel.offsetLeft;
+  lens.style.width = w + 'px'; lens.style.transform = `translateX(${left}px)`;
+}
+(function lensDrag() {
+  const bar = $('tabBar'); if (!bar) return;
+  let down = null, dragging = false, eatClick = false, lastTab = null;
+  const tabAt = (x) => [...bar.querySelectorAll('.tab')].find(t => { const r = t.getBoundingClientRect(); return x >= r.left && x <= r.right; });
+  bar.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; dragging = false; lastTab = tabAt(e.clientX); });
+  bar.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    if (!dragging && Math.abs(e.clientX - down.x) > 8 && Math.abs(e.clientX - down.x) > Math.abs(e.clientY - down.y)) { dragging = true; $('tabLens').classList.add('drag'); try { bar.setPointerCapture(e.pointerId); } catch (x) {} }
+    if (!dragging) return;
+    placeLens(e.clientX - bar.getBoundingClientRect().left);
+    const t = tabAt(e.clientX); if (t && t !== lastTab) { lastTab = t; bar.querySelectorAll('.tab').forEach(b => b.style.color = b === t ? 'var(--accent)' : 'var(--text)'); }
+  });
+  const end = (e) => {
+    if (!down) return; const was = dragging; down = null; dragging = false;
+    $('tabLens').classList.remove('drag'); bar.querySelectorAll('.tab').forEach(b => b.style.color = '');
+    if (was) { eatClick = true; setTimeout(() => { eatClick = false; }, 80); const t = tabAt(e.clientX); haptic(); if (t && t.dataset.v !== S.view) showView(t.dataset.v); else placeLens(); }
+  };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('click', (e) => { if (eatClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+  addEventListener('resize', () => placeLens());
+  requestAnimationFrame(() => placeLens());
+})();
+
 // ---------- gestures (like iPhone apps) ----------
 // Back: closes the open page or sheet, steps out of a donut drill-down, then returns to the previous tab.
 function goBack() {
@@ -4551,6 +4613,8 @@ const onScroll = () => {
     titleRaf = 0;
     const y = window.scrollY, lt = $('largeTitle'), st = $('smallTitle');
     document.body.classList.toggle('scrolled', y > 34);
+    const dy = y - (S._lastY || 0); S._lastY = y;
+    if (dy > 6 && y > 140) document.body.classList.add('dock-min'); else if (dy < -6 || y < 60) document.body.classList.remove('dock-min');
     if (CALM()) return;
     if (y < 0) { lt.style.transform = `scale(${1 + Math.min(0.12, -y / 450)})`; lt.style.opacity = ''; }
     else { const p = Math.min(1, y / 44); lt.style.transform = `translateY(${Math.min(y, 44) * 0.25}px) scale(${1 - p * 0.08})`; lt.style.opacity = String(1 - p * 1.1); }
