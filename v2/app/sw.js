@@ -1,7 +1,7 @@
 // Keeps the app on the phone so it opens instantly and offline: shows the saved copy at once, checks for a newer
 // version in the background, and tells the app when there is one (the app then reloads itself once).
 // The family's data does not go through here (the app keeps it and syncs it with the database).
-const CACHE = 'budget-v2-shell-4';
+const CACHE = 'budget-v2-shell-5';
 const SHELL = ['./', './index.html', './manifest.json', './backend.js', './ui.js', '../shared/readers.js', '../shared/logic.js', '../shared/import.js', '../../icon-192.png', '../../apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -40,5 +40,19 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => saved);
     if (saved) { e.waitUntil(fresh); return saved; }
     return fresh;
+  }));
+});
+
+// ---- push notifications (weekly & monthly report) ----
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Budget', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Budget', { body: d.body || '', tag: d.tag || 'budget', data: { url: d.url || '/v2/app/' }, icon: '/icon-192.png', badge: '/icon-192.png' }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/v2/app/', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) if (c.url.startsWith(self.location.origin + '/v2/app/')) { c.postMessage({ type: 'open', url }); return c.focus(); }
+    return self.clients.openWindow(url);
   }));
 });

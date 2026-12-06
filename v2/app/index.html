@@ -433,6 +433,11 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .pst-wrap { display: flex; justify-content: center; padding: 6px 16px 10px; }
 .pst-wrap canvas { width: min(62vw, 300px); aspect-ratio: 1170 / 2532; height: auto; border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 .pst-opts { padding: 0 16px; } .pst-opts .seg2 { margin: 6px 0; }
+/* ---------- switch ---------- */
+.sw { position: relative; width: 51px; height: 31px; flex: none; } .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+.sw i { position: absolute; inset: 0; border-radius: 99px; background: var(--fill); transition: background .2s; }
+.sw i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; }
+.sw input:checked + i { background: #34c759; } .sw input:checked + i::after { transform: translateX(20px); }
 /* ---------- bills calendar ---------- */
 .bc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 6px 12px 8px; text-align: center; }
 .bc-grid s { text-decoration: none; font-size: 11px; color: var(--text-2); font-weight: 600; }
@@ -3263,6 +3268,7 @@ function openSettings(focus) {
   const q = (S.stRuleQ || '').toLowerCase();
   const rules = st.rules.filter(x => !q || (x.keyword + ' ' + x.cat + ' ' + x.sub + ' ' + x.display).toLowerCase().includes(q));
   openSheet(`<div class="navbar"><span></span><div class="nt">Settings</div><button id="stDone">Done</button></div>
+    <div class="st-sec">Notifications</div><div class="st-grp" id="stPush"><div class="st-row" style="cursor:default;color:var(--text-2)">Checking…</div></div>
     <div class="st-sec">Family</div><div class="st-grp">
       ${row('data-st="family"', '🏠', esc(st.family || 'Family'), 'Family name', '', '')}
       ${st.people.map(p => row(`data-st="person" data-v="${esc(p.person)}"`, '👤', esc(p.person) + (p.me ? ' (you)' : ''), p.role === 'owner' ? 'owner' : 'member', '', '')).join('')}
@@ -3298,6 +3304,24 @@ function openSettings(focus) {
     else if (k === 'newrule') openRuleSet(st, null);
   };
   if (focus === 'rules') $('stRuleQ').scrollIntoView({ block: 'start' });
+  paintPush();
+}
+// weekly (Sunday 20:00) and monthly (1st, 09:00) report as a notification on this phone
+async function paintPush() {
+  const box = $('stPush'); if (!box) return;
+  let ps; try { ps = await V2.pushStatus(); } catch (e) { ps = { can: false }; }
+  if (!$('stPush')) return;
+  const tog = (k, on, t, sub) => `<div class="st-row" style="cursor:default"><div class="tx">${t}<small>${sub}</small></div><label class="sw"><input type="checkbox" data-pp="${k}" ${on ? 'checked' : ''}><i></i></label></div>`;
+  if (!ps.can || !ps.standalone) { box.innerHTML = `<div class="st-row" style="cursor:default;display:block"><b>Weekly &amp; monthly report</b><small style="white-space:normal">Notifications work in the app on your Home Screen (iPhone: Safari → Share → Add to Home Screen, iOS 16.4 or newer). Open the app from there and turn them on here.</small></div>`; return; }
+  if (!ps.on) { box.innerHTML = `<div class="st-row add" id="ppOn">🔔 Turn on the weekly &amp; monthly report</div><div class="st-row" style="cursor:default;display:block"><small style="white-space:normal">Sunday evening: your week, top categories and what's left this month. On the 1st: the month against your budget, the biggest change, and your Money Wrapped.</small></div>`;
+    $('ppOn').onclick = async () => { try { await V2.pushEnable(); toast('🔔 On · first report on Sunday evening'); paintPush(); } catch (e) { toast(e); } }; return; }
+  box.innerHTML = tog('week', ps.prefs.week !== false, 'Weekly report', 'Sundays at 20:00') + tog('month', ps.prefs.month !== false, 'Monthly report', 'The 1st at 09:00, with Money Wrapped')
+    + `<div class="st-row" style="gap:8px;cursor:default"><button class="chip-btn press" id="ppTestW" style="flex:1;padding:9px">Preview week</button><button class="chip-btn press" id="ppTestM" style="flex:1;padding:9px">Preview month</button></div>`
+    + `<div class="st-row" id="ppOff" style="color:var(--crit)">Turn off on this phone</div>`;
+  box.onchange = async (e) => { const c = e.target.closest('[data-pp]'); if (!c) return; const pr = Object.assign({ week: true, month: true }, ps.prefs, { [c.dataset.pp]: c.checked }); try { await V2.pushPrefs(pr); ps.prefs = pr; toast('Saved'); } catch (x) { toast(x); } };
+  const test = async (k) => { try { const j = await V2.pushTest(k); toast(j.sent ? 'Sent · it arrives in a few seconds' : 'Nothing to send'); } catch (x) { toast(x); } };
+  $('ppTestW').onclick = () => test('week'); $('ppTestM').onclick = () => test('month');
+  $('ppOff').onclick = async () => { try { await V2.pushDisable(); toast('Off on this phone'); paintPush(); } catch (x) { toast(x); } };
 }
 function openCardSet(st, c) {
   let who = c.person || '';
@@ -4392,6 +4416,12 @@ function keepPending() {
   });
 }
 function showViews() { $('loading').hidden = true; document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + S.view); }
+// a tapped notification asks for a screen
+function openFromUrl(u) {
+  try { const q = new URL(u || location.href).searchParams.get('open');
+    if (q === 'wrapped' && S.data) { const pm = addMonths(startOfMonth(new Date()), -1); setTimeout(() => openWrapped(pm), 400); history.replaceState(null, '', location.pathname); } } catch (e) {}
+}
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'open') openFromUrl(e.data.url); });
 async function load(quiet) {
   if (!S.data) {
     const c = readCache();
@@ -4405,6 +4435,7 @@ async function load(quiet) {
     keepPending();
     showViews();
     render();
+    if (!S._openedUrl) { S._openedUrl = true; openFromUrl(); }
     setSync('ok');
     if (quiet) toast('Up to date');
   } catch (e) {

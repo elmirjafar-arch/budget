@@ -787,3 +787,39 @@ export function readReceipt(text) { return API.apiReadReceipt(text); }
 
 // everything the Settings screen lists
 export function settings() { return API.apiSettings(); }
+
+// ---------- push notifications (weekly & monthly report) ----------
+const VAPID_PUBLIC = 'BGJs5MnBq7bXKpn4WSVNnIj-tHWPvqxZFDoGSJFF8PcK7CjjJ5Lcf0F8VYlvY-jf8MV4e1gVf77pVdD-J9q4ghM';
+const b64u = (s) => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); };
+export async function pushStatus() {
+  const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (!can) return { can, standalone, on: false };
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  let prefs = { week: true, month: true };
+  if (sub) { const { data } = await sb.from('push_subscriptions').select('prefs').eq('endpoint', sub.endpoint).maybeSingle(); if (data) prefs = data.prefs; else return { can, standalone, on: false, perm: Notification.permission }; }
+  return { can, standalone, on: !!sub, prefs, perm: Notification.permission };
+}
+export async function pushEnable(prefs) {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw 'Notifications are blocked · iPhone Settings → Notifications → Budget → Allow';
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) });
+  const j = sub.toJSON();
+  const { error } = await sb.from('push_subscriptions').upsert({ household_id: D.hid, user_id: D.uid, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, prefs: prefs || { week: true, month: true } }, { onConflict: 'endpoint' });
+  if (error) throw error.message; return true;
+}
+export async function pushPrefs(prefs) {
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) throw 'Notifications are off';
+  const { error } = await sb.from('push_subscriptions').update({ prefs }).eq('endpoint', sub.endpoint); if (error) throw error.message; return true;
+}
+export async function pushDisable() {
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  if (sub) { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  return true;
+}
+export async function pushTest(kind) {
+  const { data } = await sb.auth.getSession(); const tok = data.session && data.session.access_token;
+  const r = await fetch(CONF.url + '/functions/v1/report', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: CONF.key }, body: JSON.stringify({ kind, test: true }) });
+  const j = await r.json().catch(() => ({})); if (!j.ok) throw j.error || 'Could not send'; return j;
+}
