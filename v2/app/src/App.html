@@ -51,11 +51,11 @@ button { -webkit-user-select: none; user-select: none; }
   background: transparent; transition: background .2s, border-color .2s; border-bottom: .5px solid transparent; }
 body.scrolled .topbar { background: var(--glass); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom-color: var(--sep); }
 .topbar .wrap { height: 48px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: relative; }
-.topbar .small { position: absolute; left: 0; right: 0; text-align: left; padding-left: 4px; font-weight: 600; font-size: 17px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.topbar .small { position: absolute; left: 0; right: 0; text-align: left; padding-left: 4px; font-weight: 600; font-size: 17px; opacity: 0; pointer-events: none; will-change: transform, opacity; }
 body.scrolled .topbar .small { opacity: 1; }
 .circle { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fill); display: grid; place-items: center; cursor: pointer; position: relative; z-index: 1; }
 .circle svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.large { font-size: 34px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; margin: 0 0 2px; }
+.large { font-size: 34px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; margin: 0 0 2px; transform-origin: left bottom; will-change: transform, opacity; }
 .lsub { color: var(--text-2); font-size: 15px; margin-bottom: 14px; }
 
 /* segmented control */
@@ -127,7 +127,8 @@ body.scrolled .topbar .small { opacity: 1; }
 .cell + .cell::before { content: ""; position: absolute; top: 0; right: 0; left: 64px; border-top: .5px solid var(--sep); }
 .cell.plain + .cell.plain::before { left: 18px; }
 .cell:active { background: var(--fill); }
-.ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; flex: none; line-height: 1; }
+.ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; flex: none; line-height: 1; position: relative; }
+.ic .logo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; background: #fff; object-fit: contain; padding: 18%; box-sizing: border-box; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }
 .cell .mid { flex: 1; min-width: 0; }
 .cell .t1 { font-size: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
 .cell .t1 span { overflow: hidden; text-overflow: ellipsis; }
@@ -425,6 +426,10 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .pst-wrap { display: flex; justify-content: center; padding: 6px 16px 10px; }
 .pst-wrap canvas { width: min(62vw, 300px); aspect-ratio: 1170 / 2532; height: auto; border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 .pst-opts { padding: 0 16px; } .pst-opts .seg2 { margin: 6px 0; }
+/* ---------- R8 rolling digits ---------- */
+.odo { display: inline-block; height: 1.15em; line-height: 1.15em; overflow: hidden; vertical-align: top; }
+.odo-s { display: flex; flex-direction: column; transition: transform .9s cubic-bezier(.2,.9,.25,1.05); } .odo-s i { font-style: normal; height: 1.15em; line-height: 1.15em; }
+.odo-c { display: inline-block; height: 1.15em; line-height: 1.15em; vertical-align: top; }
 /* ---------- R4 live island ---------- */
 .island { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; z-index: 60; transform: translateX(-50%); background: #000; color: #fff;
   border-radius: 28px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 8px; width: 126px; height: 36px; overflow: hidden; cursor: pointer;
@@ -1099,11 +1104,32 @@ const LOOK = {
   'Uncategorized': ['❓', '#ff9500'], 'Savings & investing': ['📈', '#34c759'], 'Debt repayment': ['💳', '#007aff'],
   'Income': ['💰', '#34c759'], 'Paid for others': ['🤝', '#5ac8fa'], 'Cash': ['💵', '#34c759'], 'Own transfer': ['🔄', '#8e8e93'],
 };
+// R10: well-known shops and services get their real logo (the emoji stays underneath if the logo can't load)
+const SHOP_LOGOS = [
+  [/bazar ?store/, 'bazarstore.az'], [/bravo/, 'bravosupermarket.az'], [/araz/, 'arazmarket.az'], [/rahat/, 'rahatmarket.az'], [/\boba\b/, 'oba.az'],
+  [/neptun/, 'neptun.az'], [/al ?market/, 'almarket.az'], [/spar\b/, 'spar.az'], [/wolt/, 'wolt.com'], [/bolt/, 'bolt.eu'], [/yango/, 'yango.com'], [/uber/, 'uber.com'],
+  [/azercell/, 'azercell.com'], [/bakcell/, 'bakcell.com'], [/\bnar\b|nar mobile/, 'nar.az'], [/azerishiq/, 'azerishiq.az'], [/azersu/, 'azersu.az'], [/azeri?qaz|azerigaz/, 'azeriqaz.az'],
+  [/azparking/, 'azparking.az'], [/metro/, 'metro.gov.az'], [/netflix/, 'netflix.com'], [/spotify/, 'spotify.com'], [/youtube/, 'youtube.com'], [/google/, 'google.com'],
+  [/apple\.com|itunes|app ?store/, 'apple.com'], [/icloud/, 'icloud.com'], [/chatgpt|openai/, 'openai.com'], [/claude|anthropic/, 'anthropic.com'], [/amazon/, 'amazon.com'],
+  [/aliexpress/, 'aliexpress.com'], [/temu/, 'temu.com'], [/trendyol/, 'trendyol.com'], [/expargo/, 'expargo.com'], [/zara/, 'zara.com'], [/\bh ?& ?m\b/, 'hm.com'],
+  [/lc ?waikiki/, 'lcwaikiki.com'], [/defacto/, 'defacto.com'], [/mango/, 'mango.com'], [/bershka/, 'bershka.com'], [/pull ?& ?bear/, 'pullandbear.com'], [/koton/, 'koton.com'],
+  [/kontakt/, 'kontakt.az'], [/irshad/, 'irshad.az'], [/baku ?electronics/, 'bakuelectronics.az'], [/zeytun/, 'zeytunaptek.az'], [/mcdonald/, 'mcdonalds.com'], [/kfc/, 'kfc.com'],
+  [/starbucks/, 'starbucks.com'], [/gloria jean/, 'gloriajeans.com'], [/papa john/, 'papajohns.com'], [/domino/, 'dominos.com'], [/burger king/, 'burgerking.com'],
+  [/azpetrol/, 'azpetrol.com'], [/socar/, 'socar.az'], [/lukoil/, 'lukoil.com'], [/birbank/, 'birbank.az'], [/\babb\b/, 'abb-bank.az'], [/kapital ?bank/, 'kapitalbank.az'],
+  [/push30/, 'push30.az'], [/the entertainer/, 'thetoyshop.com'], [/ikea/, 'ikea.com'], [/decathlon/, 'decathlon.com'],
+];
+function shopDomain(t) {
+  if (!t || typeof t !== 'object') return '';
+  const s2 = String((t.where || '') + ' ' + (t.what || '')).toLowerCase();
+  const hit = SHOP_LOGOS.find(([re]) => re.test(s2)); return hit ? hit[1] : '';
+}
 function icon(t, big) {
   const c = typeof t === 'string' ? t : t.cat;
   const [e, col] = LOOK[c] || ['🏷️', '#8e8e93'];
   const size = big ? 'width:60px;height:60px;font-size:30px;margin:0 auto 10px;' : '';
-  return `<div class="ic" style="${size}background:color-mix(in srgb, ${col} 18%, transparent)">${e}</div>`;
+  const dom = shopDomain(t);
+  const logo = dom ? `<img class="logo" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain=${dom}&sz=128" onerror="this.remove()" onload="if(this.naturalWidth<20)this.remove()">` : '';
+  return `<div class="ic${dom ? ' has-logo' : ''}" style="${size}background:color-mix(in srgb, ${col} 18%, transparent)">${e}${logo}</div>`;
 }
 
 // ---------- period & filters ----------
@@ -2079,9 +2105,26 @@ function motionAfterRender() {
   } else { S._motionKey = k; }
 }
 // numbers roll up to their value
+// R8: numbers roll digit by digit like a clock (each digit is a little 0–9 strip that slides), then turn back into plain text
+function rollNum(el, from) {
+  const txt = el.textContent; if (!/\d/.test(txt) || el.dataset.rolling) return;
+  const digits = [...txt], prev = [...String(from || '')].filter(ch => /\d/.test(ch));
+  let di = digits.filter(ch => /\d/.test(ch)).length - prev.length;   // line the old number up from the right
+  let k = 0, n = digits.filter(ch => /\d/.test(ch)).length;
+  el.dataset.rolling = '1';
+  el.innerHTML = digits.map((ch) => {
+    if (!/\d/.test(ch)) return `<span class="odo-c">${esc(ch)}</span>`;
+    const pi = k - di, start = pi >= 0 && prev[pi] !== undefined ? +prev[pi] : 0; k++;
+    return `<span class="odo"><span class="odo-s" data-to="${ch}" style="transform:translateY(${-start}em);transition-delay:${(n - k) * 45}ms">${'0123456789'.split('').map(d => `<i>${d}</i>`).join('')}</span></span>`;
+  }).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('.odo-s').forEach(s2 => { s2.style.transform = `translateY(${-s2.dataset.to}em)`; })));
+  setTimeout(() => { if (el.dataset.rolling) { delete el.dataset.rolling; el.textContent = txt; } }, 1300 + n * 45);
+}
 function countUp(root) {
   if (!root || CALM()) return;
-  root.querySelectorAll('.num.rnd, #dnCenter b, #heroSpent').forEach(el => {
+  const roll = root.querySelectorAll('#heroSpent, .num.rnd');
+  if (roll.length) { roll.forEach(el => rollNum(el)); }
+  root.querySelectorAll('#dnCenter b').forEach(el => {
     const txt = el.textContent, m = txt.match(/-?[\d,]+(\.\d+)?/);
     if (!m) return;
     const target = parseFloat(m[0].replace(/,/g, '')), dec = (m[1] || '').length - (m[1] ? 1 : 0);
@@ -2090,7 +2133,7 @@ function countUp(root) {
     const fmt = (v) => pre + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + post;
     let last = fmt(0);
     const step = (now) => {
-      if (el.textContent !== last) return;            // the screen redrew this number meanwhile: leave it
+      if (el.textContent !== last) return;
       const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
       last = p < 1 ? fmt(target * e) : txt; el.textContent = last;
       if (p < 1) requestAnimationFrame(step);
@@ -2376,7 +2419,9 @@ function renderOverview(rows, spend) {
   const showLeft = !!budget && S.hero !== 'spent';
   const what = selOn() ? ' · ' + selLabel() : '';
   $('heroLabel').textContent = showLeft ? (total <= budget ? 'Left to spend' : 'Over budget') + what : 'Spent' + what;
-  $('heroSpent').textContent = showLeft ? m(Math.abs(budget - total)) : m(total);
+  { const hs = $('heroSpent'), nv = showLeft ? m(Math.abs(budget - total)) : m(total), was = S._heroTxt;
+    delete hs.dataset.rolling; hs.textContent = nv; S._heroTxt = nv;
+    if (was && was !== nv && !CALM()) rollNum(hs, was); }   // a new payment rolls the big number from its old value
   $('heroSpent').style.color = showLeft && total > budget ? 'var(--crit)' : '';
   const bar = $('heroBar'), fill = bar.querySelector('i'), pace = bar.querySelector('b');
   const st = $('heroStatus');
@@ -4461,7 +4506,21 @@ $('themeBtn').onclick = () => {
 // Light by default; the moon button switches to dark and remembers it.
 document.documentElement.dataset.theme = 'light';
 try { const th = localStorage.getItem('theme'); if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th; } catch (e) {}
-const onScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 34);
+// R7: the large title shrinks and fades as you scroll, the small one slides into the glass bar; pulling down stretches it a little
+let titleRaf = 0;
+const onScroll = () => {
+  if (titleRaf) return;
+  titleRaf = requestAnimationFrame(() => {
+    titleRaf = 0;
+    const y = window.scrollY, lt = $('largeTitle'), st = $('smallTitle');
+    document.body.classList.toggle('scrolled', y > 34);
+    if (CALM()) return;
+    if (y < 0) { lt.style.transform = `scale(${1 + Math.min(0.12, -y / 450)})`; lt.style.opacity = ''; }
+    else { const p = Math.min(1, y / 44); lt.style.transform = `translateY(${Math.min(y, 44) * 0.25}px) scale(${1 - p * 0.08})`; lt.style.opacity = String(1 - p * 1.1); }
+    const q = Math.max(0, Math.min(1, (y - 26) / 18));
+    st.style.opacity = String(q); st.style.transform = `translateY(${(1 - q) * 8}px)`;
+  });
+};
 window.addEventListener('scroll', onScroll, { passive: true });
 
 // changes still waiting to be sent stay visible on top of fresh data
@@ -4486,7 +4545,8 @@ function showIsland(t, more) {
   const el = $('island');
   const other = (window.V2 && V2.family && (V2.family().members || []).find(x => x.person !== V2.family().person) || {}).person || 'Parvin';
   const who = t.by === 'Wife' ? other : 'You';
-  el.innerHTML = `<div class="isl-ic" style="background:${(LOOK[t.cat] || [, '#8e8e93'])[1]}">${(LOOK[t.cat] || ['💳'])[0]}</div>
+  const dom = shopDomain(t);
+  el.innerHTML = `<div class="isl-ic" style="background:${(LOOK[t.cat] || [, '#8e8e93'])[1]};position:relative">${(LOOK[t.cat] || ['💳'])[0]}${dom ? `<img alt="" src="https://www.google.com/s2/favicons?domain=${dom}&sz=128" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;border-radius:50%;background:#fff;padding:9px;box-sizing:border-box">` : ''}</div>
     <div class="isl-tx"><b>${esc(t.where || t.what || t.cat)}</b><small>${esc(who)} · ${esc(t.cat)}${more > 0 ? ` · +${more} more` : ''}</small></div>
     <div class="isl-amt num ${t.type === 'income' ? 'in' : ''}">${t.type === 'income' ? '+' : '−'}${m(t.amount)}</div>`;
   el.onclick = () => { hideIsland(); openEdit(t.row, t.ts); };
