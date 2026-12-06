@@ -92,6 +92,16 @@ export async function invite(person) { const { data, error } = await sb.rpc('cre
 export async function newShortcutKey(label) { const { data, error } = await sb.rpc('new_ingest_key', { p_household: D.hid, p_label: label || 'iPhone' }); if (error) throw error.message; return data; }
 export async function myKeys() { const { data } = await sb.from('ingest_keys').select('id, label, created_at, last_used_at, revoked_at').order('created_at'); return data || []; }
 export async function revokeKey(id) { const { error } = await sb.from('ingest_keys').update({ revoked_at: nowIso() }).eq('id', id); if (error) throw error.message; }
+// the family's shared shortcut links (iCloud), so a new phone can install them in a tap
+export function familyShortcuts() { return ((D.household && D.household.settings && D.household.settings.shortcuts) || []).filter(x => x && x.link); }
+export async function setFamilyShortcuts(list) {
+  const clean = (list || []).map(x => ({ name: String(x.name || '').trim().slice(0, 40), link: String(x.link || '').trim() }))
+    .filter(x => x.name && /^https:\/\/(www\.)?icloud\.com\/shortcuts\/[0-9a-f]{20,}/i.test(x.link)).slice(0, 12);
+  const s = Object.assign({}, (D.household && D.household.settings) || {}, { shortcuts: clean });
+  const { data, error } = await sb.from('households').update({ settings: s }).eq('id', D.hid).select().single();
+  if (error) throw error.message;
+  D.household = Object.assign({}, D.household, data && data.id ? data : {}, { settings: s }); save(); return clean;
+}
 export function family() { return { hid: D.hid, person: D.person, members: D.members, name: D.household && D.household.name }; }
 
 // ---------------- catching up with the server ----------------
@@ -344,7 +354,7 @@ const API = {
     s.pay = Math.max(0, Math.round(Number(v) || 0));
     const { data, error } = await sb.from('households').update({ settings: s }).eq('id', D.hid).select().single();
     if (error) throw error.message;
-    D.household = data; save();
+    D.household = Object.assign({}, D.household, data && data.id ? data : {}, { settings: s }); save();
     return s.pay;
   },
   // ---- Fair split: keep your share on the payment, each other person's share becomes "Paid for others › name" ----
@@ -387,7 +397,7 @@ const API = {
     s.notDup = list.slice(-500);
     const { data, error } = await sb.from('households').update({ settings: s }).eq('id', D.hid).select().single();
     if (error) throw error.message;
-    D.household = data; save();
+    D.household = Object.assign({}, D.household, data && data.id ? data : {}, { settings: s }); save();
     return true;
   },
 

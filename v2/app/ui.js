@@ -68,6 +68,11 @@ async function openFamily() {
       <div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up shortcuts on this phone</div></div>
     <div class="gfoot">Each phone has its own key. A lost phone's key can be turned off here without touching the others.</div>
 
+    <div class="ghead">Family shortcuts</div>
+    <div class="form">${V2.familyShortcuts().map((x, i) => `<div class="fr"><span>⚡ ${esc(x.name)}</span><button data-scdel="${i}" style="margin-left:auto;color:var(--bad);background:none;border:0;font-size:15px">Remove</button></div>`).join('')}
+      <div class="fr" id="fmScAdd" style="color:var(--accent);cursor:pointer">＋ Add a shortcut link</div><div class="fr" id="fmScHow" style="color:var(--accent);cursor:pointer">How to share a shortcut</div></div>
+    <div class="gfoot">Shared once, then anyone in the family installs them in one tap from “Set up shortcuts on this phone”, with their own key.</div>
+
     <div class="ghead">History</div>
     <div class="form"><div class="fr" id="fmImport" style="color:var(--accent);cursor:pointer">⤓ Copy my history from Google Sheets</div></div>
     <div class="gfoot">${old ? 'Uses the Google script this phone already knows.' : 'You will paste the old script address and secret.'} Safe to run again: nothing is copied twice.</div>
@@ -83,12 +88,32 @@ async function openFamily() {
     const label = prompt('Name this phone', 'iPhone'); if (!label) return;
     try { const key = await V2.newShortcutKey(label.trim()); keySheet(key); } catch (x) { toast(x); }
   };
+  $('fmScAdd').onclick = async () => {
+    const link = prompt('Paste the iCloud link of the shortcut (https://www.icloud.com/shortcuts/…)'); if (!link) return;
+    const name = prompt('What is it called?', 'Apple Pay'); if (!name) return;
+    try { await V2.setFamilyShortcuts(V2.familyShortcuts().concat({ name, link })); if (!V2.familyShortcuts().some(x => x.link === link.trim())) throw 'That is not an iCloud shortcut link'; toast('Added'); openFamily(); } catch (x) { toast(x); }
+  };
+  $('fmScHow').onclick = shareHowSheet;
   $('sheetBody').onclick = async (ev) => {
+    const d = ev.target.closest('[data-scdel]');
+    if (d) { const l = V2.familyShortcuts(); l.splice(+d.dataset.scdel, 1); try { await V2.setFamilyShortcuts(l); openFamily(); } catch (x) { toast(x); } return; }
     const b = ev.target.closest('[data-revoke]'); if (!b) return;
     if (!confirm('Turn off this key? Shortcuts using it will stop recording.')) return;
     try { await V2.revokeKey(b.dataset.revoke); toast('Turned off'); openFamily(); } catch (x) { toast(x); }
   };
   $('fmImport').onclick = () => importSheet(old);
+}
+// how to share one of your shortcuts so the others get it without your key inside
+function shareHowSheet() {
+  window.openSheet(`<div class="navbar"><span></span><div class="nt">Share a shortcut</div><button id="shDone">Done</button></div>
+    <div class="gfoot" style="line-height:1.6;padding-top:14px">For each Budget shortcut (Apple Pay, bank notifications, Cash, Receipt), once:<br>
+    <b>1.</b> In Shortcuts, open it and tap <b>ⓘ</b> → <b>Setup</b> → <b>Add New Question</b>. Pick the <b>key</b> field (the one holding your key in <i>Get contents of URL</i>) and write the question: <i>Paste your budget key</i>.<br>
+    Your own key is then <b>not</b> shared: iPhone empties that field in the copy.<br>
+    <b>2.</b> Tap the share button → <b>Copy iCloud Link</b>.<br>
+    <b>3.</b> Here: <b>＋ Add a shortcut link</b>, paste it and name it.<br><br>
+    On the other phone: Family & shortcuts → <b>Set up shortcuts on this phone</b> → tap <b>Install</b> next to each one. The app copies that phone's key first, so when Shortcuts asks the question they just paste.<br><br>
+    If Setup won't save the question (a known iPhone bug in some iOS 18 versions), share it anyway: on the other phone, open the shortcut once and replace the key in <i>Get contents of URL</i> with theirs.</div>`);
+  $('shDone').onclick = openFamily;
 }
 function invitedSheet(who, code) {
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Invite ${esc(who)}</div><button id="ivDone">Done</button></div>
@@ -108,9 +133,15 @@ function keySheet(key) {
     <div class="ghead">2 · Point your existing shortcuts here</div>
     <div class="gfoot" style="line-height:1.5">In the Shortcuts app open each of your Budget shortcuts (Apple Pay, bank notifications, Cash, Receipt, Receipt (full)) and in its <b>Get contents of URL</b> step:<br>
       • replace the address with the one above,<br>• put your key in place of the old secret (the field can stay called <b>secret</b>),<br>• the <b>by</b> field is no longer needed — your key already says it's you.<br>
-      Everything else, notifications included, stays the same. Your old Google sheet stops receiving new payments from that moment, so switch when you are ready.</div>`);
+      Everything else, notifications included, stays the same. Your old Google sheet stops receiving new payments from that moment, so switch when you are ready.</div>
+    ${V2.familyShortcuts().length ? `<div class="ghead">Or · install the family's shortcuts</div>
+    <div class="form">${V2.familyShortcuts().map((x, i) => `<div class="fr"><span>⚡ ${esc(x.name)}</span><button data-inst="${i}" style="margin-left:auto;border:0;background:var(--accent);color:#fff;border-radius:99px;padding:6px 14px;font-weight:600">Install</button></div>`).join('')}</div>
+    <div class="gfoot">Install copies your key first. When Shortcuts asks “Paste your budget key”, paste it. Then come back here for the next one.</div>` : ''}`);
   $('kyDone').onclick = openFamily;
   $('sheetBody').onclick = (ev) => {
+    const ins = ev.target.closest('[data-inst]');
+    if (ins) { const sc = V2.familyShortcuts()[+ins.dataset.inst];
+      navigator.clipboard.writeText(key).catch(() => {}).finally(() => { ins.textContent = '✓ Opened'; location.href = sc.link; }); return; }
     const b = ev.target.closest('[data-copy]'); if (!b) return;
     navigator.clipboard.writeText(b.dataset.copy === 'u' ? V2.INBOX_URL : key).then(() => toast('Copied'), () => toast('Select the text and copy it'));
   };
