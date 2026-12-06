@@ -429,7 +429,7 @@ body.priv #privBtn { background: var(--accent); } body.priv #privBtn svg { strok
 .pst-opts { padding: 0 16px; } .pst-opts .seg2 { margin: 6px 0; }
 /* ---------- R8 rolling digits ---------- */
 .odo { display: inline-block; height: 1.15em; line-height: 1.15em; overflow: hidden; vertical-align: top; }
-.odo-s { display: flex; flex-direction: column; transition: transform .9s cubic-bezier(.2,.9,.25,1.05); } .odo-s i { font-style: normal; height: 1.15em; line-height: 1.15em; }
+.odo-s { display: flex; flex-direction: column; transition: transform .8s cubic-bezier(.22,.9,.3,1); } .odo-s i { font-style: normal; display: block; }
 .odo-c { display: inline-block; height: 1.15em; line-height: 1.15em; vertical-align: top; }
 /* ---------- R4 live island ---------- */
 .island { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; z-index: 60; transform: translateX(-50%); background: #000; color: #fff;
@@ -2163,23 +2163,28 @@ function motionAfterRender() {
 // numbers roll up to their value
 // R8: numbers roll digit by digit like a clock (each digit is a little 0–9 strip that slides), then turn back into plain text
 function rollNum(el, from) {
-  const txt = el.textContent; if (!/\d/.test(txt) || el.dataset.rolling) return;
-  const digits = [...txt], prev = [...String(from || '')].filter(ch => /\d/.test(ch));
-  let di = digits.filter(ch => /\d/.test(ch)).length - prev.length;   // line the old number up from the right
-  let k = 0, n = digits.filter(ch => /\d/.test(ch)).length;
-  el.dataset.rolling = '1';
-  el.innerHTML = digits.map((ch) => {
-    if (!/\d/.test(ch)) return `<span class="odo-c">${esc(ch)}</span>`;
-    const pi = k - di, start = pi >= 0 && prev[pi] !== undefined ? +prev[pi] : 0; k++;
-    return `<span class="odo"><span class="odo-s" data-to="${ch}" style="transform:translateY(${-start}em);transition-delay:${(n - k) * 45}ms">${'0123456789'.split('').map(d => `<i>${d}</i>`).join('')}</span></span>`;
-  }).join('');
-  requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('.odo-s').forEach(s2 => { s2.style.transform = `translateY(${-s2.dataset.to}em)`; })));
-  setTimeout(() => { if (el.dataset.rolling) { delete el.dataset.rolling; el.textContent = txt; } }, 1300 + n * 45);
+  // count the number from the old value to the new one (like the iOS numeric text change): no strips, no clipping, no jumps
+  if (el._roll) { cancelAnimationFrame(el._roll.raf); el.textContent = el._roll.txt; el._roll = null; }
+  const txt = el.textContent; if (document.body.classList.contains('priv')) return;
+  const m = txt.match(/^([^\d-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/s), f = String(from || '').match(/-?[\d,]+(?:\.\d+)?/);
+  if (!m || !f) return;
+  const to = +m[2].replace(/,/g, ''), a0 = +f[0].replace(/,/g, ''); if (!isFinite(to) || !isFinite(a0) || to === a0) return;
+  const dec = (m[2].split('.')[1] || '').length, comma = m[2].includes(',') || Math.abs(to) >= 1000;
+  const fmt = v => { const s2 = Math.abs(v).toFixed(dec).split('.'); const w = comma ? s2[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') : s2[0]; return (v < 0 ? '-' : '') + w + (dec ? '.' + s2[1] : ''); };
+  const t0 = performance.now(), dur = 700; el.style.fontVariantNumeric = 'tabular-nums';
+  el._roll = { txt, raf: 0 };
+  const step = now => {
+    if (!el._roll) return;
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    if (p < 1) { el.textContent = m[1] + fmt(a0 + (to - a0) * e) + m[3]; el._roll.raf = requestAnimationFrame(step); }
+    else { el.textContent = txt; el._roll = null; el.style.fontVariantNumeric = ''; }
+  };
+  el.textContent = m[1] + fmt(a0) + m[3]; el._roll.raf = requestAnimationFrame(step);
 }
 function countUp(root) {
   if (!root || CALM()) return;
-  const roll = root.querySelectorAll('#heroSpent, .num.rnd');
-  if (roll.length) { roll.forEach(el => rollNum(el)); }
+  // big amounts in a page or sheet roll up from zero when it opens; the Home total rolls only when its value changes (in render)
+  root.querySelectorAll('.num.rnd').forEach(el => { if (el.id !== 'heroSpent') rollNum(el); });
   root.querySelectorAll('#dnCenter b').forEach(el => {
     const txt = el.textContent, m = txt.match(/-?[\d,]+(\.\d+)?/);
     if (!m) return;
@@ -2476,8 +2481,9 @@ function renderOverview(rows, spend) {
   const what = selOn() ? ' · ' + selLabel() : '';
   $('heroLabel').textContent = showLeft ? (total <= budget ? 'Left to spend' : 'Over budget') + what : 'Spent' + what;
   { const hs = $('heroSpent'), nv = showLeft ? m(Math.abs(budget - total)) : m(total), was = S._heroTxt;
-    delete hs.dataset.rolling; hs.textContent = nv; S._heroTxt = nv;
-    if (was && was !== nv && !CALM()) rollNum(hs, was); }   // a new payment rolls the big number from its old value
+    if (hs._roll && hs._roll.txt === nv) { S._heroTxt = nv; }            // already rolling to this value: leave it
+    else { if (hs._roll) { cancelAnimationFrame(hs._roll.raf); hs._roll = null; } hs.textContent = nv; S._heroTxt = nv;
+      if (was && was !== nv && !CALM()) rollNum(hs, was); } }   // a new payment rolls the big number from its old value
   $('heroSpent').style.color = showLeft && total > budget ? 'var(--crit)' : '';
   const bar = $('heroBar'), fill = bar.querySelector('i'), pace = bar.querySelector('b');
   const st = $('heroStatus');
