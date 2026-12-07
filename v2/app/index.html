@@ -4859,6 +4859,10 @@ function openLongPress(el) {
   const top = Math.max(54, Math.min(vh - h - 24, r.top - 8));
   wrap.style.top = top + 'px'; wrap.style.transformOrigin = `50% ${Math.max(0, r.top + r.height / 2 - top)}px`;
   requestAnimationFrame(() => box.classList.add('on'));
+  // the finger that opened the menu lifts over it: that lift is not a choice
+  let ready = false; const arm = () => setTimeout(() => { ready = true; }, 60);
+  document.addEventListener('pointerup', arm, { once: true, capture: true }); setTimeout(() => { ready = true; }, 1500);
+  box.addEventListener('click', (e) => { if (!ready) { e.stopPropagation(); e.preventDefault(); } }, true);
   box.querySelector('.lp-back').onclick = closeLongPress;
   box.querySelector('.lp-card').onclick = () => { closeLongPress(); items[0][2](); };
   box.querySelector('.lp-list').onclick = async (e) => {
