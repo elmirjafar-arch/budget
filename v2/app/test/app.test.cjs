@@ -29,15 +29,20 @@ const srv = http.createServer((q, s) => {
   await page.route('https://script.google.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, result: { version: 'v28', categoriesV2: true, tabs: sheets } }) }));
 
   await page.goto('http://localhost:8123/budget/v2/app/');
-  await page.waitForSelector('#lIn', { timeout: 15000 });
+  await page.waitForSelector('#wGo', { timeout: 15000 });
+  assert(true, 'first visit shows the welcome walkthrough');
+  await page.click('#wIn'); await page.waitForSelector('#lIn', { timeout: 5000 });
   assert(true, 'sign-in screen shows');
   await page.click('#lNew');
   await page.fill('#sEmail', 'elmir@test.local'); await page.fill('#sPass', 'secret123'); await page.click('#sGo');
-  await page.waitForSelector('#fNew', { timeout: 8000 }).catch(async (e) => { await page.screenshot({ path: '/tmp/v2_fail.png' }); console.log('errors', errors, await page.$eval('#loading', x => x.innerText.slice(0, 300))); throw e; });
+  await page.waitForSelector('#fmA', { timeout: 8000 }).then(() => page.click('#fmA')).then(() => page.waitForSelector('#fNew', { timeout: 8000 })).catch(async (e) => { await page.screenshot({ path: '/tmp/v2_fail.png' }); console.log('errors', errors, await page.$eval('#loading', x => x.innerText.slice(0, 300))); throw e; });
   assert(true, 'new account → family screen');
   await page.fill('#fPerson', 'Elmir'); await page.click('#fNew');
   await page.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });
   assert(true, 'family created → app opens');
+  await page.waitForSelector('#tour .tr-tip', { timeout: 15000 }); assert(true, 'a new family gets the tour');
+  assert(await page.$eval('#gsCard', e => !e.hidden && e.innerText.includes('Getting started')), 'and the getting-started list');
+  await page.click('#trSkip'); await page.evaluate(() => { localStorage.setItem('v2-onboard', 'done'); render(); }); await page.waitForTimeout(400);
   await page.screenshot({ path: '/tmp/v2_overview_empty.png' });
 
   const call = (fn, ...args) => page.evaluate(([fn, args]) => window.V2.call(fn, args), [fn, args]);

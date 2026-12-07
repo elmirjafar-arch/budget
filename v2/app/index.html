@@ -714,6 +714,51 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
 .skel { height: 96px; border-radius: 20px; margin: 0 0 12px; background: linear-gradient(90deg, var(--fill) 0, color-mix(in srgb, var(--fill) 40%, var(--surface)) 50%, var(--fill) 100%) var(--surface); background-size: 640px 100%; animation: shimmer 1.3s linear infinite; }
 .skel.big { height: 190px; } .skel.mid { height: 130px; }
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+/* ---------- welcome, sign-up steps, family choice ---------- */
+.wel { margin-top: -4vh; text-align: center; }
+.wel-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -20px; }
+.wel-track::-webkit-scrollbar { display: none; }
+.wel-sl { flex: 0 0 100%; scroll-snap-align: center; padding: 0 28px; box-sizing: border-box; }
+.wel-art { width: 168px; height: 168px; margin: 4vh auto 26px; border-radius: 44px; display: grid; place-items: center; font-size: 76px; position: relative;
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--c) 55%, #fff), var(--c)); box-shadow: 0 24px 60px color-mix(in srgb, var(--c) 45%, transparent); animation: welF 4s ease-in-out infinite; }
+.wel-art span { filter: drop-shadow(0 6px 10px rgba(0,0,0,.2)); }
+@keyframes welF { 50% { transform: translateY(-8px) rotate(-2deg); } }
+.wel-sl h2 { font-size: 28px; margin: 0 0 10px; letter-spacing: -.02em; } .wel-sl p { margin: 0 auto; max-width: 320px; }
+.wel-dots { display: flex; justify-content: center; gap: 7px; margin: 26px 0 4px; } .wel-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--text-3); opacity: .4; transition: width .3s, opacity .3s; }
+.wel-dots i.on { width: 22px; opacity: 1; background: var(--accent); }
+.stp { display: flex; align-items: center; gap: 6px; margin-bottom: 22px; font-size: 12px; color: var(--text-3); }
+.stp span { display: flex; align-items: center; gap: 6px; white-space: nowrap; } .stp b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); font-size: 11px; color: var(--text-2); }
+.stp span.on b { background: var(--accent); color: #fff; } .stp span.cur { color: var(--text); font-weight: 600; } .stp i { flex: 1; height: 1.5px; background: var(--sep); min-width: 10px; }
+.fam-ch { display: flex; align-items: center; gap: 14px; background: var(--surface); border-radius: 16px; padding: 16px; margin-top: 12px; cursor: pointer; transition: transform .15s; }
+.fam-ch:active { transform: scale(.98); } .fam-ch > span { font-size: 30px; } .fam-ch b { display: block; font-size: 17px; } .fam-ch small { color: var(--text-2); font-size: 14px; } .fam-ch em { margin-left: auto; font-style: normal; color: var(--text-3); font-size: 22px; }
+/* ---------- help ---------- */
+.hp-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 16px 0; }
+.hp-quick button { border: 0; border-radius: 14px; background: var(--surface); color: var(--text); font: 600 15px inherit; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; } .hp-quick span { font-size: 24px; }
+.hp-faq details { border-top: .5px solid var(--sep); padding: 0 16px; } .hp-faq details:first-child { border-top: 0; }
+.hp-faq summary { list-style: none; padding: 14px 22px 14px 0; font-weight: 600; cursor: pointer; position: relative; } .hp-faq summary::-webkit-details-marker { display: none; }
+.hp-faq summary::after { content: '›'; position: absolute; right: 2px; top: 12px; color: var(--text-3); font-size: 20px; transition: transform .25s; } .hp-faq details[open] summary::after { transform: rotate(90deg); }
+.hp-faq details > div { color: var(--text-2); line-height: 1.5; padding: 0 0 14px; animation: rise .25s ease both; }
+.hp-hero { text-align: center; padding: 18px 24px 6px; } .hp-ic { font-size: 44px; display: block; } .hp-hero h3 { font-size: 24px; margin: 8px 0 6px; letter-spacing: -.02em; } .hp-hero p { color: var(--text-2); margin: 0; line-height: 1.45; }
+.hp-steps { counter-reset: s; list-style: none; padding: 10px 16px; margin: 0; } .hp-steps li { counter-increment: s; position: relative; background: var(--surface); border-radius: 14px; padding: 14px 14px 14px 54px; margin-top: 10px; line-height: 1.45; animation: rise .3s ease both; }
+.hp-steps li:nth-child(2) { animation-delay: .04s; } .hp-steps li:nth-child(3) { animation-delay: .08s; } .hp-steps li:nth-child(n+4) { animation-delay: .12s; }
+.hp-steps li::before { content: counter(s); position: absolute; left: 14px; top: 13px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+.hp-go { width: 100%; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: 600 17px inherit; padding: 14px; }
+/* ---------- getting started ---------- */
+.gs-head { display: flex; align-items: center; gap: 12px; } .gs-ring { width: 48px; height: 48px; transform: rotate(-90deg); flex: none; }
+.gs-ring circle { fill: none; stroke-width: 6; stroke-linecap: round; } .gs-ring .t { stroke: var(--fill); } .gs-ring .f { stroke: var(--good, #34c759); transition: stroke-dasharray .8s cubic-bezier(.2,.8,.2,1); }
+.gs-x { margin-left: auto; border: 0; background: none; color: var(--accent); font: 15px inherit; align-self: flex-start; }
+.gs-list { margin-top: 10px; } .gs-it { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: .5px solid var(--sep); cursor: pointer; }
+.gs-it i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--text-3); display: grid; place-items: center; font-style: normal; font-size: 13px; color: #fff; flex: none; opacity: .7; }
+.gs-it.done i { background: var(--good, #34c759); border-color: var(--good, #34c759); opacity: 1; } .gs-it.done b { color: var(--text-2); text-decoration: line-through; font-weight: 500; }
+.gs-it b { display: block; font-size: 15px; } .gs-it small { color: var(--text-2); font-size: 13px; } .gs-it em { margin-left: auto; font-style: normal; color: var(--text-3); font-size: 20px; }
+/* ---------- tour ---------- */
+#tour { position: fixed; inset: 0; z-index: 70; opacity: 0; transition: opacity .3s; } #tour.on { opacity: 1; }
+.tr-hole { position: fixed; box-shadow: 0 0 0 200vmax rgba(0,0,0,.62); transition: all .45s cubic-bezier(.3,1.2,.4,1); pointer-events: none; outline: 2px solid rgba(255,255,255,.55); outline-offset: 2px; }
+.tr-tip { position: fixed; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; background: var(--surface); border-radius: 20px; padding: 18px 18px 14px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+.tr-tip.in { animation: trIn .4s cubic-bezier(.3,1.3,.45,1) both; } @keyframes trIn { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+.tr-n { font-size: 12px; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; } .tr-tip b { display: block; font-size: 19px; margin-top: 4px; } .tr-tip p { color: var(--text-2); margin: 6px 0 12px; line-height: 1.45; }
+.tr-b { display: flex; justify-content: space-between; } .tr-b button { border: 0; background: none; font: 600 16px inherit; color: var(--text-2); padding: 8px 4px; } .tr-b .pri { background: var(--accent); color: #fff; border-radius: 12px; padding: 10px 18px; }
+
 /* ---------- R9 long-press menu ---------- */
 .cell, .crow, .br { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #lpMenu { position: fixed; inset: 0; z-index: 60; }
@@ -849,6 +894,7 @@ body.spot-on { overflow: hidden; }
 
   <section class="view" id="v-overview" hidden>
     <div class="card install press" id="installCard" hidden><div style="font-size:28px">📲</div><div><b>Home-screen app</b><div class="small" style="color:var(--text-2)">Opens instantly, full screen, works offline</div></div><button class="x" id="installX" aria-label="Hide">×</button></div>
+    <div class="card gs" id="gsCard" hidden></div>
     <div class="card hero press" id="heroCard" title="Tap to switch between left and spent">
       <div class="k" id="heroLabel">Spent</div>
       <div class="big num rnd" id="heroSpent">₼0</div>
@@ -2655,6 +2701,7 @@ function renderOverview(rows, spend) {
     <div class="mbar"><i style="width:${v / whoTot * 100}%"></i></div></div><div class="end num">${m(v, false)}<small class="dim">${Math.round(v / whoTot * 100)}%</small></div></div>`).join('');
   renderRings(spend, budget);
   renderBudgetRings();
+  renderGettingStarted();
   renderDonut(spend);
   renderCal(spend);
   const unc = S.data.tx.filter(t => t.cat === 'Uncategorized' && isSpend(t));
@@ -3569,6 +3616,10 @@ function openSettings(focus) {
   const q = (S.stRuleQ || '').toLowerCase();
   const rules = st.rules.filter(x => !q || (x.keyword + ' ' + x.cat + ' ' + x.sub + ' ' + x.display).toLowerCase().includes(q));
   openSheet(`<div class="navbar"><span></span><div class="nt">Settings</div><button id="stDone">Done</button></div>
+    <div class="st-sec">Help</div><div class="st-grp">
+      ${row('data-st="help"', '❓', 'Help & FAQ', 'How-tos and answers', '', '')}
+      ${row('data-st="tour"', '🧭', 'Take the tour', 'A one-minute walk around Home', '', '')}
+    </div>
     <div class="st-sec">Feel</div><div class="st-grp"><div class="st-row" style="cursor:default"><div class="tx">Haptic taps<small>A soft click under your finger (iPhone with iOS 18)</small></div><label class="sw"><input type="checkbox" id="stHap" ${hapticsOn() ? 'checked' : ''}><i></i></label></div></div>
     <div class="st-sec">Privacy</div><div class="st-grp" id="stLockRow"><div class="st-row" style="cursor:default;color:var(--text-2)">Checking…</div></div>
     <div class="st-sec">Notifications</div><div class="st-grp" id="stPush"><div class="st-row" style="cursor:default;color:var(--text-2)">Checking…</div></div>
@@ -3599,6 +3650,8 @@ function openSettings(focus) {
   $('sheetBody').onclick = (e) => {
     const el = e.target.closest('[data-st]'); if (!el) return;
     const k = el.dataset.st, v = el.dataset.v;
+    if (k === 'help') return openHelp();
+    if (k === 'tour') { closeSheet(); return setTimeout(() => startTour(true), 350); }
     if (k === 'family') { const n = prompt('Family name', st.family); if (n && n.trim() !== st.family) settingsSave('apiRenameFamily', [n], 'Renamed'); }
     else if (k === 'person') { if (!st.owner) return toast('Only the family owner can rename people');
       const n = prompt('Name for ' + v + ' (shown on their payments)', v); if (n && n.trim() && n.trim() !== v) settingsSave('apiRenamePerson', [v, n.trim()], 'Renamed · their payments follow'); }
@@ -5134,6 +5187,8 @@ const SPOT_SCREENS = [
   ['🛒', 'Groceries & prices', 'groceries prices price watch inflation items market', () => showView('groceries')],
   ['🎯', 'Savings goals', 'goals savings jar save', () => { showView('plan'); setTimeout(() => { const g = $('goalList'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350); }],
   ['✨', 'Wishlist', 'wishlist wish buy want', () => { showView('plan'); setTimeout(() => $('wishCard').scrollIntoView({ behavior: 'smooth', block: 'center' }), 350); }],
+  ['❓', 'Help & FAQ', 'help faq how to question guide tutorial support', () => openHelp()],
+  ['🧭', 'Take the tour', 'tour tutorial onboarding walkthrough intro start', () => startTour(true)],
   ['🔍', 'Review & duplicates', 'review duplicates sort uncategorized fix', () => showView('review')],
 ];
 function closeSpot() { const el = $('spot'); if (!el || el.hidden) return; el.classList.remove('on'); document.body.classList.remove('spot-on'); setTimeout(() => { el.hidden = true; }, 240); }
@@ -5200,6 +5255,173 @@ function renewalText(b, days) {
   if (b.trial) return { e: '⏳', t: `${esc(b.label)} trial ends ${when}`, s: `Then ${m(b.amount)} a month · cancel now if you don't need it` };
   return { e: '🔔', t: `${esc(b.label)} renews ${when} at ${m(b.amount)}`, s: b.change > 0 ? `Up from ${m(b.prev.amount)} last time · tap for the calendar` : 'A regular bill · tap for the calendar' };
 }
+
+// ---------- Help: how-tos, FAQ, the tour and the getting-started list ----------
+const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const HOWTO = [
+  { id: 'install', ic: '📲', t: 'Put Budget on your Home Screen', k: 'install home screen app icon safari',
+    why: 'It then opens full screen in an instant, works offline, and can send you reports and use Face ID.',
+    steps: ['Open budceaz.vercel.app in <b>Safari</b> on your iPhone.', 'Tap the <b>Share</b> button (the square with an arrow).', 'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.', 'From now on, open Budget from its icon.'] },
+  { id: 'add', ic: '➕', t: 'Add a payment by hand', k: 'add cash payment manual type income',
+    steps: ['Tap the blue <b>+</b> button.', 'Type it like you say it: <i>taxi 8 yesterday</i>, <i>coffee 4.5 cash at Gloria</i>, <i>bazar 32 friday evening</i>.', 'Check the preview under the text — amount, category, day and card are read for you. Change anything below if needed.', 'Tap <b>Save</b>. For money you received, start with +, e.g. <i>+50 gift</i>.'],
+    go: () => openAdd(), goT: 'Add one now' },
+  { id: 'applepay', ic: '💳', t: 'Record Apple Pay automatically', k: 'apple pay automatic shortcut automation wallet transaction',
+    why: 'Your iPhone sends each Apple Pay payment to the budget the moment you pay. Budget never sees your bank login.',
+    steps: ['Tap your avatar (top right) → <b>Family & shortcuts</b> → <b>Set up shortcuts on this phone</b>, and name the phone.', 'Tap <b>Install</b> next to <b>Apple Pay</b>. When Shortcuts asks “Paste your budget key”, paste — the app copied your key for you.', 'Open the <b>Shortcuts</b> app → <b>Automation</b> → <b>+</b> → <b>Transaction</b>.', 'Choose your cards, tap <b>Run Immediately</b>, then <b>Next</b> and pick the <b>Apple Pay</b> shortcut.', 'Pay with Apple Pay once — the payment appears in Budget within seconds.'],
+    go: () => openFamilyHelp(), goT: 'Open Family & shortcuts' },
+  { id: 'bank', ic: '🏦', t: 'Record bank messages automatically', k: 'bank sms notification message abb birbank card payment',
+    why: 'Card payments that don\'t go through Apple Pay arrive as a message from your bank — the Notification shortcut reads them.',
+    steps: ['In <b>Family & shortcuts</b> → <b>Set up shortcuts on this phone</b>, install <b>Notification</b> and paste your key when asked.', 'In <b>Shortcuts</b> → <b>Automation</b> → <b>+</b> → <b>Message</b>.', 'Set <b>Sender</b> to your bank and tap <b>Run Immediately</b>.', 'Pick the <b>Notification</b> shortcut and pass it the message.', 'Messages that aren\'t payments (codes, ads) are set aside in Review, never added.'],
+    go: () => openFamilyHelp(), goT: 'Open Family & shortcuts' },
+  { id: 'receipt', ic: '🧾', t: 'Add a receipt (every item)', k: 'receipt e-kassa photo scan items groceries cek',
+    steps: ['Tap the 🧾 button at the top, or <b>Receipt photo</b> in the + sheet.', 'Either paste the e-kassa page (open the QR link, Select All, Copy) or pick a photo or screenshots — long receipts can be several screenshots.', 'Check the items it read, then <b>Save</b>. It links itself to the matching payment.', 'Items then show in <b>Groceries</b>, with price watch telling you what got pricier.'],
+    go: () => openPasteReceipt('photo'), goT: 'Add a receipt' },
+  { id: 'invite', ic: '👨‍👩‍👧', t: 'Invite your family', k: 'invite partner wife husband family join code share',
+    steps: ['Tap your avatar → <b>Family & shortcuts</b> → <b>Invite someone</b>.', 'Type their name and tap <b>Send</b> — share the message by WhatsApp or iMessage.', 'They open the link, create their own account, choose <b>Someone invited me</b> and type the code.', 'Codes work once, for 7 days. Their payments show with their name.'],
+    go: () => openFamilyHelp(), goT: 'Open Family & shortcuts' },
+  { id: 'budget', ic: '₼', t: 'Set your pay and budgets', k: 'budget pay salary limits plan left to spend',
+    steps: ['On <b>Spending</b>, tap <b>Set your monthly pay</b> — Home then shows what\'s left of it.', 'Go to <b>Plan</b> → <b>Budgets</b> and give each category a monthly amount.', 'Mark each category Fixed, Flexible, Saving or Debt repayment in Settings → Categories.', 'Budget rings on Home close as the month goes by — as long as you stay under.'],
+    go: () => openBudgets(), goT: 'Open budgets' },
+  { id: 'bills', ic: '🗓️', t: 'Bills, subscriptions and trials', k: 'bills subscriptions netflix spotify renew trial calendar due',
+    steps: ['Plan → <b>Bills</b> → <b>Calendar</b>. Payments that repeat each month are found for you.', 'Tap <b>+ Add a bill</b> for one it hasn\'t seen yet (kindergarten, rent…).', 'For a free trial, set <b>Free trial ends</b> — you\'ll get a heads-up before the first charge.', 'Due bills show on Home three days before.'],
+    go: () => openBillsCal(), goT: 'Open the calendar' },
+  { id: 'goals', ic: '🫙', t: 'Savings goals', k: 'savings goals jar save target',
+    steps: ['Plan → <b>Savings goals</b> → <b>+ Add</b>.', 'Give it a name, an amount and (optionally) a date — the jar shows how full it is and what to put aside each month.', 'Payments in <b>Savings & investing</b> whose subcategory or note has the goal\'s name fill its jar.'],
+    go: () => { showView('plan'); setTimeout(() => { const g = $('goalList'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350); }, goT: 'Show my goals' },
+  { id: 'split', ic: '➗', t: 'Split a bill or pay for someone', k: 'split share owe friend paid back for others',
+    steps: ['On a payment, swipe left → <b>Split</b>, or press and hold → <b>Split</b>.', 'Choose who shared it — only your part counts as your spending.', 'For something you paid entirely for someone else, hold → <b>Paid for someone…</b>.', 'Home shows who owes you; tap <b>Paid back</b> when they do.'] },
+  { id: 'fix', ic: '🏷️', t: 'Fix a category, delete or mark one-off', k: 'category wrong fix change delete one-off rule',
+    steps: ['Swipe a payment <b>right</b> to change its category, or <b>left</b> for One-off and Delete.', 'Press and hold a payment for all actions.', 'To fix a shop for good: Settings → <b>Shop rules</b> — past payments from that shop move too.', '“One-off” keeps rare big buys (a flight, a fridge) out of your averages.'] },
+  { id: 'search', ic: '🔍', t: 'Search and ask questions', k: 'search find spotlight ask question how much',
+    steps: ['Tap 🔍 at the top (on a keyboard: / ).', 'Ask like you\'d say it: <i>cafes last month</i>, <i>bazar over 50</i>, <i>taxi this week</i>, <i>cash under 10</i>.', 'You get the total, the count, the average and the biggest one — and the payments.'],
+    go: () => openSpot(), goT: 'Try it' },
+  { id: 'lock', ic: '🔒', t: 'Face ID lock', k: 'face id lock private privacy hide amounts',
+    steps: ['Open Budget from the Home Screen icon (Face ID needs it).', 'Settings → <b>Privacy</b> → <b>Face ID lock</b>. Your iPhone offers to save a passkey for Budget — that\'s the lock.', 'Choose when it locks again. Amounts stay hidden in the app switcher.', 'The 👁 button hides amounts any time, e.g. in public.'],
+    go: () => openSettings(), goT: 'Open Settings' },
+  { id: 'reports', ic: '🔔', t: 'Weekly and monthly reports', k: 'notifications push report weekly monthly',
+    steps: ['Open Budget from the Home Screen icon (iPhone only sends notifications to Home-screen apps).', 'Settings → <b>Notifications</b> → turn on, and allow them when asked.', 'Sunday evening you get the week; on the 1st, the month — tap to open the story.'],
+    go: () => openSettings(), goT: 'Open Settings' },
+];
+const FAQ = [
+  ['Does Budget connect to my bank?', 'No. It never asks for your bank login. Your iPhone sends Apple Pay payments and bank messages to it through Shortcuts that run on your own phone. You can always add a payment by hand.'],
+  ['Who can see our numbers?', 'Only the people in your family budget. Every request is checked by the database to belong to your family. Each phone has its own key, which you can turn off any time.'],
+  ['A payment didn\'t show up. Why?', 'Check that the automation in Shortcuts is set to <b>Run Immediately</b> and that the phone\'s key wasn\'t turned off (Family & shortcuts). Pull down on Home to refresh. Messages the app couldn\'t read wait in <b>Review</b>.'],
+  ['A payment has the wrong category.', 'Swipe it right and pick the right one. To fix that shop for good, add a shop rule in Settings → Shop rules.'],
+  ['What counts as spending?', 'Fixed, Flexible and Debt repayment categories count. Savings, money paid for others (you get it back) and transfers between your own accounts don\'t — they show separately in the money flow.'],
+  ['What does “Left to spend” mean?', 'Your monthly pay minus what the family has spent so far this month. Tap the big number to switch to “Spent”.'],
+  ['Why is a payment counted twice?', 'Sometimes Apple Pay and the bank message both arrive. Likely doubles show on Home (radar) and in Review — tap <b>Not a double</b> or delete one.'],
+  ['How do I add cash I spent?', 'Tap + and type it, e.g. <i>bread 2 cash</i>. Or install the family\'s Cash shortcut for a two-tap add.'],
+  ['Can I use it on a computer or Android?', 'Yes — open the same address in any browser and sign in. Automatic recording through Shortcuts is iPhone-only.'],
+  ['Does it work without internet?', 'It opens from the copy on your phone and shows everything it has. New payments sync as soon as you\'re back online.'],
+  ['My phone was lost or changed.', 'On another phone, sign in → Family & shortcuts → turn off the old phone\'s key. Then set up shortcuts on the new phone.'],
+  ['I forgot my password.', 'On the sign-in screen, type your email and tap <b>Forgot password</b>. Open the link in the email and choose a new one.'],
+  ['How do I change my name or the family name?', 'Settings → Family. Names show on payments and in reports.'],
+  ['The app looks out of date.', 'It updates itself: close it and open it again. Pull down on Home to refresh the data.'],
+];
+function openFamilyHelp() { closeSheet(); setTimeout(() => { const f = $('famCard'); if (f) f.click(); }, 280); }
+function guideById(id) { return HOWTO.find(g => g.id === id); }
+function openGuide(id, back) {
+  const g = guideById(id); if (!g) return;
+  openSheet(`<div class="navbar"><button id="gdBack">‹ Help</button><div class="nt"></div><span></span></div>
+    <div class="hp-hero"><span class="hp-ic">${g.ic}</span><h3>${g.t}</h3>${g.why ? `<p>${g.why}</p>` : ''}</div>
+    <ol class="hp-steps">${g.steps.map(x => `<li>${x}</li>`).join('')}</ol>
+    ${g.go ? `<div style="padding:4px 16px 24px"><button class="hp-go press" id="gdGo">${g.goT}</button></div>` : '<div style="height:24px"></div>'}`);
+  $('gdBack').onclick = () => openHelp(back);
+  if (g.go) $('gdGo').onclick = () => { closeSheet(); setTimeout(g.go, 260); };
+}
+function openHelp(q) {
+  const qs = String(q || '').trim();
+  const paint = (qq) => {
+    const w = azNorm(qq).split(/\s+/).filter(Boolean), hit = (s) => !w.length || w.every(x => azNorm(s).includes(x));
+    const g = HOWTO.filter(x => hit(x.t + ' ' + x.k + ' ' + x.steps.join(' '))), f = FAQ.filter(x => hit(x[0] + ' ' + x[1]));
+    $('hpList').innerHTML = (g.length ? `<div class="st-sec">How to</div><div class="st-grp">${g.map(x => `<div class="st-row" data-guide="${x.id}"><div class="ic" style="background:var(--fill)">${x.ic}</div><div class="tx">${x.t}</div><svg width="8" height="14" viewBox="0 0 8 14" style="opacity:.35"><path d="M1 1l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>`).join('')}</div>` : '')
+      + (f.length ? `<div class="st-sec">Questions</div><div class="st-grp hp-faq">${f.map(x => `<details ${w.length ? 'open' : ''}><summary>${x[0]}</summary><div>${x[1]}</div></details>`).join('')}</div>` : '')
+      + (!g.length && !f.length ? '<div class="note" style="padding:24px 16px;text-align:center">Nothing about that yet. Try other words, e.g. “receipt”, “invite”, “category”.</div>' : '');
+  };
+  openSheet(`<div class="navbar"><span></span><div class="nt">Help</div><button id="hpDone">Done</button></div>
+    <div style="padding:6px 16px 2px"><div class="sp-in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="hpQ" type="search" placeholder="Search help" value="${esc(qs)}" autocomplete="off"></div></div>
+    <div class="hp-quick"><button class="press" id="hpTour"><span>🧭</span>Take the tour</button><button class="press" id="hpList2"><span>✅</span>Getting started</button></div>
+    <div id="hpList"></div><div class="note" style="padding:14px 16px 28px;text-align:center">Still stuck? Ask whoever set up your family budget — they can see the same screens.</div>`);
+  $('hpDone').onclick = closeSheet;
+  $('hpTour').onclick = () => { closeSheet(); setTimeout(() => startTour(true), 350); };
+  $('hpList2').onclick = () => { try { localStorage.setItem('v2-onboard', localStorage.getItem('v2-onboard') === 'joined' ? 'joined' : 'new'); } catch (e) {} closeSheet(); showView('overview'); setTimeout(() => { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }, 300); };
+  $('hpQ').oninput = () => paint($('hpQ').value);
+  $('sheetBody').onclick = (e) => { const r = e.target.closest('[data-guide]'); if (r) openGuide(r.dataset.guide, $('hpQ').value); };
+  paint(qs);
+}
+
+// getting started: a checklist on Home for the first days
+function onboardMode() { try { return localStorage.getItem('v2-onboard') || ''; } catch (e) { return ''; } }
+function gsItems() {
+  const d = S.data, joined = onboardMode() === 'joined', fam = (window.V2 && V2.family && V2.family()) || {};
+  const auto = d.tx.some(t => /applepay|push|notif|sms/i.test(t.source || ''));
+  const items = [
+    { id: 'install', t: 'Put Budget on your Home Screen', s: 'Full screen, offline, notifications', done: isStandalone(), go: () => openGuide('install') },
+    !joined && { id: 'pay', t: 'Set your monthly pay', s: 'Home shows what\'s left of it', done: Number(d.pay || 0) > 0, go: () => { showView('trends'); setTimeout(() => $('flowPay').click(), 450); } },
+    !joined && { id: 'budget', t: 'Give your categories budgets', s: 'Groceries, cafes, kids…', done: d.budget.some(b => b.amount > 0), go: () => openBudgets() },
+    { id: 'add', t: 'Add your first payment', s: 'Type “coffee 5”', done: d.tx.length > 0, go: () => openAdd() },
+    { id: 'auto', t: 'Record Apple Pay & bank messages', s: 'Set up shortcuts on this phone', done: auto, go: () => openGuide('applepay') },
+    !joined && { id: 'invite', t: 'Invite your family', s: 'They add to the same budget', done: (fam.members || []).length > 1, go: () => openGuide('invite') },
+    { id: 'notif', t: 'Turn on weekly reports', s: 'A short summary every Sunday', done: !!S._pushOn, go: () => openGuide('reports') },
+  ].filter(Boolean);
+  return items;
+}
+function renderGettingStarted() {
+  const card = $('gsCard'); if (!card) return;
+  const mode = onboardMode();
+  if (!mode || mode === 'done' || !S.data || S.view !== 'overview') { card.hidden = true; return; }
+  if (S._pushOn == null && window.V2 && V2.pushStatus) { S._pushOn = false; V2.pushStatus().then(p => { S._pushOn = !!(p && (p.on || p.enabled || p.subscribed)); renderGettingStarted(); }).catch(() => {}); }
+  const items = gsItems(), n = items.filter(x => x.done).length, all = n === items.length;
+  card.hidden = false;
+  const R2 = 20, L = 2 * Math.PI * R2;
+  card.innerHTML = `<div class="gs-head"><svg viewBox="0 0 48 48" class="gs-ring"><circle cx="24" cy="24" r="${R2}" class="t"/><circle cx="24" cy="24" r="${R2}" class="f" stroke-dasharray="${L * n / items.length} ${L}"/></svg>
+      <div><h2 style="margin:0">${all ? 'You\'re all set 🎉' : 'Getting started'}</h2><div class="note">${all ? 'Budget is ready. Help is always in Settings.' : `${n} of ${items.length} done`}</div></div>
+      <button class="gs-x" id="gsHide" aria-label="Hide">${all ? 'Done' : 'Hide'}</button></div>
+    ${all ? '' : `<div class="gs-list">${items.map(x => `<div class="gs-it ${x.done ? 'done' : ''}" data-gs="${x.id}"><i>${x.done ? '✓' : ''}</i><div><b>${x.t}</b><small>${x.s}</small></div>${x.done ? '' : '<em>›</em>'}</div>`).join('')}</div>`}`;
+  $('gsHide').onclick = (e) => { e.stopPropagation(); try { localStorage.setItem('v2-onboard', 'done'); } catch (x) {} card.hidden = true; if (!all) toast('Find it again in Settings → Help'); };
+  card.onclick = (e) => { const it = e.target.closest('[data-gs]'); if (!it) return; const x = items.find(y => y.id === it.dataset.gs); if (x && !x.done) x.go(); };
+  if (all && !S._gsCheered) { S._gsCheered = true; if (window.confettiBurst) try { confettiBurst(); } catch (e) {} }
+}
+
+// the tour: a light on each part of Home, one at a time
+const TOUR = [
+  { el: '#heroCard', t: 'Your month at a glance', d: 'What\'s left of your pay this month. Tap it to switch to what you\'ve spent.' },
+  { el: '#addBtn', t: 'Add a payment', d: 'Tap + and type it like you say it: “taxi 8 yesterday”. Apple Pay and bank messages arrive on their own once set up.' },
+  { el: '#tabBar', t: 'Five places', d: 'Home, Spending, Payments, Groceries and Plan. Tap a tab — or drag the glass bubble across.' },
+  { el: '#spotBtn', t: 'Ask anything', d: '“cafes last month”, “bazar over 50” — the total, count and payments in one go.' },
+  { el: '#rcBtn', t: 'Receipts', d: 'Paste an e-kassa receipt or pick a photo — every item is saved and prices are watched.' },
+  { el: '#famCard', t: 'Family, phones & help', d: 'Invite your family, connect Apple Pay and bank messages, Settings — and Help whenever you need it.' },
+  { el: null, t: 'Two gestures to know', d: 'On any payment: swipe left or right for quick actions, press and hold for everything else. That\'s it — enjoy!' },
+];
+function startTour(force) {
+  try { if (!force && localStorage.getItem('v2-toured')) return; localStorage.setItem('v2-toured', '1'); } catch (e) {}
+  if (S.view !== 'overview') showView('overview');
+  window.scrollTo(0, 0);
+  let i = 0;
+  const ov = document.createElement('div'); ov.id = 'tour';
+  ov.innerHTML = `<div class="tr-hole" id="trHole"></div><div class="tr-tip" id="trTip"></div>`;
+  document.body.appendChild(ov);
+  const end = () => { ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); renderGettingStarted(); };
+  const show = () => {
+    const st = TOUR[i], el = st.el && document.querySelector(st.el), hole = $('trHole'), tip = $('trTip');
+    let r = el && el.getBoundingClientRect();
+    if (el && (r.top < 60 || r.bottom > innerHeight - 20) && !el.closest('.tabs, .topbar, .fab')) { el.scrollIntoView({ block: 'center' }); r = el.getBoundingClientRect(); }
+    if (r && r.width) { const pd = 8; Object.assign(hole.style, { left: r.left - pd + 'px', top: r.top - pd + 'px', width: r.width + pd * 2 + 'px', height: r.height + pd * 2 + 'px', borderRadius: Math.min(28, r.height / 2 + pd) + 'px', opacity: 1 }); }
+    else Object.assign(hole.style, { left: '50%', top: '45%', width: '0px', height: '0px', opacity: 1 });
+    tip.innerHTML = `<div class="tr-n">${i + 1} of ${TOUR.length}</div><b>${st.t}</b><p>${st.d}</p><div class="tr-b"><button id="trSkip">${i < TOUR.length - 1 ? 'Skip' : ''}</button><button id="trNext" class="pri">${i < TOUR.length - 1 ? 'Next' : 'Start using Budget'}</button></div>`;
+    const below = !r || r.top < innerHeight / 2;
+    tip.style.top = r && r.width ? (below ? r.bottom + 18 : 'auto') + (below ? 'px' : '') : '50%';
+    tip.style.bottom = r && r.width && !below ? (innerHeight - r.top + 18) + 'px' : 'auto';
+    tip.style.transform = r && r.width ? '' : 'translateY(-50%)';
+    tip.classList.remove('in'); void tip.offsetWidth; tip.classList.add('in');
+    $('trNext').onclick = () => { haptic(); if (++i < TOUR.length) show(); else end(); };
+    $('trSkip').onclick = end;
+  };
+  requestAnimationFrame(() => { ov.classList.add('on'); show(); });
+}
+window.startOnboarding = () => { const m = onboardMode(); if (m !== 'new' && m !== 'joined') return;
+  let n = 0; const wait = () => { if (S.data && !document.body.classList.contains('setup-mode') && $('heroCard') && $('heroCard').offsetParent) { renderGettingStarted(); setTimeout(() => startTour(false), 500); } else if (++n < 60) setTimeout(wait, 250); }; wait(); };
+window.openHelp = openHelp;
 
 // ---------- R4 live island: a payment from another phone (or a shortcut) drops in from the top ----------
 function islandCheck() {
