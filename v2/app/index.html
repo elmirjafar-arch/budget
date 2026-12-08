@@ -3671,14 +3671,16 @@ async function paintPush() {
   if (!$('stPush')) return;
   const tog = (k, on, t, sub) => `<div class="st-row" style="cursor:default"><div class="tx">${t}<small>${sub}</small></div><label class="sw"><input type="checkbox" data-pp="${k}" ${on ? 'checked' : ''}><i></i></label></div>`;
   if (!ps.can || !ps.standalone) { box.innerHTML = `<div class="st-row" style="cursor:default;display:block"><b>Weekly &amp; monthly report</b><small style="white-space:normal">Notifications work in the app on your Home Screen (iPhone: Safari → Share → Add to Home Screen, iOS 16.4 or newer). Open the app from there and turn them on here.</small></div>`; return; }
-  if (!ps.on) { box.innerHTML = `<div class="st-row add" id="ppOn">🔔 Turn on the weekly &amp; monthly report</div><div class="st-row" style="cursor:default;display:block"><small style="white-space:normal">Sunday evening: your week, top categories and what's left this month. On the 1st: the month against your budget, the biggest change, and your Money Wrapped.</small></div>`;
+  if (!ps.on) { box.innerHTML = `<div class="st-row add" id="ppOn">🔔 Turn on the weekly &amp; monthly report</div><div class="st-row" style="cursor:default;display:block"><small style="white-space:normal">Sunday evening: your week and what's left this month. On the 1st: the month against your budget and your Money Wrapped. Plus a heads-up when a category nears its budget.</small></div>`;
     $('ppOn').onclick = async () => { try { await V2.pushEnable(); toast('🔔 On · first report on Sunday evening'); paintPush(); } catch (e) { toast(e); } }; return; }
   box.innerHTML = tog('week', ps.prefs.week !== false, 'Weekly report', 'Sundays at 20:00') + tog('month', ps.prefs.month !== false, 'Monthly report', 'The 1st at 09:00, with Money Wrapped')
-    + `<div class="st-row" style="gap:8px;cursor:default"><button class="chip-btn press" id="ppTestW" style="flex:1;padding:9px">Preview week</button><button class="chip-btn press" id="ppTestM" style="flex:1;padding:9px">Preview month</button></div>`
+    + tog('alerts', ps.prefs.alerts !== false, 'Budget alerts', 'When a category reaches 80% and 100% of its budget · family totals, no names · never at night')
+    + tog('morning', ps.prefs.morning === true, 'Morning note', 'Every day at 08:30: what\'s safe to spend today')
+    + `<div class="st-row" style="gap:8px;cursor:default;flex-wrap:wrap"><button class="chip-btn press" id="ppTestW" style="flex:1;padding:9px">Preview week</button><button class="chip-btn press" id="ppTestM" style="flex:1;padding:9px">Preview month</button><button class="chip-btn press" id="ppTestA" style="flex:1;padding:9px">Preview alert</button><button class="chip-btn press" id="ppTestN" style="flex:1;padding:9px">Preview morning</button></div>`
     + `<div class="st-row" id="ppOff" style="color:var(--crit)">Turn off on this phone</div>`;
-  box.onchange = async (e) => { const c = e.target.closest('[data-pp]'); if (!c) return; const pr = Object.assign({ week: true, month: true }, ps.prefs, { [c.dataset.pp]: c.checked }); try { await V2.pushPrefs(pr); ps.prefs = pr; toast('Saved'); } catch (x) { toast(x); } };
+  box.onchange = async (e) => { const c = e.target.closest('[data-pp]'); if (!c) return; const pr = Object.assign({ week: true, month: true, alerts: true, morning: false }, ps.prefs, { [c.dataset.pp]: c.checked }); try { await V2.pushPrefs(pr); ps.prefs = pr; toast('Saved'); } catch (x) { toast(x); } };
   const test = async (k) => { try { const j = await V2.pushTest(k); toast(j.sent ? 'Sent · it arrives in a few seconds' : 'Nothing to send'); } catch (x) { toast(x); } };
-  $('ppTestW').onclick = () => test('week'); $('ppTestM').onclick = () => test('month');
+  $('ppTestW').onclick = () => test('week'); $('ppTestM').onclick = () => test('month'); $('ppTestA').onclick = () => test('alerts'); $('ppTestN').onclick = () => test('morning');
   $('ppOff').onclick = async () => { try { await V2.pushDisable(); toast('Off on this phone'); paintPush(); } catch (x) { toast(x); } };
 }
 function openCardSet(st, c) {
@@ -5273,6 +5275,9 @@ const HOWTO = [
     why: 'Card payments that don\'t go through Apple Pay arrive as a message from your bank — the Notification shortcut reads them.',
     steps: ['In <b>Family & shortcuts</b> → <b>Set up shortcuts on this phone</b>, install <b>Notification</b> and paste your key when asked.', 'In <b>Shortcuts</b> → <b>Automation</b> → <b>+</b> → <b>Message</b>.', 'Set <b>Sender</b> to your bank and tap <b>Run Immediately</b>.', 'Pick the <b>Notification</b> shortcut and pass it the message.', 'Messages that aren\'t payments (codes, ads) are set aside in Review, never added.'],
     go: () => openFamilyHelp(), goT: 'Open Family & shortcuts' },
+  { id: 'backtap', ic: '👆', t: 'Add cash with a double tap on the back', k: 'back tap double tap action button cash quick shortcut',
+    why: 'Uses the Cash shortcut you already have — no new setup in Budget.',
+    steps: ['Make sure the family\'s <b>Cash</b> shortcut is installed (Family & shortcuts → Set up shortcuts on this phone).', 'Open iPhone <b>Settings</b> → <b>Accessibility</b> → <b>Touch</b> → <b>Back Tap</b>.', 'Tap <b>Double Tap</b> and choose the <b>Cash</b> shortcut (under Shortcuts).', 'Now tap the back of your iPhone twice, type the amount and what it was — done. On iPhone 15 Pro and newer you can put it on the <b>Action Button</b> too (Settings → Action Button → Shortcut).'] },
   { id: 'receipt', ic: '🧾', t: 'Add a receipt (every item)', k: 'receipt e-kassa photo scan items groceries cek',
     steps: ['Tap the 🧾 button at the top, or <b>Receipt photo</b> in the + sheet.', 'Either paste the e-kassa page (open the QR link, Select All, Copy) or pick a photo or screenshots — long receipts can be several screenshots.', 'Check the items it read, then <b>Save</b>. It links itself to the matching payment.', 'Items then show in <b>Groceries</b>, with price watch telling you what got pricier.'],
     go: () => openPasteReceipt('photo'), goT: 'Add a receipt' },
@@ -5298,8 +5303,8 @@ const HOWTO = [
   { id: 'lock', ic: '🔒', t: 'Face ID lock', k: 'face id lock private privacy hide amounts',
     steps: ['Open Budget from the Home Screen icon (Face ID needs it).', 'Settings → <b>Privacy</b> → <b>Face ID lock</b>. Your iPhone offers to save a passkey for Budget — that\'s the lock.', 'Choose when it locks again. Amounts stay hidden in the app switcher.', 'The 👁 button hides amounts any time, e.g. in public.'],
     go: () => openSettings(), goT: 'Open Settings' },
-  { id: 'reports', ic: '🔔', t: 'Weekly and monthly reports', k: 'notifications push report weekly monthly',
-    steps: ['Open Budget from the Home Screen icon (iPhone only sends notifications to Home-screen apps).', 'Settings → <b>Notifications</b> → turn on, and allow them when asked.', 'Sunday evening you get the week; on the 1st, the month — tap to open the story.'],
+  { id: 'reports', ic: '🔔', t: 'Reports, budget alerts and the morning note', k: 'notifications push report weekly monthly alert budget morning safe to spend',
+    steps: ['Open Budget from the Home Screen icon (iPhone only sends notifications to Home-screen apps).', 'Settings → <b>Notifications</b> → turn on, and allow them when asked.', 'Sunday evening you get the week; on the 1st, the month — tap to open the story.', 'Budget alerts tell you when a category reaches 80% and 100% of its budget — once each, family totals only, never at night. Turn on the <b>Morning note</b> for what\'s safe to spend each day.'],
     go: () => openSettings(), goT: 'Open Settings' },
 ];
 const FAQ = [
@@ -5362,7 +5367,7 @@ function gsItems() {
     { id: 'add', t: 'Add your first payment', s: 'Type “coffee 5”', done: d.tx.length > 0, go: () => openAdd() },
     { id: 'auto', t: 'Record Apple Pay & bank messages', s: 'Set up shortcuts on this phone', done: auto, go: () => openGuide('applepay') },
     !joined && { id: 'invite', t: 'Invite your family', s: 'They add to the same budget', done: (fam.members || []).length > 1, go: () => openGuide('invite') },
-    { id: 'notif', t: 'Turn on weekly reports', s: 'A short summary every Sunday', done: !!S._pushOn, go: () => openGuide('reports') },
+    { id: 'notif', t: 'Turn on reports & budget alerts', s: 'A summary every Sunday, a heads-up near a budget', done: !!S._pushOn, go: () => openGuide('reports') },
   ].filter(Boolean);
   return items;
 }

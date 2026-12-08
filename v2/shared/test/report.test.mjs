@@ -1,7 +1,7 @@
 // The weekly and monthly report texts on the local test database.
 import assert from 'node:assert/strict';
 import postgres from 'postgres';
-import { reportData } from '../report.js';
+import { reportData, alertData, morningData } from '../report.js';
 const sql = postgres({ host: process.env.PGHOST || '/tmp', port: Number(process.env.PGPORT || 5433), user: 'postgres', database: 'budget_test', onnotice: () => {} });
 const uid = '00000000-0000-0000-0000-0000000000d1';
 await sql`insert into auth.users values (${uid}, 'r@x') on conflict do nothing`;
@@ -26,4 +26,16 @@ const mo = await reportData(sql, hid, 'month', new Date('2026-12-01T05:00:00Z'))
 assert.equal(mo.title, 'November: ₼237 spent');
 assert.match(mo.body, /₼363 under budget/); assert.match(mo.body, /↓ 21% vs October/); assert.match(mo.body, /set aside ₼100/); assert.equal(mo.url, '/v2/app/?open=wrapped');
 console.log('REPORT: ok |', w.title, '|', w.body.replace(/\n/g, ' / '), '||', mo.title, '|', mo.body.replace(/\n/g, ' / '));
+// budget alerts: Groceries 450/500 = 90% → the 80% alert; Transport 10/100 → nothing
+await sql`create table if not exists budget_alerts (household_id uuid, month date, category_id uuid, level int, sent_at timestamptz default now(), primary key (household_id, month, category_id, level))`;
+await sql`insert into transactions(household_id, ts, amount, merchant, category_id) values (${hid}, ${at('2026-12-06T09:00:00Z')}, 410, 'Bravo big', ${G})`;
+let al = await alertData(sql, hid, now);
+assert.equal(al.length, 1); assert.equal(al[0].title, 'Groceries: 90% of the budget used'); assert.match(al[0].body, /₼50 left of ₼500 for 26 days to go/);
+assert.ok(!/Elmir|Wife/.test(al[0].title + al[0].body), 'no names');
+await sql`insert into budget_alerts(household_id, month, category_id, level) values (${hid}, '2026-12-01', ${G}, 80)`;
+assert.equal((await alertData(sql, hid, now)).length, 0, 'sent once');
+await sql`insert into transactions(household_id, ts, amount, merchant, category_id) values (${hid}, ${at('2026-12-06T10:00:00Z')}, 80, 'Bravo again', ${G})`;
+al = await alertData(sql, hid, now); assert.equal(al[0].title, 'Groceries is over budget'); assert.match(al[0].body, /₼530 of ₼500 this month · ₼30 over/);
+const mn = await morningData(sql, hid, now); assert.match(mn.title, /^Safe to spend today: ₼2$/); assert.match(mn.body, /₼60 left in December's budget for 26 days/);
+console.log('ALERTS: ok |', al[0].title, '|', al[0].body, '||', mn.title, '|', mn.body);
 await sql.end();

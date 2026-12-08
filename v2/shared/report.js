@@ -59,3 +59,45 @@ export async function reportData(sql, hid, kind, now = new Date(), tz = 'Asia/Ba
   const extra = [oneoff >= 20 ? `one-offs ${m(oneoff)}` : '', saved.v ? `set aside ${m(saved.v)}` : ''].filter(Boolean).join(' · ');
   return { title: `${MONTHS[pm]}: ${m(spent)} spent`, body: `${parts.join(' · ')}${extra ? '\n' + extra : ''}\nTap to watch your Money Wrapped`, url: '/v2/app/?open=wrapped', n: rows.reduce((s, r) => s + r.n, 0) };
 }
+
+// ---------- budget alerts: a category reaches 80% or 100% of its month's budget ----------
+// Family totals only — never who paid. Each level is sent once per category per month (the caller records it in budget_alerts).
+async function monthState(sql, hid, now, tz) {
+  const L = local(now, tz), iso = (y, mo, d) => new Date(Date.UTC(y, mo, d)).toISOString().slice(0, 10);
+  const first = iso(L.y, L.mo, 1), next = iso(L.y, L.mo + 1, 1);
+  const cats = await sql`
+    select c.id, c.name, coalesce(mb.amount, db.amount)::float as budget, coalesce(s.v, 0)::float as spent
+    from categories c
+    left join budgets db on db.category_id = c.id and db.deleted_at is null and db.subcategory_id is null and db.month is null
+    left join budgets mb on mb.category_id = c.id and mb.deleted_at is null and mb.subcategory_id is null and mb.month = ${first}::date
+    left join lateral (select sum(t.amount) as v from transactions t where t.category_id = c.id and t.household_id = ${hid} and t.deleted_at is null and t.type = 'expense'
+      and t.ts >= (${first}::timestamp at time zone ${tz}) and t.ts < (${next}::timestamp at time zone ${tz})) s on true
+    where c.household_id = ${hid} and c.kind = any(${SPEND}) and coalesce(mb.amount, db.amount) > 0`;
+  const daysIn = new Date(Date.UTC(L.y, L.mo + 1, 0)).getUTCDate();
+  return { L, first, cats, daysIn, daysLeft: daysIn - L.d + 1 };
+}
+export async function alertData(sql, hid, now = new Date(), tz = 'Asia/Baku', preview = false) {
+  const st = await monthState(sql, hid, now, tz), out = [];
+  if (preview) st.cats = st.cats.sort((a, b) => b.spent / b.budget - a.spent / a.budget).slice(0, 1).map(c => Object.assign(c, { spent: Math.max(c.spent, c.budget * 0.8) }));
+  const sent = new Set((await sql`select category_id, level from budget_alerts where household_id = ${hid} and month = ${st.first}::date`).map(r => r.category_id + ':' + r.level));
+  for (const c of st.cats) {
+    const lvl = c.spent >= c.budget ? 100 : c.spent >= c.budget * 0.8 ? 80 : 0;
+    if (!lvl || (!preview && sent.has(c.id + ':' + lvl))) continue;
+    const dl = st.daysLeft, days = `${dl} day${dl === 1 ? '' : 's'} to go`;
+    out.push(lvl === 100
+      ? { cat: c.id, level: 100, title: `${c.name} is over budget`, body: `${m(c.spent)} of ${m(c.budget)} this month · ${m(c.spent - c.budget)} over · ${days}`, tag: 'alert-' + c.id }
+      : { cat: c.id, level: 80, title: `${c.name}: ${Math.floor(c.spent / c.budget * 100)}% of the budget used`, body: `${m(c.budget - c.spent)} left of ${m(c.budget)} for ${days}`, tag: 'alert-' + c.id });
+  }
+  // a category that jumped straight past 100% gets only the over-budget alert; both levels are recorded
+  return out.map(a => Object.assign(a, { url: '/v2/app/', levels: a.level === 100 ? [80, 100] : [80] }));
+}
+// ---------- morning: what's safe to spend today ----------
+export async function morningData(sql, hid, now = new Date(), tz = 'Asia/Baku') {
+  const st = await monthState(sql, hid, now, tz);
+  if (!st.cats.length) return null;
+  const budget = st.cats.reduce((s, c) => s + c.budget, 0), spent = st.cats.reduce((s, c) => s + c.spent, 0), left = budget - spent;
+  const name = MONTHS[st.L.mo];
+  if (left <= 0) return { title: `${name} is over budget`, body: `${m(-left)} over across your budgeted categories · a no-spend day helps`, url: '/v2/app/', tag: 'morning' };
+  const today = left / st.daysLeft, close = st.cats.filter(c => c.spent < c.budget && c.spent >= c.budget * 0.8).map(c => c.name).slice(0, 2);
+  return { title: `Safe to spend today: ${m(today)}`, body: `${m(left)} left in ${name}'s budget for ${st.daysLeft} day${st.daysLeft === 1 ? '' : 's'}${close.length ? ` · nearly used up: ${close.join(', ')}` : ''}`, url: '/v2/app/', tag: 'morning' };
+}
