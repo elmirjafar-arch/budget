@@ -354,6 +354,8 @@ const API = {
   },
 
   async apiDelete(row) { const t = needTx(row); await patch('transactions', t.id, { deleted_at: nowIso() }); return true; },
+  // undo a delete (the row is still here, only marked deleted)
+  async apiRestore(row) { const t = D.transactions.find(r => Number(r.seq) === Number(row)); if (!t) throw 'That payment is gone — pull down to refresh'; const u = await patch('transactions', t.id, { deleted_at: null }); return rec(u); },
 
   async apiMerge(keep, drop) {
     const a = needTx(keep.row), b = needTx(drop.row);

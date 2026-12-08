@@ -714,6 +714,47 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s cubic-b
 .skel { height: 96px; border-radius: 20px; margin: 0 0 12px; background: linear-gradient(90deg, var(--fill) 0, color-mix(in srgb, var(--fill) 40%, var(--surface)) 50%, var(--fill) 100%) var(--surface); background-size: 640px 100%; animation: shimmer 1.3s linear infinite; }
 .skel.big { height: 190px; } .skel.mid { height: 130px; }
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+/* ---------- Section D ---------- */
+#undoBar { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 45; transform: translate(-50%, 20px) scale(.96); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 14px; padding: 11px 12px 11px 18px; border-radius: 999px; background: color-mix(in srgb, #1c1c1e 88%, transparent); color: #fff; font-size: 15px;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: transform .35s cubic-bezier(.3,1.3,.45,1), opacity .25s; overflow: hidden; white-space: nowrap; }
+#undoBar.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+#undoBar button { border: 0; background: rgba(255,255,255,.16); color: #ffd60a; font: 600 15px inherit; padding: 6px 14px; border-radius: 999px; }
+#undoBar i { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: #ffd60a; transform-origin: left; animation: undoT linear forwards; }
+@keyframes undoT { to { transform: scaleX(0); } }
+.chart { position: relative; } .scrub-g { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0; transition: opacity .2s; } .scrub-d { fill: var(--s1); stroke: var(--surface); stroke-width: 2.5; opacity: 0; transition: opacity .2s; }
+.scrubbing .scrub-g, .scrubbing .scrub-d { opacity: 1; } .scrubbing .tip { transition: left .08s linear, top .08s linear; }
+#sky { position: fixed; left: 0; right: 0; top: 0; height: 46vh; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .8s, background 3s;
+  background: radial-gradient(130% 75% at 50% -10%, var(--sky, #8fd0ff), transparent 72%); }
+body.home #sky { opacity: .42; } :root[data-theme="dark"] body.home #sky { opacity: .26; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) body.home #sky { opacity: .26; } }
+.sheet.on.half { transform: translateY(var(--half)); overflow: hidden; }
+.sheet.on.half .navbar { cursor: grab; }
+.sheet::before { content: ''; display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--text-3); opacity: .45; margin: 6px auto -11px; position: relative; z-index: 2; }
+#pinchHud { position: fixed; left: 50%; top: 42%; z-index: 60; padding: 14px 26px; border-radius: 22px; font: 700 26px inherit; letter-spacing: -.02em; color: var(--text);
+  background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: 0 16px 40px rgba(0,0,0,.18);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .15s; }
+#pinchHud.on { opacity: 1; }
+.aquick { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 0; scrollbar-width: none; } .aquick::-webkit-scrollbar { display: none; }
+.aquick .chip2 { white-space: nowrap; flex: none; } .aquick b { font-weight: 600; color: var(--text-2); margin-left: 2px; }
+.kp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 16px 4px; animation: rise .25s ease both; }
+.kp button { border: 0; border-radius: 14px; background: var(--surface); color: var(--text); font: 500 26px inherit; padding: 14px 0; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.kp button:active { background: var(--fill); transform: scale(.97); } .kp .kp-d { grid-column: 1 / -1; background: var(--accent); color: #fff; font-size: 17px; font-weight: 600; }
+.es { padding: 34px 20px; } .es::before { content: attr(data-e); display: block; font-size: 44px; margin-bottom: 10px; animation: esF 3.6s ease-in-out infinite; }
+@keyframes esF { 50% { transform: translateY(-6px) rotate(-4deg); } }
+.es-t { max-width: 300px; margin: 0 auto; line-height: 1.45; } .es-b { margin-top: 14px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: 600 15px inherit; padding: 10px 18px; }
+/* scroll-driven: bars grow and lines draw as a chart comes into view; the top bar frosts gradually */
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  .chart svg path[fill]:not([fill="none"]) { transform-box: fill-box; transform-origin: 50% 100%; animation: sdBar linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+  @keyframes sdBar { from { scale: 1 0; } }
+  .chart svg .sd-line { stroke-dasharray: 1; animation: sdLine linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  @keyframes sdLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .topbar::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--glass); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: .5px solid var(--sep); opacity: 0; animation: sdTop linear both; animation-timeline: scroll(root); animation-range: 0 64px; }
+  @keyframes sdTop { to { opacity: 1; } }
+  body.scrolled .topbar { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom-color: transparent; }
+} }
+
 /* ---------- welcome, sign-up steps, family choice ---------- */
 .wel { margin-top: -4vh; text-align: center; }
 .wel-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -20px; }
@@ -1443,6 +1484,7 @@ function budgetFor(cat) {
 // ---------- render ----------
 const TITLES = { overview: 'Home', trends: 'Spending', tx: 'Payments', plan: 'Plan', review: 'Review', groceries: 'Groceries' };
 function render() {
+  try { paintSky(); } catch (e) {}
   // icons and colours chosen in Settings
   (S.data && S.data.catMeta || []).forEach(c => { const o = LOOK[c.name] || ['🏷️', '#8e8e93']; LOOK[c.name] = [c.icon || o[0], c.color || o[1]]; });
   if (!S.data) return;
@@ -1646,7 +1688,7 @@ function catPage(c) {
     ${places.length ? `<div class="ghead">Where</div><div class="form">${places.map(([k, x]) => row(k, x.v, x.n)).join('')}</div>` : ''}
     <div class="ghead" style="display:flex;align-items:center">Payments · ${inP.length}<span style="margin-left:auto" class="seg2 small" id="cpSort"><button data-sort="date" aria-pressed="true">Newest</button><button data-sort="amt" aria-pressed="false">Biggest</button></span></div><div id="cpList">${payList(inP, 'date')}</div>
     <div style="padding:14px 16px 26px"><button class="mini primary" id="cpOnly" style="width:100%;padding:13px;font-size:16px">Show only ${esc(c)}</button></div>`);
-  $('cpDone').onclick = closeSheet;
+  $('cpDone').onclick = closeSheet; halfSheet();
   $('cpOnly').onclick = () => { closeSheet(); S.cats = [c]; S.subs = []; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   $('cpSort').onclick = (ev) => { const b2 = ev.target.closest('[data-sort]'); if (!b2) return; $('cpSort').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b2)); $('cpList').innerHTML = payList(inP, b2.dataset.sort); };
   bars('cpChart', six.map(x => { const v = all.filter(t => t.ts >= x.getTime() && t.ts < addMonths(x, 1).getTime()).reduce((s2, t) => s2 + t.amount, 0);
@@ -1696,7 +1738,7 @@ function drillSheet(title, filter, subtitleOf) {
     <div class="ghead">Per month</div><div class="chart" id="drillChart"></div>
     ${Object.keys(sub).length > 1 ? `<div class="ghead">Split · 6 months</div><div class="form">${Object.entries(sub).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `<div class="fr"><span>${esc(k)}</span><span style="margin-left:auto;color:var(--text-2)" class="num">${m(v, false)}</span></div>`).join('')}</div>` : ''}
     <div class="ghead">Latest</div><div class="group" style="margin:0 16px">${list.slice(0, 12).map(t => txCell(t, true)).join('') || '<div class="empty">—</div>'}</div>`);
-  $('dDone').onclick = closeSheet;
+  $('dDone').onclick = closeSheet; halfSheet();
   bars('drillChart', six.map(a => { const v = list.filter(t => t.ts >= a.getTime() && t.ts < addMonths(a, 1).getTime()).reduce((s2, t) => s2 + t.amount, 0);
     return { label: MONTHS[a.getMonth()], values: [v], tip: `${MONTHS[a.getMonth()]}: ${m(v, false)}` }; }), ['var(--s1)'], { h: 150 });
 }
@@ -1821,7 +1863,7 @@ function renderWish() {
   $('wishList').innerHTML = ins.length ? ins.map(([w, i]) => `<div class="cell wish" data-wish="${w.id}"><div class="ic wish-ic">${i.go ? '✨' : '🎁'}</div>
       <div class="mid"><div class="t1"><span>${esc(w.name)}</span>${w.forWho ? `<em class="flag">${esc(w.forWho)}</em>` : ''}</div><div class="t2 ${i.cls}">${i.txt}</div></div>
       <div class="end num">${w.price ? m(w.price, false) : i.price ? m(i.price) : ''}</div></div>`).join('')
-    : '<div class="empty">Nothing yet · add things you plan to buy, from milk to a new TV</div>';
+    : '<div class="empty es" data-e="✨"><div class="es-t">Nothing yet · add things you plan to buy, from milk to a new TV</div></div>';
   const total = open.reduce((a, w) => a + (w.price || 0), 0);
   $('wishSub').textContent = open.length ? `${open.length} thing${open.length === 1 ? '' : 's'}${total ? ' · about ' + m(total, false) + ' in all' : ''}${ins.some(x => x[1].go) ? ' · ✨ = good time to buy' : ''}` : 'Things you plan to buy · shared with the family';
   $('wishBought').innerHTML = done.length ? `<div class="wish-done">Bought: ${done.slice(0, 5).map(w => `<s>${esc(w.name)}</s>`).join(' · ')}${done.length > 5 ? ' · +' + (done.length - 5) : ''}</div>` : '';
@@ -1857,7 +1899,7 @@ $('wishList').addEventListener('click', (e) => { const c = e.target.closest('[da
 function renderPlan() {
   renderWish();
   const goals = (S.data.goals || []).filter(g => g.kind === 'Goal'), yearly = (S.data.goals || []).filter(g => g.kind === 'Yearly');
-  $('goalList').innerHTML = goals.length ? goalJars(goals) : '<div class="empty" style="padding:16px 0">No goals yet. Tap + Add, e.g. "Emergency fund ₼5,000"</div>';
+  $('goalList').innerHTML = goals.length ? goalJars(goals) : '<div class="empty es" data-e="🫙" style="padding:16px 0"><div class="es-t">No goals yet. Tap + Add, e.g. “Emergency fund ₼5,000” — it fills like a jar.</div></div>';
   const totY = yearly.reduce((s2, g) => s2 + g.amount / 12, 0);
   $('yearlyList').innerHTML = yearly.length ? yearly.sort((a, b) => nextYearly(a) - nextYearly(b)).map(g => {
     const nx = nextYearly(g), mo = nx ? Math.round((nx - Date.now()) / (30.4 * 864e5)) : null;
@@ -2210,9 +2252,9 @@ function closeSwipes(except) {
       if (!horiz) return;
       S._swiped = Date.now();
       closeSwipes(wr);
-      if (zone === -2) {   // all the way left: delete, after one more tap
+      if (zone === -2) {   // all the way left: gone, with Undo
         cell.style.transform = 'translateX(-100%)'; wr.classList.add('open', 'full-r');
-        const d = wr.querySelector('.del'); if (d) { d.classList.add('armed'); d.innerHTML = '<span>🗑</span>Tap to delete'; }
+        const t = txByKey(wr.dataset.sw); if (t) setTimeout(() => { wr.style.transition = 'height .25s, opacity .25s'; wr.style.height = wr.offsetHeight + 'px'; void wr.offsetHeight; wr.style.height = '0px'; wr.style.opacity = 0; setTimeout(() => deleteWithUndo(t), 230); }, 160);
       } else if (zone === 2) {   // all the way right: straight to the category
         cell.style.transform = ''; wr.classList.remove('open', 'full-l');
         const t = txByKey(wr.dataset.sw); if (t) setTimeout(() => openQuickCat(t), 120);
@@ -2228,8 +2270,7 @@ async function swipeAction(btn) {
   const t = txByKey(btn.dataset.k); if (!t) return;
   const act = btn.dataset.swact;
   if (act === 'del') {
-    if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.innerHTML = '<span>🗑</span>Sure?'; return; }
-    try { await call('apiDelete', t.row, fp(t)); toast('Deleted'); await load(true); } catch (e) { toast(e); }
+    closeSwipes(); deleteWithUndo(t);
   } else if (act === 'one') {
     try { const upd = await call('apiUpdate', t.row, fp(t), { oneoff: !t.oneoff }); Object.assign(t, upd); closeSwipes(); render(); toast(t.oneoff ? 'Marked one-off' : 'Marked regular'); } catch (e) { toast(e); }
   } else if (act === 'cat') { closeSwipes(); openQuickCat(t); }
@@ -2409,7 +2450,7 @@ function confettiBurst() {
 // Home: the latest payments of the family, newest first (live: a new one appears at the top)
 function renderFeed() {
   const list = S.data.tx.filter(t => t.type !== 'transfer' || t.cat === 'Cash').slice().sort((a, b) => b.ts - a.ts).slice(0, 6);
-  $('feedList').innerHTML = list.length ? list.map(t => swipeCell(t, true)).join('') : '<div class="empty">No payments yet</div>';
+  $('feedList').innerHTML = list.length ? list.map(t => swipeCell(t, true)).join('') : emptyState('🌱', 'Nothing here yet. Your payments land here as they happen.', 'Add your first payment', 'openAdd()');
 }
 function renderReview() {
   const unc = toSort();
@@ -2803,19 +2844,6 @@ function txCell(t, withDate) {
 // ---------- charts (plain SVG) ----------
 function niceMax(v) { if (v <= 0) return 10; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
 function svgEl(w, h, inner) { return `<svg viewBox="0 0 ${w} ${h}" role="img">${inner}</svg><div class="tip"></div>`; }
-function attachTips(host, targets) {
-  const tip = host.querySelector('.tip'), svg = host.querySelector('svg');
-  const show = (el) => {
-    const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = r.width / vb.width;
-    tip.innerHTML = el.dataset.tip; tip.style.left = (Number(el.dataset.x) * k) + 'px'; tip.style.top = (Number(el.dataset.y) * k) + 'px'; tip.classList.add('on');
-  };
-  host.querySelectorAll(targets).forEach(el => {
-    el.addEventListener('pointerenter', () => show(el));
-    el.addEventListener('click', (e) => { e.stopPropagation(); show(el); });
-  });
-  host.addEventListener('pointerleave', () => tip.classList.remove('on'));
-}
-
 function drawPace(spend, budget, start, days, upToDay) {
   const W = 340, H = 170, L = 38, R = 8, T = 10, B = 22;
   const daily = new Array(Math.round(days)).fill(0);
@@ -2831,7 +2859,7 @@ function drawPace(spend, budget, start, days, upToDay) {
   const pts = shown.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   const li = shown.length - 1;
   g += `<polygon points="${x(0)},${y(0)} ${pts} ${x(li)},${y(0)}" fill="url(#pg)"/>`;
-  g += `<polyline points="${pts}" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g += `<polyline class="sd-line" pathLength="1" points="${pts}" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
   g += `<circle cx="${x(li)}" cy="${y(shown[li])}" r="5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2.5"/>`;
   shown.forEach((v, i) => g += `<rect class="hit" x="${x(i) - (W - L - R) / daily.length / 2}" y="${T}" width="${(W - L - R) / daily.length}" height="${H - T - B}" fill="transparent" data-x="${x(i)}" data-y="${y(v)}" data-tip="Day ${i + 1}: ${m(v, false)} spent${daily[i] ? ' (+' + m(daily[i], false) + ')' : ''}${budget ? '<br>Pace: ' + m(budget * (i + 1) / daily.length, false) : ''}"/>`);
   $('paceChart').innerHTML = svgEl(W, H, g);
@@ -2894,7 +2922,7 @@ function renderTrends(spendInPeriod) {
 
 function renderTx(rows) {
   const list = rows.slice().sort((x, y) => y.ts - x.ts);
-  if (!list.length) { $('txList').innerHTML = '<div class="empty">No payments match these filters</div>'; return; }
+  if (!list.length) { $('txList').innerHTML = emptyState('🔎', 'No payments match these filters.', 'Show everything', "S.q='';S.cats=[];S.subs=[];S.src='';$('fQ').value='';render()"); return; }
   const today = dayKey(Date.now()), yest = dayKey(Date.now() - 864e5);
   const days = []; const byDay = {};
   list.forEach(t => { const k = dayKey(t.ts); if (!byDay[k]) { byDay[k] = { items: [], sum: 0, ts: t.ts }; days.push(k); } byDay[k].items.push(t); if (isSpend(t)) byDay[k].sum += t.amount; });
@@ -2919,10 +2947,10 @@ function allCats() {
   S.data.tx.forEach(t => t.cat && s.add(t.cat));
   return [...s].sort();
 }
-function openSheet(html) { const sh = $('sheet'), was = sh.classList.contains('on'); $('sheetBody').onclick = null; $('sheetBody').oninput = null; $('sheetBody').innerHTML = html; sh.scrollTop = 0;
+function openSheet(html) { const sh = $('sheet'), was = sh.classList.contains('on'); sh.classList.remove('half'); $('sheetBody').onclick = null; $('sheetBody').oninput = null; $('sheetBody').innerHTML = html; sh.scrollTop = 0;
   if (!was) { sh.classList.add('enter'); clearTimeout(S._shT); S._shT = setTimeout(() => sh.classList.remove('enter'), 700); }
   sh.classList.add('on'); $('scrim').classList.add('on'); }
-function closeSheet() { $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); }
+function closeSheet() { $('sheet').classList.remove('on', 'half'); $('scrim').classList.remove('on'); }
 // R3: the tapped row/card grows into the sheet (Safari 18 view transitions); elsewhere it just slides up as before
 const canVT = () => !!document.startViewTransition && !CALM();
 function morphOpen(src, open) {
@@ -3085,13 +3113,7 @@ function openEdit(row, ts) {
       else { Object.assign(t, upd); render(); toast('Saved · ' + upd.cat); }
     } catch (e) { toast(e); $('eSave').disabled = false; }
   };
-  $('eDel').onclick = async () => {
-    const b = $('eDel');
-    if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to delete'; return; }
-    b.style.pointerEvents = 'none';
-    try { await call('apiDelete', t.row, fp(t)); closeSheet(); toast('Deleted'); await load(true); }
-    catch (e) { toast(e); b.style.pointerEvents = ''; }
-  };
+  $('eDel').onclick = () => { closeSheet(); setTimeout(() => deleteWithUndo(t), 250); };
 }
 
 // ---------- Add a payment: cash or card, any time, any payer ----------
@@ -3113,6 +3135,7 @@ function openAdd() {
     <div class="ghead" style="margin-top:14px">Amount and what</div>
     <div class="form"><label class="fr wide"><input id="aText" placeholder="taxi 8 yesterday" autocomplete="off" style="font-size:22px;padding:14px 0"></label></div>
     <div class="aprev" id="aPrev"></div>
+    <div class="aquick" id="aQuick"></div>
     <div class="gfoot">Type it like you say it: "taxi 8 yesterday", "coffee 4.5 cash at Gloria", "bazar 32 friday evening". Start with + for money you received.</div>
     <div class="ghead">Paid with</div>
     <div class="chips2" id="aPay">${['Cash'].concat(cards).map(c => `<button type="button" class="chip2 ${c === pay ? 'on' : ''}" data-pay="${esc(c)}">${c === 'Cash' ? '💵 Cash' : '💳 ' + esc(c)}</button>`).join('')}<button type="button" class="chip2" data-pay="__other">💳 Other card…</button></div>
@@ -3126,6 +3149,7 @@ function openAdd() {
     </div>
     <div style="padding:16px 16px 24px;text-align:center"><a href="#" id="aItems" style="color:var(--accent);text-decoration:none;font-weight:600">🧾 Add grocery items without a receipt</a></div>`);
   setTimeout(() => $('aText').focus(), 350);
+  wireQuickAdd();
   $('aCancel').onclick = closeSheet;
   // R14: read the sentence as you type — amount, what, when, how you paid, where
   let nat = null, whereByHand = false;
@@ -4744,6 +4768,8 @@ const refreshNow = () => (window.V2 && V2.sync ? V2.sync().catch(() => {}) : Pro
       const d = Math.min(110, dx * .6);
       eb.style.opacity = Math.min(1, d / 45); eb.style.transform = `translateX(${d - 30}px)`; eb.classList.toggle('ready', d > 64);
     } else if (mode === 'sheet') {
+      const half = sheet.classList.contains('half');
+      if (half) { sheet.classList.add('drag'); sheet.style.transform = `translateY(calc(var(--half) + ${dy < 0 ? dy * 0.8 : dy}px))`; return; }
       if (dy <= 0) { sheet.style.transform = ''; return; }
       sheet.classList.add('drag'); sheet.style.transform = `translateY(${dy}px)`;
     }
@@ -4760,7 +4786,8 @@ const refreshNow = () => (window.V2 && V2.sync ? V2.sync().catch(() => {}) : Pro
       if (go) { haptic(); goBack(); }
     } else if (m0 === 'sheet') {
       sheet.classList.remove('drag'); sheet.style.transform = '';
-      if (dy > 120) { haptic(); closeSheet(); }
+      if (sheet.classList.contains('half') && dy < -36) expandSheet();
+      else if (dy > 120) { haptic(); closeSheet(); }
     } else if (m0 === 'month' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
       haptic(); S.month = addMonths(S.month, dx < 0 ? 1 : -1); render();
     }
@@ -4886,8 +4913,7 @@ function openLongPress(el) {
       ['🤝', t.type === 'income' ? 'Paid back by…' : 'Paid for someone…', () => openForOthers(t)],
       shop ? ['🏪', 'All at ' + (t.where || t.what || 'this place'), () => drillSheet(t.where || t.what, x => txShop(x) === shop, x => isCash(x) ? 'Cash' : (x.card || 'Card'))] : null,
       ['📋', 'Copy amount', () => { try { navigator.clipboard.writeText(String(t.amount)); toast('Copied ' + m(t.amount)); } catch (e) { toast('Could not copy'); } }],
-      ['🗑', 'Delete', async (btn) => { if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.querySelector('.lp-t').textContent = 'Tap again to delete'; haptic(); return false; }
-        try { await call('apiDelete', t.row, fp(t)); toast('Deleted'); await load(true); } catch (e) { toast(e); } }, 'crit'],
+      ['🗑', 'Delete', () => deleteWithUndo(t), 'crit'],
     ];
   } else {
     const c = el.dataset.cat || el.dataset.drillCat; if (!c) return;
@@ -4923,7 +4949,6 @@ function openLongPress(el) {
   box.querySelector('.lp-list').onclick = async (e) => {
     const b = e.target.closest('.lp-it'); if (!b) return; e.stopPropagation();
     const fn = items[Number(b.dataset.i)][2];
-    if (b.classList.contains('crit')) { const r2 = await fn(b); if (r2 === false) return; closeLongPress(); return; }
     closeLongPress(); setTimeout(() => fn(b), 60);
   };
 }
@@ -5427,6 +5452,159 @@ function startTour(force) {
 window.startOnboarding = () => { const m = onboardMode(); if (m !== 'new' && m !== 'joined') return;
   let n = 0; const wait = () => { if (S.data && !document.body.classList.contains('setup-mode') && $('heroCard') && $('heroCard').offsetParent) { renderGettingStarted(); setTimeout(() => startTour(false), 500); } else if (++n < 60) setTimeout(wait, 250); }; wait(); };
 window.openHelp = openHelp;
+
+// ---------- Section D: iPhone feel ----------
+// L33 delete at once, with "Undo" for a few seconds (like Mail) instead of "Are you sure?"
+function undoBar(msg, onUndo, ms = 5000) {
+  let el = $('undoBar');
+  if (!el) { el = document.createElement('div'); el.id = 'undoBar'; document.body.appendChild(el); }
+  clearTimeout(el._t);
+  el.innerHTML = `<span>${esc(msg)}</span><button id="undoGo">Undo</button><i style="animation-duration:${ms}ms"></i>`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  const hide = () => { el.classList.remove('on'); };
+  $('undoGo').onclick = () => { hide(); clearTimeout(el._t); haptic(); onUndo(); };
+  el._t = setTimeout(hide, ms);
+}
+async function deleteWithUndo(t) {
+  haptic();
+  try { await call('apiDelete', t.row, fp(t)); } catch (e) { return toast(e); }
+  S.data.tx = S.data.tx.filter(x => !(x.row === t.row && x.ts === t.ts)); render();
+  undoBar('Payment deleted · ' + m(t.amount), async () => {
+    try { const r = await call('apiRestore', t.row); S.data.tx.push(Object.assign({}, t, r || {})); render(); toast('Back again'); load(true); }
+    catch (e) { toast(e); }
+  });
+}
+
+// L28 scrub the charts: drag along a chart, the value follows the finger, a tick at each step
+const SVGNS = 'http://www.w3.org/2000/svg';
+function attachTips(host, targets) {
+  const tip = host.querySelector('.tip'), svg = host.querySelector('svg'); if (!svg || !tip) return;
+  const hits = [...host.querySelectorAll(targets)]; if (!hits.length) return;
+  const vb = svg.viewBox.baseVal;
+  const guide = document.createElementNS(SVGNS, 'line'); guide.setAttribute('class', 'scrub-g'); guide.setAttribute('y1', 8); guide.setAttribute('y2', vb.height - 22); svg.appendChild(guide);
+  const dot = document.createElementNS(SVGNS, 'circle'); dot.setAttribute('class', 'scrub-d'); dot.setAttribute('r', 5); svg.appendChild(dot);
+  host.style.touchAction = 'pan-y';
+  let cur = -1, active = false, x0 = 0, y0 = 0, way = null, pid = null, lastTick = 0, hideT = 0;
+  const pick = (cx) => { const r = svg.getBoundingClientRect(), x = (cx - r.left) * vb.width / r.width; let b = 0, bd = 1e9; hits.forEach((h, i) => { const d = Math.abs(Number(h.dataset.x) - x); if (d < bd) { bd = d; b = i; } }); return b; };
+  const show = (i) => {
+    clearTimeout(hideT);
+    if (i === cur) return; cur = i;
+    const el = hits[i], r = svg.getBoundingClientRect(), k = r.width / vb.width, x = Number(el.dataset.x), y = Number(el.dataset.y);
+    tip.innerHTML = el.dataset.tip; tip.classList.add('on');
+    const tw = tip.offsetWidth || 120;   // keep the bubble inside the chart
+    tip.style.left = Math.max(tw / 2 + 2, Math.min(r.width - tw / 2 - 2, x * k)) + 'px'; tip.style.top = (y * k) + 'px';
+    guide.setAttribute('x1', x); guide.setAttribute('x2', x); dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+    host.classList.add('scrubbing');
+    if (active && way === 'h' && Date.now() - lastTick > 35) { lastTick = Date.now(); haptic(); }
+  };
+  const end = (delay) => { active = false; way = null; hideT = setTimeout(() => { tip.classList.remove('on'); host.classList.remove('scrubbing'); cur = -1; }, delay); };
+  svg.addEventListener('pointerdown', (e) => { pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; active = true; way = e.pointerType === 'mouse' ? 'h' : null; show(pick(e.clientX)); });
+  svg.addEventListener('pointermove', (e) => {
+    if (!active) { if (e.pointerType === 'mouse') show(pick(e.clientX)); return; }
+    if (way === null && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { way = Math.abs(e.clientX - x0) > Math.abs(e.clientY - y0) ? 'h' : 'v'; if (way === 'h') { try { svg.setPointerCapture(pid); } catch (x) {} } else { end(1200); return; } }
+    if (way === 'h') show(pick(e.clientX));
+  });
+  svg.addEventListener('pointerup', () => end(1800)); svg.addEventListener('pointercancel', () => end(600));
+  host.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') end(300); });
+  svg.addEventListener('click', (e) => e.stopPropagation());
+}
+
+// L30 the top of Home follows the sky: morning gold, day blue, evening violet, night indigo
+function paintSky() {
+  let el = $('sky'); if (!el) { el = document.createElement('div'); el.id = 'sky'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
+  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  const stops = [[0, '#3b3f9e'], [5, '#5b5fc7'], [6.5, '#ff9e7a'], [8.5, '#ffd08a'], [11, '#8fd0ff'], [16, '#7cc4ff'], [18, '#ffb36b'], [19.5, '#ff8fa3'], [20.5, '#a78bfa'], [22.5, '#4f56c9'], [24, '#3b3f9e']];
+  let i = stops.findIndex(s2 => s2[0] > h) - 1; if (i < 0) i = 0;
+  const [h0, c0] = stops[i], [h1, c1] = stops[i + 1], f = (h - h0) / (h1 - h0);
+  const mix = (a, b) => { const p = (x) => [1, 3, 5].map(j => parseInt(x.slice(j, j + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, j) => Math.round(v + (B[j] - v) * f)).join(',')})`; };
+  el.style.setProperty('--sky', mix(c0, c1));
+  document.body.classList.toggle('home', S.view === 'overview');
+}
+setInterval(() => { if (!document.hidden) paintSky(); }, 10 * 60 * 1000);
+
+// L31 half-height sheets: detail pages open at half height; drag up (or scroll) for the rest
+function halfSheet() {
+  const sh = $('sheet'); sh.classList.remove('half');
+  requestAnimationFrame(() => {
+    const h = sh.offsetHeight, target = Math.round(innerHeight * 0.56);
+    if (h > target + 90) { sh.style.setProperty('--half', (h - target) + 'px'); sh.classList.add('half'); }
+  });
+}
+function expandSheet() { const sh = $('sheet'); if (sh.classList.contains('half')) { sh.classList.remove('half'); haptic(); } }
+(function initHalf() {
+  const sh = $('sheet');
+  sh.addEventListener('focusin', expandSheet);
+  sh.addEventListener('wheel', (e) => { if (sh.classList.contains('half') && e.deltaY > 0) { e.preventDefault(); expandSheet(); } }, { passive: false });
+  sh.addEventListener('click', (e) => { if (sh.classList.contains('half') && e.target.closest('.navbar') && !e.target.closest('button')) expandSheet(); });
+})();
+
+// L32 pinch to change the period: pinch in for a longer view (week → month → 3M → year → all), out for a shorter one
+(function initPinch() {
+  const ORDER = ['week', 'month', '3m', 'year', 'all'], NAMES = { week: 'Week', month: 'Month', '3m': '3 months', year: 'Year', all: 'All time' };
+  let d0 = 0, scale = 1, on = false;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const hud = (txt, s2) => { let el = $('pinchHud'); if (!el) { el = document.createElement('div'); el.id = 'pinchHud'; document.body.appendChild(el); } el.textContent = txt; el.style.transform = `translate(-50%,-50%) scale(${s2})`; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 650); };
+  const can = (e) => (S.view === 'overview' || S.view === 'trends') && !$('sheet').classList.contains('on') && !e.target.closest('#ypGrid, .yp-scroll, #mapView, #wrap');
+  document.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && can(e)) { on = true; d0 = dist(e.touches); scale = 1; } }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!on || e.touches.length !== 2) return;
+    scale = dist(e.touches) / d0;
+    const i = ORDER.indexOf(S.range), nx = scale < 0.8 ? ORDER[Math.min(ORDER.length - 1, i + 1)] : scale > 1.25 ? ORDER[Math.max(0, i - 1)] : S.range;
+    hud(NAMES[nx], Math.max(.7, Math.min(1.3, 1 / scale)));
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!on || e.touches.length) return; on = false;
+    const i = ORDER.indexOf(S.range), nx = scale < 0.8 ? ORDER[Math.min(ORDER.length - 1, i + 1)] : scale > 1.25 ? ORDER[Math.max(0, i - 1)] : null;
+    if (nx && nx !== S.range) { const b = $('ranges').querySelector(`[data-r="${nx}"]`); if (b) { haptic(); b.click(); } }
+  }, { passive: true });
+  // Safari's own pinch would zoom the page: keep it for the period instead
+  document.addEventListener('gesturestart', (e) => { if (can(e)) e.preventDefault(); });
+})();
+
+// L34 amounts: your usual quick adds as chips, and a big keypad
+function quickAdds() {
+  const since = Date.now() - 120 * 864e5, by = {};
+  S.data.tx.forEach(t => {
+    if (t.ts < since || t.type !== 'expense' || !/manual|cash/.test(t.source || '')) return;   // what you type yourself, not card payments
+    const k = azNorm(t.what || t.where).trim(); if (!k || k.length > 24 || /\d{3}/.test(k)) return;
+    (by[k] = by[k] || { k, label: t.what || t.where, cat: t.cat, a: [] }).a.push(t.amount);
+  });
+  return Object.values(by).filter(x => x.a.length >= 2).sort((a, b) => b.a.length - a.a.length).slice(0, 6)
+    .map(x => { const s2 = x.a.slice().sort((p, q) => p - q), med = s2[Math.floor(s2.length / 2)]; return { label: x.label, amount: Math.round(med * 100) / 100, cat: x.cat }; });
+}
+function wireQuickAdd() {
+  const host = $('aQuick'); if (!host) return;
+  const q = quickAdds();
+  host.innerHTML = q.map((x, i) => `<button class="chip2" data-qa="${i}">${(LOOK[x.cat] || ['🏷️'])[0]} ${esc(x.label)} <b class="num">${x.amount}</b></button>`).join('') + `<button class="chip2 kp-t" id="aKpT">⌨︎ 123</button>`;
+  host.onclick = (e) => {
+    const b = e.target.closest('[data-qa]');
+    if (b) { const x = q[+b.dataset.qa]; $('aText').value = `${x.label} ${x.amount}`; $('aText').dispatchEvent(new Event('input')); haptic(); return; }
+    if (e.target.closest('#aKpT')) toggleKeypad();
+  };
+}
+function toggleKeypad(force) {
+  let kp = $('aKp'); const inp = $('aText');
+  const on = force != null ? force : !kp;
+  if (!on) { if (kp) kp.remove(); inp.removeAttribute('inputmode'); return; }
+  if (kp) return;
+  kp = document.createElement('div'); kp.id = 'aKp'; kp.className = 'kp';
+  kp.innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map(k => `<button data-k="${k}">${k}</button>`).join('') + '<button class="kp-d" data-k="done">Done</button>';
+  $('aQuick').after(kp); inp.setAttribute('inputmode', 'none'); inp.blur();
+  kp.onclick = (e) => {
+    const b = e.target.closest('[data-k]'); if (!b) return; haptic();
+    const k = b.dataset.k;
+    if (k === 'done') return toggleKeypad(false);
+    let v = inp.value;
+    if (k === '⌫') v = v.slice(0, -1);
+    else { if (v && !/[\d.]$/.test(v) && !/\s$/.test(v)) v += ' '; v += k; }
+    inp.value = v; inp.dispatchEvent(new Event('input'));
+  };
+}
+
+// L37 empty states that help: a small picture and the next step
+function emptyState(e, text, btn, fn) {
+  return `<div class="empty es" data-e="${e}"><div class="es-t">${text}</div>${btn ? `<button class="es-b press" onclick="${fn}">${btn}</button>` : ''}</div>`;
+}
 
 // ---------- R4 live island: a payment from another phone (or a shortcut) drops in from the top ----------
 function islandCheck() {
