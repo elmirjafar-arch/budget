@@ -515,7 +515,7 @@ body.dock-min .fab { transform: scale(.88); } .fab { transition: transform .45s 
 .sp-row { display: grid; grid-template-columns: 1fr 96px 34px; gap: 8px; padding: 8px 16px; border-top: .5px solid var(--sep); align-items: center; }
 .sp-row input { border: 0; background: var(--fill); border-radius: 10px; padding: 10px 12px; font: inherit; color: var(--text); min-width: 0; }
 .sp-row button { border: 0; background: none; color: var(--crit); font-size: 22px; }
-.sp-cat { grid-template-columns: 28px 1fr 96px 34px !important; align-items: center; } .sp-cat .sp-ic { font-size: 20px; text-align: center; } .sp-cat select { border: 0; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; padding: 11px 10px; border-radius: 12px; width: 100%; min-width: 0; }
+.sp-cat { grid-template-columns: 28px 1fr 88px 34px !important; align-items: center; } .sp-pick { display: grid; gap: 6px; min-width: 0; } .sp-cat .sp-sub { font-size: 14px; padding: 8px 10px; color: var(--text-2); } .sp-cat .sp-ic { font-size: 20px; text-align: center; } .sp-cat select { border: 0; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; padding: 11px 10px; border-radius: 12px; width: 100%; min-width: 0; }
 .sp-me { display: flex; justify-content: space-between; padding: 12px 16px; font-weight: 700; font-size: 17px; }
 .owe-act { display: flex; gap: 6px; margin-top: 6px; } .owe-act .chip-btn { padding: 6px 10px; }
 /* ---------- anomaly radar ---------- */
@@ -1639,7 +1639,7 @@ function openBillEdit(mb, mo) {
   openSheet(`<div class="navbar"><button id="beBack">Back</button><div class="nt">${mb ? 'Edit bill' : 'New bill'}</div><button id="beSave">Save</button></div>
     <div class="st-f">
       <label>Name</label><input class="st-in" id="beName" value="${esc(cur.name)}" placeholder="e.g. Kindergarten" autocomplete="off">
-      <label>About how much ₼</label><input class="st-in" id="beAmt" type="number" inputmode="decimal" value="${esc(cur.amount)}">
+      <label>About how much ₼</label><input class="st-in" id="beAmt" type="text" inputmode="decimal" autocomplete="off" value="${esc(cur.amount)}">
       <label>Day of the month it's due</label><input class="st-in" id="beDay" type="number" inputmode="numeric" min="1" max="28" value="${esc(cur.day)}">
       <label>Category</label><select class="st-in" id="beCat">${cats.map(c => `<option ${c === cur.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <label>Free trial ends (optional)</label><input class="st-in" id="beTrial" type="date" value="${esc(cur.trialEnd || '')}">
@@ -1767,7 +1767,7 @@ function openCashCount() {
   openSheet(`<div class="navbar"><button id="ccCancel">Cancel</button><div class="nt">Count your cash</div><button id="ccSave">Save</button></div>
     <div class="amounthead"><div class="a num rnd">${m(S.data.cashLeft || 0)}</div><div class="sumline">the app thinks you have in cash</div></div>
     <div class="ghead">How much cash do you actually have?</div>
-    <div class="form"><label class="fr wide"><input id="ccAmt" type="number" inputmode="decimal" step="0.01" placeholder="e.g. 45" style="font-size:22px;padding:14px 0"></label></div>
+    <div class="form"><label class="fr wide"><input id="ccAmt" type="text" inputmode="decimal" autocomplete="off" step="0.01" placeholder="e.g. 45" style="font-size:22px;padding:14px 0"></label></div>
     <div class="gfoot">Less than the app thinks: the difference is recorded as cash spent but not logged (Other › Misc cash). More: it's added to your cash, not counted as income.</div>`);
   setTimeout(() => $('ccAmt').focus(), 350);
   $('ccCancel').onclick = closeSheet;
@@ -1868,8 +1868,8 @@ function openWish(id) {
   openSheet(`<div class="navbar"><button id="wsCancel">Cancel</button><div class="nt">${w.id ? 'Wish' : 'New wish'}</div><button id="wsSave">Save</button></div>
     <div class="form">
       <label class="fr"><span>What</span><input id="wsName" value="${esc(w.name || '')}" placeholder="e.g. Olive oil 1 L, a new TV" autocomplete="off"></label>
-      <label class="fr"><span>About</span><input id="wsPrice" type="number" inputmode="decimal" value="${w.price || ''}" placeholder="₼"></label>
-      <label class="fr"><span>Buy under</span><input id="wsTarget" type="number" inputmode="decimal" value="${w.target || ''}" placeholder="₼ (optional)"></label>
+      <label class="fr"><span>About</span><input id="wsPrice" type="text" inputmode="decimal" autocomplete="off" value="${w.price || ''}" placeholder="₼"></label>
+      <label class="fr"><span>Buy under</span><input id="wsTarget" type="text" inputmode="decimal" autocomplete="off" value="${w.target || ''}" placeholder="₼ (optional)"></label>
       <div class="fr segrow"><span>For</span><div class="seg2" id="wsFor">${who.map(x => `<button type="button" data-w="${x}" aria-pressed="${w.forWho === x}">${x}</button>`).join('')}</div></div>
       <label class="fr"><span>Link</span><input id="wsLink" value="${esc(w.link || '')}" placeholder="https://… (optional)" autocomplete="off"></label>
       <label class="fr"><span>Note</span><input id="wsNotes" value="${esc(w.notes || '')}" placeholder="size, colour…" autocomplete="off"></label>
@@ -1923,8 +1923,8 @@ function openGoal(g, kind) {
     <div class="ghead" style="margin-top:14px">${Y ? 'Yearly cost' : 'Goal'}</div>
     <div class="form">
       <label class="fr"><span>Name</span><input id="gName" value="${esc(g.name)}" placeholder="${Y ? 'KASKO' : 'Summer trip'}"></label>
-      <label class="fr"><span>${Y ? 'Amount per year ₼' : 'Target ₼'}</span><input id="gAmt" type="number" inputmode="decimal" value="${g.amount}"></label>
-      ${Y ? '' : `<label class="fr"><span>Already saved ₼</span><input id="gBefore" type="number" inputmode="decimal" value="${g.before || ''}" placeholder="0"></label>`}
+      <label class="fr"><span>${Y ? 'Amount per year ₼' : 'Target ₼'}</span><input id="gAmt" type="text" inputmode="decimal" autocomplete="off" value="${g.amount}"></label>
+      ${Y ? '' : `<label class="fr"><span>Already saved ₼</span><input id="gBefore" type="text" inputmode="decimal" autocomplete="off" value="${g.before || ''}" placeholder="0"></label>`}
       <label class="fr"><span>${Y ? 'Next due' : 'By (optional)'}</span><input id="gDue" type="date" value="${dueStr}"></label>
     </div>
     <div class="gfoot">${Y ? 'The app shows 1/12 of it as a monthly set-aside, and warns 2 months before it is due.' : 'Savings & investing payments count towards this goal when their subcategory or note contains its name.'}</div>
@@ -1946,7 +1946,7 @@ function openAccount(a) {
     <div class="form" style="margin-top:14px">
       <label class="fr"><span>Name</span><input id="acName" value="${esc(a.name)}" placeholder="ABB Invest"></label>
       <div class="fr segrow"><span>Kind</span><div class="seg2" id="acKind"><button type="button" data-k="Asset" aria-pressed="${a.kind === 'Asset'}">I own it</button><button type="button" data-k="Debt" aria-pressed="${a.kind === 'Debt'}">I owe it</button></div></div>
-      <label class="fr"><span>Amount ₼</span><input id="acAmt" type="number" inputmode="decimal" value="${a.amount}"></label>
+      <label class="fr"><span>Amount ₼</span><input id="acAmt" type="text" inputmode="decimal" autocomplete="off" value="${a.amount}"></label>
     </div>
     ${isNew ? '' : '<div class="form" style="margin-top:22px"><div class="fr danger" id="acDel">Delete</div></div>'}`);
   let kind = a.kind;
@@ -2466,7 +2466,7 @@ function renderReview() {
   $('skipAll').hidden = !sk.length;
   $('skipList').innerHTML = sk.length ? sk.map((x, i) => `<div class="skip"><div class="txt">${esc(x.text)}</div>
       <div class="why">${esc(x.reason)} · ${ago(x.ts)}${x.amount ? ' · ' + m(x.amount) : ''}</div></div>
-      <div class="acts full">${x.amount ? '' : `<input class="mini-in" id="skAmt${i}" type="number" inputmode="decimal" step="0.01" placeholder="₼">`}
+      <div class="acts full">${x.amount ? '' : `<input class="mini-in" id="skAmt${i}" type="text" inputmode="decimal" autocomplete="off" step="0.01" placeholder="₼">`}
         <button class="mini primary" data-rec="${i}">Record</button><button class="mini" data-dis="${i}">Dismiss</button></div>`).join('')
     : '<div class="empty" style="padding:20px 0">Nothing skipped recently</div>';
 }
@@ -2507,7 +2507,7 @@ function openBudgets() {
   const nSub = (c) => (S.data.subBudget || []).filter(x => x.cat === c).length;
   const row = (b, i) => `<label class="fr bud"><span>${esc(b.cat)}${['Fixed', 'Flexible'].includes(b.type) ? `<a href="#" data-subbud="${esc(b.cat)}" style="display:block;font-size:12px;color:var(--accent);text-decoration:none;margin-top:2px">${nSub(b.cat) ? nSub(b.cat) + ' subcategory budget' + (nSub(b.cat) > 1 ? 's' : '') : 'Subcategory budgets'} ›</a>` : ''}</span>
       <select data-bt="${i}">${TYPES.map(x => `<option value="${x}" ${x === b.type ? 'selected' : ''}>${LABEL[x]}</option>`).join('')}</select>
-      <input data-ba="${i}" type="number" inputmode="decimal" step="1" min="0" value="${Math.round(b.amount * 100) / 100}" placeholder="0"></label>`;
+      <input data-ba="${i}" type="text" inputmode="decimal" autocomplete="off" step="1" min="0" value="${Math.round(b.amount * 100) / 100}" placeholder="0"></label>`;
   const groups = [['Fixed', 'Fixed bills'], ['Flexible', 'Flexible'], ['other', 'Not spending']];
   openSheet(`<div class="navbar"><button id="bCancel">Cancel</button><div class="nt">Budgets</div><button id="bSave">Save</button></div>
     <div class="amounthead"><div class="a num rnd" id="bTotal">—</div><div class="sumline">monthly spending budget (Fixed + Flexible)</div></div>
@@ -2516,7 +2516,7 @@ function openBudgets() {
       return items.length ? `<div class="ghead">${title}</div><div class="form">${items.map(([b, i]) => row(b, i)).join('')}</div>` : '';
     }).join('')}
     <div class="ghead">Add a category</div>
-    <div class="form"><label class="fr bud"><input id="bNewName" placeholder="Name, e.g. Pets" style="flex:1;width:auto;text-align:left"><input id="bNewAmt" type="number" inputmode="decimal" placeholder="₼"></label></div>
+    <div class="form"><label class="fr bud"><input id="bNewName" placeholder="Name, e.g. Pets" style="flex:1;width:auto;text-align:left"><input id="bNewAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="₼"></label></div>
     <div class="gfoot">Type decides how it counts. Saving, Repaying and For others are money out but not spending. Changes apply to every month.</div>`);
   const total = () => {
     let s2 = 0;
@@ -2551,8 +2551,8 @@ function openSubBudgets(cat) {
   openSheet(`<div class="navbar"><button id="sbBack">‹ Budgets</button><div class="nt">${esc(cat)}</div><button id="sbSave">Save</button></div>
     <div class="amounthead"><div class="a num rnd" id="sbTotal">—</div><div class="sumline" id="sbLine"></div></div>
     <div class="ghead">Monthly limit per subcategory</div>
-    <div class="form">${names.map((n, i) => `<label class="fr bud"><span>${esc(n)}<small style="display:block;color:var(--text-3);font-size:12px">${last[n] ? 'last month ' + m(last[n], false) : 'no spending last month'}</small></span><input data-sb="${i}" type="number" inputmode="decimal" min="0" step="1" value="${cur[n] || ''}" placeholder="none"></label>`).join('')}
-      <label class="fr bud"><input id="sbNew" placeholder="New subcategory" style="flex:1;width:auto;text-align:left"><input id="sbNewAmt" type="number" inputmode="decimal" placeholder="₼"></label></div>
+    <div class="form">${names.map((n, i) => `<label class="fr bud"><span>${esc(n)}<small style="display:block;color:var(--text-3);font-size:12px">${last[n] ? 'last month ' + m(last[n], false) : 'no spending last month'}</small></span><input data-sb="${i}" type="text" inputmode="decimal" autocomplete="off" min="0" step="1" value="${cur[n] || ''}" placeholder="none"></label>`).join('')}
+      <label class="fr bud"><input id="sbNew" placeholder="New subcategory" style="flex:1;width:auto;text-align:left"><input id="sbNewAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="₼"></label></div>
     <div class="gfoot">Empty = no limit. These sit inside the ${esc(cat)} budget, which stays the total that counts.</div>`);
   const total = () => { let t = Number($('sbNewAmt').value) || 0; names.forEach((n, i) => t += Number(document.querySelector(`[data-sb="${i}"]`).value) || 0);
     $('sbTotal').textContent = m(t, false);
@@ -3054,9 +3054,9 @@ function openEdit(row, ts) {
     </div>
     ${(S.data.items || []).some(x => x.row === t.row && Math.abs(x.ts - t.ts) < 2 * 864e5) ? `<div class="ghead">On the receipt · <a href="#" data-receipt="${esc((() => { const x = S.data.items.find(y => y.row === t.row && Math.abs(y.ts - t.ts) < 2 * 864e5); return x.receipt + '|' + x.ts; })())}" style="color:var(--accent);text-decoration:none;text-transform:none">open or delete</a></div><div class="form">${(S.data.items || []).filter(x => x.row === t.row && Math.abs(x.ts - t.ts) < 2 * 864e5).map(x => `<div class="fr" data-item="${esc(x.item)}" style="cursor:pointer"><span style="font-size:15px">${esc(x.item)}<small style="display:block;color:var(--text-2);font-size:12px">${x.qty} ${x.unit === 'kq' ? 'kg' : '×'} ${m(x.price)}</small></span><span style="margin-left:auto" class="num">${m(x.total)}</span></div>`).join('')}</div>` : ''}
     ${t.cat === 'Groceries' && t.type === 'expense' && !(S.data.items || []).some(x => x.row === t.row && Math.abs(x.ts - t.ts) < 2 * 864e5) ? `<div style="padding:10px 16px 0"><a href="#" data-additems="${t.row}" style="color:var(--accent);text-decoration:none;font-weight:600">🧾 Add what you bought (no receipt)</a></div>` : ''}
-    ${t.type === 'expense' && !isReimb(t) && !t.splitOf ? (t.splitTotal ? `<div class="ghead">Split</div><div class="form"><div class="fr" id="eSplit" style="cursor:pointer"><span>${m(t.splitTotal)} shared · your part ${m(t.amount)}<small>${S.data.tx.filter(x => x.splitOf === t.row).map(x => esc(x.sub) + ' ' + m(x.amount)).join(' · ')}</small></span><span style="color:var(--accent)">Change</span></div></div>`
-      : `<div style="padding:12px 16px 0"><a href="#" id="eSplit" style="color:var(--accent);text-decoration:none;font-weight:600">➗ Split with others</a></div>`) : ''}
-    ${t.splitOf ? `<div class="gfoot">Someone's share of a split payment · open the original to change the split</div>` : ''}
+    ${t.type === 'expense' && !isReimb(t) && !t.splitOf ? (t.splitTotal ? `<div class="ghead">Split</div><div class="form"><div class="fr" id="eSplit" style="cursor:pointer"><span>${m(t.splitTotal)} split · ${esc(t.cat)} keeps ${m(t.amount)}<small>${S.data.tx.filter(x => x.splitOf === t.row).map(x => esc(x.sub && x.sub !== 'General' ? x.cat + ' › ' + x.sub : x.cat) + ' ' + m(x.amount)).join(' · ')}</small></span><span style="color:var(--accent)">Change</span></div></div>`
+      : `<div style="padding:12px 16px 0"><a href="#" id="eSplit" style="color:var(--accent);text-decoration:none;font-weight:600">➗ Split into categories</a></div>`) : ''}
+    ${t.splitOf ? `<div class="gfoot">Part of a split payment · open the original to change the split</div>` : ''}
     <div class="ghead">Planning</div>
     <div class="form">
       ${S.data.tx.some(x => x.by === 'Wife') ? `<div class="fr segrow"><span>Paid by</span><div class="seg2" id="eBy">${['Me', 'Wife'].map(x => `<button type="button" data-by="${x}" aria-pressed="${x === (t.by || 'Me')}">${x}</button>`).join('')}</div></div>` : ''}
@@ -3066,7 +3066,7 @@ function openEdit(row, ts) {
     </div>
     <div class="ghead">Amount</div>
     <div class="form">
-      <label class="fr"><span>Amount ₼</span><input id="eAmt" type="number" inputmode="decimal" step="0.01" value="${t.amount}"></label>
+      <label class="fr"><span>Amount ₼</span><input id="eAmt" type="text" inputmode="decimal" autocomplete="off" step="0.01" value="${t.amount}"></label>
       <label class="fr"><span>Type</span><select id="eType">${['expense', 'income', 'transfer'].map(x => `<option value="${x}" ${x === t.type ? 'selected' : ''}>${x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label>
     </div>
     <div class="gfoot">${byYou ? `You chose ${esc(cat0)} › ${esc(sub0)}. <a href="#" id="eReset" style="color:var(--accent);text-decoration:none">Back to automatic</a>` : `Chosen by the rules: ${esc(cat0)} › ${esc(sub0)}. Change it above if it's wrong.`}</div>
@@ -3795,15 +3795,18 @@ const ITEM_TO_CAT = { 'Household & cleaning': ['Home', 'Household'], 'Personal c
 function openSplit(t) {
   const total = t.splitTotal || t.amount, home = t.cat;
   const cats = allCats().filter(c => c !== 'Uncategorized' && c !== 'Transfers');
-  let rows = S.data.tx.filter(x => x.splitOf === t.row).map(x => ({ cat: x.cat, amount: String(x.amount) }));
+  let rows = S.data.tx.filter(x => x.splitOf === t.row).map(x => ({ cat: x.cat, sub: x.sub && x.sub !== 'General' ? x.sub : '', amount: String(x.amount) }));
+  const subsOf = (c) => (((S.data.subs || {})[c]) || []).filter(n => n && n !== 'General');
   const items = (S.data.items || []).filter(x => x.row === t.row);
   const opt = (sel) => cats.map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
   const paint = () => {
-    $('spRows').innerHTML = rows.map((p, i) => `<div class="sp-row sp-cat"><span class="sp-ic">${(LOOK[p.cat] || ['🏷️'])[0]}</span><select data-sp="${i}" data-k="cat">${opt(p.cat)}</select><input data-sp="${i}" data-k="amount" type="number" inputmode="decimal" value="${p.amount}" placeholder="₼"><button data-del="${i}" aria-label="Remove">−</button></div>`).join('')
+    $('spRows').innerHTML = rows.map((p, i) => { const subs = subsOf(p.cat);
+      return `<div class="sp-row sp-cat"><span class="sp-ic">${(LOOK[p.cat] || ['🏷️'])[0]}</span><div class="sp-pick"><select data-sp="${i}" data-k="cat">${opt(p.cat)}</select>${subs.length ? `<select data-sp="${i}" data-k="sub" class="sp-sub"><option value="">General</option>${subs.map(n => `<option ${n === p.sub ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}</div><input data-sp="${i}" data-k="amount" type="text" inputmode="decimal" autocomplete="off" value="${p.amount}" placeholder="₼"><button data-del="${i}" aria-label="Remove">−</button></div>`; }).join('')
       || '<div class="note" style="padding:6px 16px">Add a category for the part that isn\'t ' + esc(home) + '.</div>';
     rest();
   };
-  const rest = () => { const o = rows.reduce((a, p) => a + (Number(p.amount) || 0), 0), left = total - o;
+  const num = (v) => Number(String(v).replace(',', '.')) || 0;
+  const rest = () => { const o = rows.reduce((a, p) => a + num(p.amount), 0), left = total - o;
     $('spMe').innerHTML = `<span>${(LOOK[home] || ['🏷️'])[0]} Stays in ${esc(home)}</span><span class="num" style="color:${left <= 0 ? 'var(--crit)' : ''}">${m(Math.max(0, left))}</span>`; };
   // from the receipt: household, care and kids' items go to their categories
   const fromReceipt = () => {
@@ -3821,17 +3824,18 @@ function openSplit(t) {
     ${items.length ? `<div class="note" style="padding:0 16px 10px">${items.length} receipt items: ${esc(items.slice(0, 6).map(x => x.item).join(', '))}${items.length > 6 ? '…' : ''}</div>` : ''}
     ${t.splitTotal ? `<div style="padding:0 16px 24px"><button class="chip-btn press" id="spUndo" style="width:100%;padding:12px;color:var(--crit)">Undo the split</button></div>` : ''}`);
   paint();
-  $('spRows').oninput = (e) => { const el = e.target.closest('[data-sp]'); if (!el) return; rows[+el.dataset.sp][el.dataset.k] = el.value; if (el.dataset.k === 'cat') paint(); else rest(); };
+  $('spRows').oninput = (e) => { const el = e.target.closest('[data-sp]'); if (!el) return; const r = rows[+el.dataset.sp]; r[el.dataset.k] = el.value; if (el.dataset.k === 'cat') { r.sub = ''; paint(); } else rest(); };
   $('spRows').onchange = $('spRows').oninput;
   $('spRows').onclick = (e) => { const b = e.target.closest('[data-del]'); if (!b) return; rows.splice(+b.dataset.del, 1); paint(); };
   $('spAdd').onclick = () => { const used = new Set([home, ...rows.map(r => r.cat)]); rows.push({ cat: cats.find(c => !used.has(c)) || cats[0], amount: '' }); paint(); const ins = $('spRows').querySelectorAll('input[data-k="amount"]'); ins[ins.length - 1].focus(); };
   if ($('spRc')) $('spRc').onclick = () => { rows = fromReceipt(); paint(); haptic(); };
   $('spCancel').onclick = () => openEdit(t.row, t.ts);
   const save = async (parts) => {
-    try { await call('apiSplit', t.row, parts); await load(); closeSheet(); toast(parts.length ? `➗ Split · ${parts.map(p => p.cat + ' ' + m(p.amount)).join(' · ')}` : 'Split undone'); }
+    try { await call('apiSplit', t.row, parts); await load(); closeSheet(); toast(parts.length ? `➗ Split · ${parts.map(p => (p.sub || p.cat) + ' ' + m(p.amount)).join(' · ')}` : 'Split undone'); }
     catch (e) { toast(e); }
   };
-  $('spSave').onclick = () => { const parts = rows.filter(p => p.cat && Number(p.amount) > 0 && p.cat !== home); if (!parts.length) return toast('Add a category and an amount'); save(parts); };
+  $('spSave').onclick = () => { const parts = rows.filter(p => p.cat && num(p.amount) > 0 && !(p.cat === home && !p.sub)).map(p => ({ cat: p.cat, sub: p.sub || '', amount: num(p.amount) }));
+    if (!parts.length) return toast('Add a category and an amount'); save(parts); };
   if ($('spUndo')) $('spUndo').onclick = () => save([]);
 }
 function renderOwed() {
@@ -3851,7 +3855,7 @@ function renderOwed() {
       try { await navigator.clipboard.writeText(text); toast('Message copied · paste it in WhatsApp'); } catch (x) { toast(text); } }
     if (pb) { const p = list[+pb.dataset.back];
       openSheet(`<div class="navbar"><button id="pbCancel">Cancel</button><div class="nt">${esc(p.n)} paid back</div><button id="pbSave">Save</button></div>
-        <div class="form" style="margin-top:14px"><label class="fr"><span>Amount ₼</span><input id="pbAmt" type="number" inputmode="decimal" value="${p.bal}"></label>
+        <div class="form" style="margin-top:14px"><label class="fr"><span>Amount ₼</span><input id="pbAmt" type="text" inputmode="decimal" autocomplete="off" value="${p.bal}"></label>
         <div class="fr segrow"><span>How</span><div class="seg2" id="pbHow"><button type="button" data-h="Cash" aria-pressed="true">Cash</button>${myCards().slice(0, 2).map(c => `<button type="button" data-h="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div></div></div>
         <div class="note" style="padding:8px 16px">Recorded under Paid for others › ${esc(p.n)} — it isn't counted as income. Part of it is fine too.</div>`);
       let how = 'Cash';
@@ -4158,7 +4162,7 @@ $('flowPay').onclick = (e) => {
   e.preventDefault();
   openSheet(`<div class="navbar"><button id="pyCancel">Cancel</button><div class="nt">Your monthly pay</div><button id="pySave">Save</button></div>
     <div class="wi-head"><div class="note" style="margin:8px 0 10px">What comes in each month. Money flow then shows how it splits: spending, Pari's and Atilla's money, savings and what's left. You don't need to log it as income.</div>
-    <div class="wi-row"><input id="pyAmt" type="number" inputmode="decimal" placeholder="₼ a month" value="${S.data.pay || ''}"></div></div>`);
+    <div class="wi-row"><input id="pyAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="₼ a month" value="${S.data.pay || ''}"></div></div>`);
   $('pyCancel').onclick = closeSheet;
   $('pySave').onclick = async () => { try { S.data.pay = await call('apiSetPay', $('pyAmt').value); closeSheet(); render(); toast(S.data.pay ? 'Saved' : 'Pay removed'); } catch (err) { toast(err); } };
 };
@@ -4623,7 +4627,7 @@ function openWhatIf() {
       <div class="wi-sec">Change your habits</div>${sliders || '<div class="empty">Needs a month or two of history</div>'}
       <div class="wi-sec">A new monthly cost (or one that stops)</div>
       <div class="wi-row"><input id="wiName" placeholder="Name, e.g. Kindergarten"></div>
-      <div class="wi-row"><input id="wiAmt" type="number" inputmode="decimal" placeholder="₼ a month"><input id="wiFrom" type="month" value="${new Date().toISOString().slice(0, 7)}" aria-label="From month"></div>
+      <div class="wi-row"><input id="wiAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="₼ a month"><input id="wiFrom" type="month" value="${new Date().toISOString().slice(0, 7)}" aria-label="From month"></div>
       <div class="wi-row"><button class="chip-btn press" id="wiAdd">+ Add cost</button><button class="chip-btn press" id="wiStop">− It stops</button></div>
       <div id="wiExtra"></div>
       <label class="wi-row" style="font-size:15px"><input type="checkbox" id="wiSave" ${W.toSave ? 'checked' : ''} style="flex:none;width:22px;height:22px"> Put what I save into my goals</label>
@@ -5326,7 +5330,7 @@ const HOWTO = [
   { id: 'goals', ic: '🫙', t: 'Savings goals', k: 'savings goals jar save target',
     steps: ['Plan → <b>Savings goals</b> → <b>+ Add</b>.', 'Give it a name, an amount and (optionally) a date — the jar shows how full it is and what to put aside each month.', 'Payments in <b>Savings & investing</b> whose subcategory or note has the goal\'s name fill its jar.'],
     go: () => { showView('plan'); setTimeout(() => { const g = $('goalList'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350); }, goT: 'Show my goals' },
-  { id: 'split', ic: '➗', t: 'Split a payment by category, or pay for someone', k: 'split category share owe friend paid back for others receipt household',
+  { id: 'split', ic: '➗', t: 'Split a payment into categories', k: 'split category share owe friend paid back for others receipt household',
     steps: ['On a payment, swipe left → <b>Split</b>, or press and hold → <b>Split</b>.', 'Add a category and its amount — e.g. ₼12 of a Bazarstore bill to Home. With a receipt, tap <b>From the receipt</b>: household, care and kids\' items are filled in for you. The rest stays in the original category.', 'For something you paid entirely for someone else, hold → <b>Paid for someone…</b>.', 'Home shows who owes you; tap <b>Paid back</b> when they do.'] },
   { id: 'fix', ic: '🏷️', t: 'Fix a category, delete or mark one-off', k: 'category wrong fix change delete one-off rule',
     steps: ['Swipe a payment <b>right</b> to change its category, or <b>left</b> for One-off and Delete.', 'Press and hold a payment for all actions.', 'To fix a shop for good: Settings → <b>Shop rules</b> — past payments from that shop move too.', '“One-off” keeps rare big buys (a flight, a fridge) out of your averages.'] },
@@ -5610,6 +5614,11 @@ function toggleKeypad(force) {
 }
 
 // L37 empty states that help: a small picture and the next step
+// iPhone's decimal keypad types a comma in Azerbaijani: number fields refused "8,9". Every amount field takes either now.
+document.addEventListener('input', (e) => {
+  const el = e.target; if (!el || el.tagName !== 'INPUT' || el.inputMode !== 'decimal' || !el.value.includes(',')) return;
+  const pos = el.selectionStart; el.value = el.value.replace(/,/g, '.'); try { el.setSelectionRange(pos, pos); } catch (x) {}
+}, true);
 function emptyState(e, text, btn, fn) {
   return `<div class="empty es" data-e="${e}"><div class="es-t">${text}</div>${btn ? `<button class="es-b press" onclick="${fn}">${btn}</button>` : ''}</div>`;
 }
