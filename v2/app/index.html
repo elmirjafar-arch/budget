@@ -642,6 +642,9 @@ body.dock-min .fab { transform: scale(.88); } .fab { transition: transform .45s 
 /* ---------- money map ---------- */
 #mapView { position: fixed; inset: 0; z-index: 45; background: var(--bg); }
 #mapEl { position: absolute; inset: 0; }
+#mapEl .mv-tiles { filter: grayscale(.85) brightness(1.04) contrast(.92); }
+:root[data-theme="dark"] #mapEl .mv-tiles { filter: grayscale(1) invert(.92) hue-rotate(180deg) brightness(.85) contrast(.9); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #mapEl .mv-tiles { filter: grayscale(1) invert(.92) hue-rotate(180deg) brightness(.85) contrast(.9); } }
 .mv-top { position: absolute; z-index: 500; top: calc(env(safe-area-inset-top) + 8px); left: 10px; right: 10px; display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 6px; border-radius: 18px; }
 .mv-top .mv-t { flex: 1; min-width: 0; } .mv-top .mv-t b { display: block; font-size: 17px; } .mv-top .mv-t small { color: var(--text-2); font-size: 12px; }
 .mv-x { border: 0; background: none; color: var(--accent); font-size: 30px; line-height: 1; width: 34px; }
@@ -4498,8 +4501,9 @@ async function openMap(mo) {
   try { await loadLeaflet(); } catch (e) { $('mapEmpty').hidden = false; $('mapEmpty').textContent = e; return; }
   if (!MAP) {
     MAP = { map: L.map('mapEl', { zoomControl: false, attributionControl: true }).setView([40.4093, 49.8671], 12), layer: null, mode: 'places' };
-    MAP.tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/' + (darkMode() ? 'dark_all' : 'light_all') + '/{z}/{x}/{y}{r}.png',
-      { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' }).addTo(MAP.map);
+    // CARTO's free tiles now need an API key: the map uses OpenStreetMap's own tiles, softened to a calm grey (night colours in dark mode)
+    MAP.tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', className: 'mv-tiles' }).addTo(MAP.map);
   }
   setTimeout(() => MAP.map.invalidateSize(), 50);
   drawMap(true);
@@ -5233,6 +5237,7 @@ const SPOT_SCREENS = [
   ['🛒', 'Groceries & prices', 'groceries prices price watch inflation items market', () => showView('groceries')],
   ['🎯', 'Savings goals', 'goals savings jar save', () => { showView('plan'); setTimeout(() => { const g = $('goalList'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350); }],
   ['✨', 'Wishlist', 'wishlist wish buy want', () => { showView('plan'); setTimeout(() => $('wishCard').scrollIntoView({ behavior: 'smooth', block: 'center' }), 350); }],
+  ['📍', 'Money map', 'map where places location baku', () => { showView('trends'); setTimeout(() => openMap(startOfMonth(S.range === 'month' ? S.month : new Date())), 350); }],
   ['❓', 'Help & FAQ', 'help faq how to question guide tutorial support', () => openHelp()],
   ['🧭', 'Take the tour', 'tour tutorial onboarding walkthrough intro start', () => startTour(true)],
   ['🔍', 'Review & duplicates', 'review duplicates sort uncategorized fix', () => showView('review')],
