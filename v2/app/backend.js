@@ -471,25 +471,29 @@ const API = {
     return s.pay;
   },
   // ---- Fair split: keep your share on the payment, each other person's share becomes "Paid for others › name" ----
+  // split one payment into parts by category: each part becomes its own payment (same time, shop and card);
+  // the original keeps what's left, in its own category. Parts may also name a person (older splits: their share is owed to you).
   async apiSplit(row, parts) {
     const t = needTx(row);
     if (t.type !== 'expense') throw 'Only payments can be split';
     const total = Number(t.split_total || t.amount);
-    // undo an earlier split first
-    const kids = live('transactions').filter(x => x.split_of === t.id);
+    const kids = live('transactions').filter(x => x.split_of === t.id);   // re-splitting replaces the earlier parts
     if (kids.length) await put('transactions', kids.map(x => Object.assign({}, x, { deleted_at: nowIso() })));
-    parts = (parts || []).map(p => ({ person: String(p.person || '').trim().slice(0, 40), amount: r2(Number(String(p.amount).replace(',', '.')) || 0) })).filter(p => p.person && p.amount > 0);
-    const others = r2(parts.reduce((a, p) => a + p.amount, 0));
-    if (others >= total) throw 'The others can\'t pay all of it · leave a share for you';
+    parts = (parts || []).map(p => ({ cat: String(p.cat || '').trim(), sub: String(p.sub || '').trim(), person: String(p.person || '').trim().slice(0, 40), amount: r2(Number(String(p.amount).replace(',', '.')) || 0) }))
+      .filter(p => (p.cat || p.person) && p.amount > 0);
+    const out = r2(parts.reduce((a, p) => a + p.amount, 0));
+    if (out >= total) throw 'The parts add up to the whole payment · leave something in the original category';
     if (!parts.length) { await patch('transactions', t.id, { amount: total, split_total: null }); return rec(byId('transactions').get(t.id)); }
-    const cat = live('categories').find(c => c.kind === 'Reimbursable') || await ensureCategory('Paid for others', 'Reimbursable');
     const where = t.merchant || t.what || 'a payment';
+    let reimb = null;
     for (const p of parts) {
-      const ids = await idsFor(cat.name, p.person);
-      await put('transactions', { ts: t.ts, amount: p.amount, type: 'expense', merchant: t.merchant, what: t.what, card: t.card, source: 'split', paid_by: t.paid_by,
-        note: `Their share of ${money_(total)} at ${where}`, category_id: ids.category_id, subcategory_id: ids.subcategory_id, category_set_by: 'person', split_of: t.id, created_by: D.uid });
+      let ids, note;
+      if (p.cat) { if (!catByName(p.cat)) throw 'Unknown category: ' + p.cat; ids = await idsFor(p.cat, p.sub); note = `Part of ${money_(total)} at ${where}`; }
+      else { reimb = reimb || live('categories').find(c => c.kind === 'Reimbursable') || await ensureCategory('Paid for others', 'Reimbursable'); ids = await idsFor(reimb.name, p.person); note = `Their share of ${money_(total)} at ${where}`; }
+      await put('transactions', { ts: t.ts, amount: p.amount, type: 'expense', merchant: t.merchant, what: t.what, card: t.card, source: 'split', paid_by: t.paid_by, one_off: t.one_off,
+        note, category_id: ids.category_id, subcategory_id: ids.subcategory_id, category_set_by: 'person', split_of: t.id, created_by: D.uid });
     }
-    await patch('transactions', t.id, { amount: r2(total - others), split_total: total });
+    await patch('transactions', t.id, { amount: r2(total - out), split_total: total });
     return rec(byId('transactions').get(t.id));
   },
   // someone paid you back: money in, under "Paid for others › name" (not counted as income)

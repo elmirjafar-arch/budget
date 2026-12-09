@@ -515,6 +515,7 @@ body.dock-min .fab { transform: scale(.88); } .fab { transition: transform .45s 
 .sp-row { display: grid; grid-template-columns: 1fr 96px 34px; gap: 8px; padding: 8px 16px; border-top: .5px solid var(--sep); align-items: center; }
 .sp-row input { border: 0; background: var(--fill); border-radius: 10px; padding: 10px 12px; font: inherit; color: var(--text); min-width: 0; }
 .sp-row button { border: 0; background: none; color: var(--crit); font-size: 22px; }
+.sp-cat { grid-template-columns: 28px 1fr 96px 34px !important; align-items: center; } .sp-cat .sp-ic { font-size: 20px; text-align: center; } .sp-cat select { border: 0; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; padding: 11px 10px; border-radius: 12px; width: 100%; min-width: 0; }
 .sp-me { display: flex; justify-content: space-between; padding: 12px 16px; font-weight: 700; font-size: 17px; }
 .owe-act { display: flex; gap: 6px; margin-top: 6px; } .owe-act .chip-btn { padding: 6px 10px; }
 /* ---------- anomaly radar ---------- */
@@ -3789,34 +3790,48 @@ function knownPeople() {
   const n = {}; S.data.tx.filter(t => isReimb(t) && t.sub && t.sub !== 'General').forEach(t => n[t.sub] = (n[t.sub] || 0) + 1);
   return Object.keys(n).sort((a, b) => n[b] - n[a]);
 }
+// Split one payment by category: Bazarstore ₼80 → Groceries ₼62 + Home ₼12 + Kids ₼6. The original keeps the rest.
+const ITEM_TO_CAT = { 'Household & cleaning': ['Home', 'Household'], 'Personal care': ['Beauty & care', 'Health'], 'Baby & kids': ['Kids'], 'Alcohol': ['Entertainment'] };
 function openSplit(t) {
-  const total = t.splitTotal || t.amount;
-  let rows = S.data.tx.filter(x => x.splitOf === t.row).map(x => ({ person: x.sub, amount: x.amount }));
-  if (!rows.length) rows = [{ person: '', amount: '' }];
-  const people = knownPeople();
+  const total = t.splitTotal || t.amount, home = t.cat;
+  const cats = allCats().filter(c => c !== 'Uncategorized' && c !== 'Transfers');
+  let rows = S.data.tx.filter(x => x.splitOf === t.row).map(x => ({ cat: x.cat, amount: String(x.amount) }));
+  const items = (S.data.items || []).filter(x => x.row === t.row);
+  const opt = (sel) => cats.map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
   const paint = () => {
-    $('spRows').innerHTML = rows.map((p, i) => `<div class="sp-row"><input data-sp="${i}" data-k="person" value="${esc(p.person)}" placeholder="Name" list="spPeople" autocomplete="off"><input data-sp="${i}" data-k="amount" type="number" inputmode="decimal" value="${p.amount}" placeholder="₼"><button data-del="${i}" aria-label="Remove">−</button></div>`).join('');
-    me();
+    $('spRows').innerHTML = rows.map((p, i) => `<div class="sp-row sp-cat"><span class="sp-ic">${(LOOK[p.cat] || ['🏷️'])[0]}</span><select data-sp="${i}" data-k="cat">${opt(p.cat)}</select><input data-sp="${i}" data-k="amount" type="number" inputmode="decimal" value="${p.amount}" placeholder="₼"><button data-del="${i}" aria-label="Remove">−</button></div>`).join('')
+      || '<div class="note" style="padding:6px 16px">Add a category for the part that isn\'t ' + esc(home) + '.</div>';
+    rest();
   };
-  const me = () => { const o = rows.reduce((a, p) => a + (Number(p.amount) || 0), 0); $('spMe').innerHTML = `<span>Your part</span><span class="num" style="color:${o >= total ? 'var(--crit)' : ''}">${m(Math.max(0, total - o))}</span>`; };
+  const rest = () => { const o = rows.reduce((a, p) => a + (Number(p.amount) || 0), 0), left = total - o;
+    $('spMe').innerHTML = `<span>${(LOOK[home] || ['🏷️'])[0]} Stays in ${esc(home)}</span><span class="num" style="color:${left <= 0 ? 'var(--crit)' : ''}">${m(Math.max(0, left))}</span>`; };
+  // from the receipt: household, care and kids' items go to their categories
+  const fromReceipt = () => {
+    const by = {};
+    items.forEach(x => { const want = ITEM_TO_CAT[x.group]; const c = want && want.find(n => cats.includes(n)); if (c && c !== home) by[c] = (by[c] || 0) + x.total; });
+    return Object.entries(by).filter(([, v]) => v > 0).map(([c, v]) => ({ cat: c, amount: (Math.round(v * 100) / 100).toFixed(2) }));
+  };
+  const rc = items.length ? fromReceipt() : [];
   openSheet(`<div class="navbar"><button id="spCancel">Cancel</button><div class="nt">Split ${m(total)}</div><button id="spSave">Save</button></div>
-    <div class="note" style="padding:8px 16px">${esc(t.where || t.what || 'Payment')} · ${new Date(t.ts).getDate()} ${MONTHS[new Date(t.ts).getMonth()]}. Each person's share goes to "Paid for others" — they owe you it — and only your part counts as your spending.</div>
-    <datalist id="spPeople">${people.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="note" style="padding:8px 16px">${esc(t.where || t.what || 'Payment')} · ${new Date(t.ts).getDate()} ${MONTHS[new Date(t.ts).getMonth()]}. Each part becomes its own payment in its category; the rest stays in ${esc(home)}.</div>
     <div id="spRows"></div>
-    <div style="display:flex;gap:10px;padding:10px 16px"><button class="chip-btn press" id="spAdd" style="flex:1;padding:10px">+ Person</button><button class="chip-btn press" id="spEven" style="flex:1;padding:10px">Split equally</button></div>
+    <div style="display:flex;gap:10px;padding:10px 16px;flex-wrap:wrap"><button class="chip-btn press" id="spAdd" style="flex:1;padding:10px">+ Category</button>
+      ${rc.length ? `<button class="chip-btn press" id="spRc" style="flex:1;padding:10px">🧾 From the receipt</button>` : ''}</div>
     <div class="sp-me" id="spMe"></div>
+    ${items.length ? `<div class="note" style="padding:0 16px 10px">${items.length} receipt items: ${esc(items.slice(0, 6).map(x => x.item).join(', '))}${items.length > 6 ? '…' : ''}</div>` : ''}
     ${t.splitTotal ? `<div style="padding:0 16px 24px"><button class="chip-btn press" id="spUndo" style="width:100%;padding:12px;color:var(--crit)">Undo the split</button></div>` : ''}`);
   paint();
-  $('spRows').oninput = (e) => { const el = e.target.closest('[data-sp]'); if (!el) return; rows[+el.dataset.sp][el.dataset.k] = el.value; me(); };
-  $('spRows').onclick = (e) => { const b = e.target.closest('[data-del]'); if (!b) return; rows.splice(+b.dataset.del, 1); if (!rows.length) rows.push({ person: '', amount: '' }); paint(); };
-  $('spAdd').onclick = () => { rows.push({ person: '', amount: '' }); paint(); const ins = $('spRows').querySelectorAll('input[data-k="person"]'); ins[ins.length - 1].focus(); };
-  $('spEven').onclick = () => { const n = rows.length + 1, each = Math.floor(total / n * 100) / 100; rows.forEach(p => p.amount = each.toFixed(2)); paint(); };
+  $('spRows').oninput = (e) => { const el = e.target.closest('[data-sp]'); if (!el) return; rows[+el.dataset.sp][el.dataset.k] = el.value; if (el.dataset.k === 'cat') paint(); else rest(); };
+  $('spRows').onchange = $('spRows').oninput;
+  $('spRows').onclick = (e) => { const b = e.target.closest('[data-del]'); if (!b) return; rows.splice(+b.dataset.del, 1); paint(); };
+  $('spAdd').onclick = () => { const used = new Set([home, ...rows.map(r => r.cat)]); rows.push({ cat: cats.find(c => !used.has(c)) || cats[0], amount: '' }); paint(); const ins = $('spRows').querySelectorAll('input[data-k="amount"]'); ins[ins.length - 1].focus(); };
+  if ($('spRc')) $('spRc').onclick = () => { rows = fromReceipt(); paint(); haptic(); };
   $('spCancel').onclick = () => openEdit(t.row, t.ts);
   const save = async (parts) => {
-    try { await call('apiSplit', t.row, parts); await load(); closeSheet(); toast(parts.length ? `➗ Split · ${parts.map(p => p.person).join(', ')} owe${parts.length === 1 ? 's' : ''} you ${m(parts.reduce((a, p) => a + Number(p.amount), 0))}` : 'Split undone'); }
+    try { await call('apiSplit', t.row, parts); await load(); closeSheet(); toast(parts.length ? `➗ Split · ${parts.map(p => p.cat + ' ' + m(p.amount)).join(' · ')}` : 'Split undone'); }
     catch (e) { toast(e); }
   };
-  $('spSave').onclick = () => { const parts = rows.filter(p => String(p.person).trim() && Number(p.amount) > 0); if (!parts.length) return toast('Add a name and an amount'); save(parts); };
+  $('spSave').onclick = () => { const parts = rows.filter(p => p.cat && Number(p.amount) > 0 && p.cat !== home); if (!parts.length) return toast('Add a category and an amount'); save(parts); };
   if ($('spUndo')) $('spUndo').onclick = () => save([]);
 }
 function renderOwed() {
@@ -5311,8 +5326,8 @@ const HOWTO = [
   { id: 'goals', ic: '🫙', t: 'Savings goals', k: 'savings goals jar save target',
     steps: ['Plan → <b>Savings goals</b> → <b>+ Add</b>.', 'Give it a name, an amount and (optionally) a date — the jar shows how full it is and what to put aside each month.', 'Payments in <b>Savings & investing</b> whose subcategory or note has the goal\'s name fill its jar.'],
     go: () => { showView('plan'); setTimeout(() => { const g = $('goalList'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350); }, goT: 'Show my goals' },
-  { id: 'split', ic: '➗', t: 'Split a bill or pay for someone', k: 'split share owe friend paid back for others',
-    steps: ['On a payment, swipe left → <b>Split</b>, or press and hold → <b>Split</b>.', 'Choose who shared it — only your part counts as your spending.', 'For something you paid entirely for someone else, hold → <b>Paid for someone…</b>.', 'Home shows who owes you; tap <b>Paid back</b> when they do.'] },
+  { id: 'split', ic: '➗', t: 'Split a payment by category, or pay for someone', k: 'split category share owe friend paid back for others receipt household',
+    steps: ['On a payment, swipe left → <b>Split</b>, or press and hold → <b>Split</b>.', 'Add a category and its amount — e.g. ₼12 of a Bazarstore bill to Home. With a receipt, tap <b>From the receipt</b>: household, care and kids\' items are filled in for you. The rest stays in the original category.', 'For something you paid entirely for someone else, hold → <b>Paid for someone…</b>.', 'Home shows who owes you; tap <b>Paid back</b> when they do.'] },
   { id: 'fix', ic: '🏷️', t: 'Fix a category, delete or mark one-off', k: 'category wrong fix change delete one-off rule',
     steps: ['Swipe a payment <b>right</b> to change its category, or <b>left</b> for One-off and Delete.', 'Press and hold a payment for all actions.', 'To fix a shop for good: Settings → <b>Shop rules</b> — past payments from that shop move too.', '“One-off” keeps rare big buys (a flight, a fridge) out of your averages.'] },
   { id: 'search', ic: '🔍', t: 'Search and ask questions', k: 'search find spotlight ask question how much',
