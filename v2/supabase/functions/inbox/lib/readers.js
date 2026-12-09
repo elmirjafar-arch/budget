@@ -139,9 +139,12 @@ function isAtm_(text) {
 
 function isPromo_(text) {
   const t = String(text || '');
-  const advert = /(qədər|qeder|kampaniya|t[əe]klif|f[üu]rs[əe]t|m[üu]raci[əe]t|qazan|h[əe]diyy[əe]|bonus|endirim|d[əe]v[əe]t|limit|\d\s?%|faiz|offer|promo|apply|up to|discount|special|exclusive|win\b|gift|invite|loan|credit line|pre-?approved|акци|скидк|кредит до|предлож)/i.test(t);
+  // bank adverts: offers, loans "up to", cards to order, campaigns
+  const advert = /(qədər|qeder|kampaniya|t[əe]klif|f[üu]rs[əe]t|m[üu]raci[əe]t|qazan|h[əe]diyy[əe]|bonus|endirim|d[əe]v[əe]t|limit|\d\s?%|faiz|offer|promo|apply|up to|discount|special|exclusive|win\b|gift|invite|loan|credit line|pre-?approved|акци|скидк|кредит до|предлож|kredit|(?:azn|₼)\s?-?\s?d[əe]k\b|\d\s?-?d[əe]k\b|[öo]z[əe]l\b|sifari[şs]|[üu]st[üu]nl[üu]k|imkan|yararlan|[əe]ld[əe] (?:ed|et)|t[əe]l[əe]s|aktivl[əe][şs]dir|ke[şs]bek|premium|h[öo]rm[əe]tli m[üu][şs]t[əe]ri|zamin|girov|t[əe]tbiqimiz|sizin [üu][çc][üu]n)/i.test(t);
   if (!advert) return false;
-  const real = /((?:\*+|x{2,}|•+)\s?\d{4}|[+\-−]\s?\d+[.,]?\d*\s?(azn|₼)|balans|balance|qal[ıi]q|ödənildi|odenildi|icra olundu|köçürüldü|kocuruldu|m[əe]daxil|m[əe]xaric|silindi|hesab[ıi]n[ıi]za|debited|credited|paid|withdraw|списан|зачислен|баланс)/i.test(t);
+  // …unless it also reads like a real payment: a card number, a signed amount, a balance figure, or a done-word.
+  // ("balansınızı artırın" — "top up your balance" — is advert talk, so a balance only counts with a number after it.)
+  const real = /((?:\*+|x{2,}|•+)\s?\d{4}|[+\-−]\s?\d+[.,]?\d*\s?(azn|₼)|(?:balans|balance|qal[ıi]q|баланс)\s*[:\-]?\s*[+\-−]?\d|ödənildi|odenildi|icra olundu|köçürüldü|kocuruldu|^\W*m[əe]daxil|^\W*m[əe]xaric|^\W*ödəniş\b|silindi|debited|credited|списан|зачислен)/im.test(t);
   return !real;
 }
 
@@ -203,10 +206,11 @@ function parseSms_(text) {
   let merchantGuess = '';
   if (!merchantMatch) {
     const afterAmt = t.slice(hit.index).replace(/^[^A-Za-z\u00C0-\u024F\u0259\u018F]*(AZN|USD|EUR|RUB|TRY|GBP|₼|\$|€)?[\s,.:;-]*/i, '');
-    const seg = afterAmt.split(/[\n.;]|\s(?:balans|qal[ıi]q|balance|m[öo]vcud|available|limit|kart|card|tarix|date)\b/i)[0]
+    const seg = afterAmt.split(/[\n;]|\.(?=\s|$)|\s(?:balans|qal[ıi]q|balance|m[öo]vcud|available|limit|kart|card|tarix|date)\b/i)[0]
       .replace(/(?:kart|card)?\s*:?\s*(?:\*+|x{2,}|•+)\s?\d{4}/gi, ' ').replace(/\s+/g, ' ')
       .replace(/^(?:at|in|merchant|obyekt|yer)\b\s*[:\-]?\s*/i, '').replace(/[,\s]+$/, '').trim()
-      .replace(/^(?:abb|birbank|kapital ?bank|pa[şs]a ?bank|leobank|xalq ?bank|unibank|rabit[əe]bank)\s+(?=\S)/i, '');
+      .replace(/^(?:abb|birbank|kapital ?bank|pa[şs]a ?bank|leobank|xalq ?bank|unibank|rabit[əe]bank)\s+(?=\S)/i, '')
+      .replace(/^(?:https?:\/\/)?(?:www\.)?([\w-]+(?:\*[\w-]+)?)\.[a-z]{2,6}(?:\/\S*)?$/i, (m0, n) => n.length <= 3 ? n.toUpperCase() : n);   // a web shop by its name: www.ady.az → ADY, Netflix.com → Netflix
     if (/[\p{L}]{2,}/u.test(seg) && seg.length <= 40 && !/^(ödəniş|odenis|payment|purchase|alış|alis|m[əe]daxil|m[əe]xaric|refund|qaytarma|ödənildi|odenildi|uğurla|ugurla|icra|paid|successful|credited|debited|deposited|to your|from your|to card|from card|on card)/i.test(seg)) merchantGuess = seg;
   }
 
