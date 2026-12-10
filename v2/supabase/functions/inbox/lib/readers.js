@@ -144,7 +144,7 @@ function isPromo_(text) {
   if (!advert) return false;
   // …unless it also reads like a real payment: a card number, a signed amount, a balance figure, or a done-word.
   // ("balansınızı artırın" — "top up your balance" — is advert talk, so a balance only counts with a number after it.)
-  const real = /((?:\*+|x{2,}|•+)\s?\d{4}|[+\-−]\s?\d+[.,]?\d*\s?(azn|₼)|(?:balans|balance|qal[ıi]q|баланс)\s*[:\-]?\s*[+\-−]?\d|ödənildi|odenildi|icra olundu|köçürüldü|kocuruldu|^\W*m[əe]daxil|^\W*m[əe]xaric|^\W*ödəniş\b|silindi|debited|credited|списан|зачислен)/im.test(t);
+  const real = /((?:\*+|x{2,}|•+)\s?\d{4}|[+\-−]\s?\d+[.,]?\d*\s?(azn|₼)|(?:balans|balance|qal[ıi]q|баланс)\s*[:\-]?\s*[+\-−]?\d|ödənildi|odenildi|icra olundu|köçürüldü|kocuruldu|silindi|debited|credited|списан|зачислен)/i.test(t);   // a headword like "Ödəniş" is no proof: an ad began "Ödənişlərə tələsməyin"
   return !real;
 }
 

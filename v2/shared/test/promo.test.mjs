@@ -7,6 +7,7 @@ const ADS = [
   'Biznesinizə platinum üstünlük 💳Visa Platinum Biznes kartını 3 illik 100 ₼-a sifariş edərək biznes ödənişlərinizi rahat idarə edin, premium səyahət və digər imkanlardan ürəyinizcə yararlanın',
   'Pul söhbətini həll edirik 💸Sizə özəl 20000 ₼-dək mikro biznes kreditini zaminə və girova ehtiyac olmadan tətbiqimizdən elə bu gün əldə etməyə tələsin 👉',
   'Hörmətli Müştəri! 💙Sizə özəl hesablanmış 2200 AZN-dək məbləği onlayn və ya ABB-nin istənilən filiallarından əldə edin!',
+  'Ödənişlərə tələsməyin ⏳Biznes kredit kartının 40 günədək güzəşt müddətindən yararlanın, alış-verişlərinizi isə 24 ayadək taksitlə ödəyin. Sizə özəl 5000 ₼-dək limitli kartınızı elə indi pulsuz sifariş edin 👉',
 ];
 for (const a of ADS) { assert.equal(push(a), null, 'advert passed: ' + a.slice(0, 40)); assert.equal(skipReason_({ text: a }), 'looks like an advert'); }
 const REAL = [
