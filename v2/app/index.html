@@ -2594,6 +2594,7 @@ function openBudgets() {
   const groups = [['Fixed', 'Fixed bills'], ['Flexible', 'Flexible'], ['other', 'Not spending']];
   openSheet(`<div class="navbar"><button id="bCancel">Cancel</button><div class="nt">Budgets</div><button id="bSave">Save</button></div>
     <div class="amounthead"><div class="a num rnd" id="bTotal">—</div><div class="sumline">monthly spending budget (Fixed + Flexible)</div></div>
+    <div style="padding:0 16px 4px"><button class="hp-go press" id="bRebal" style="background:linear-gradient(135deg,#5e5ce6,#0a84ff)">✨ Rebalance from the last 3 months</button></div>
     ${groups.map(([g, title]) => {
       const items = rows.map((b, i) => [b, i]).filter(([b]) => g === 'other' ? !['Fixed', 'Flexible', 'Repayment'].includes(b.type) : g === 'Fixed' ? ['Fixed', 'Repayment'].includes(b.type) : b.type === g);
       return items.length ? `<div class="ghead">${title}</div><div class="form">${items.map(([b, i]) => row(b, i)).join('')}</div>` : '';
@@ -2610,6 +2611,7 @@ function openBudgets() {
   $('sheetBody').oninput = total; total();
   $('sheetBody').onclick = (ev) => { const a = ev.target.closest('[data-subbud]'); if (a) { ev.preventDefault(); openSubBudgets(a.dataset.subbud); } };
   $('bCancel').onclick = closeSheet;
+  $('bRebal').onclick = () => { closeSheet(); setTimeout(openRebalance, 260); };
   $('bSave').onclick = async () => {
     const list = rows.map((b, i) => ({ cat: b.cat, type: document.querySelector(`[data-bt="${i}"]`).value, amount: Number(document.querySelector(`[data-ba="${i}"]`).value) || 0 }))
       .filter((x, i) => x.type !== rows[i].type || Math.abs(x.amount - rows[i].amount) > 0.001);
@@ -2622,6 +2624,43 @@ function openBudgets() {
   };
 }
 
+// L3 Rebalance: each category's budget suggested from what it really cost in the last 3 full months (one-offs left out)
+function rebalanceData() {
+  const m0 = startOfMonth(new Date()), first = Math.min(...S.data.tx.map(t => t.ts));
+  const months = [1, 2, 3].map(i => [addMonths(m0, -i).getTime(), addMonths(m0, -i + 1).getTime()]).filter(([a, b]) => b > first + 20 * 864e5);
+  if (!months.length) return { months: 0, rows: [] };
+  const rows = S.data.budget.filter(b => ['Fixed', 'Flexible', 'Repayment'].includes(b.type) && b.cat !== 'Uncategorized').map(b => {
+    const per = months.map(([a, z]) => S.data.tx.filter(t => t.cat === b.cat && t.type === 'expense' && t.cur === 'AZN' && !t.oneoff && t.ts >= a && t.ts < z).reduce((s2, t) => s2 + t.amount, 0));
+    const avg = per.reduce((s2, v) => s2 + v, 0) / per.length;
+    const sug = avg < 1 ? 0 : Math.ceil(avg / 10) * 10;                        // rounded up to the next ₼10
+    const diff = sug - b.amount;
+    return { cat: b.cat, type: b.type, cur: b.amount, per: per.reverse(), avg, sug, diff, show: Math.abs(diff) >= Math.max(10, b.amount * 0.05) };
+  }).filter(r => r.show).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+  return { months: months.length, rows };
+}
+function openRebalance() {
+  const R = rebalanceData(), names = [1, 2, 3].slice(0, R.months).map(i => MONTHS[addMonths(startOfMonth(new Date()), -i).getMonth()]).reverse();
+  const on = new Set(R.rows.map(r => r.cat));
+  const totals = () => { const cur = S.data.budget.filter(b => ['Fixed', 'Flexible', 'Repayment'].includes(b.type)).reduce((s2, b) => s2 + b.amount, 0);
+    const nw = cur + R.rows.filter(r => on.has(r.cat)).reduce((s2, r) => s2 + r.diff, 0); return [cur, nw]; };
+  const paint = () => { const [cur, nw] = totals();
+    $('rbTot').innerHTML = `${m(cur, false)} → <b>${m(nw, false)}</b>`; $('rbGo').textContent = on.size ? `Use ${on.size} suggestion${on.size === 1 ? '' : 's'}` : 'Nothing picked'; $('rbGo').disabled = !on.size; };
+  openSheet(`<div class="navbar"><button id="rbCancel">Cancel</button><div class="nt">Rebalance</div><span></span></div>
+    <div class="amounthead"><div class="a num rnd" id="rbTot" style="font-size:26px"></div><div class="sumline">monthly spending budget, now → suggested</div></div>
+    ${R.rows.length ? `<div class="gfoot" style="margin-top:0">From what each category really cost in ${names.join(', ')} (one-offs left out), rounded up to ₼10. Untick any you want to keep.</div>
+    <div class="form">${R.rows.map(r => `<label class="fr toggle"><span>${LOOK[r.cat] ? LOOK[r.cat][0] : '🏷️'} ${esc(r.cat)}<small>${m(r.cur, false)} → <b style="color:${r.diff > 0 ? 'var(--warn)' : 'var(--good)'}">${m(r.sug, false)}</b> · spent ${r.per.map(v => m(v, false)).join(', ')}</small></span><input type="checkbox" class="switch" data-rb="${esc(r.cat)}" checked></label>`).join('')}</div>
+    <div style="padding:16px"><button class="hp-go press" id="rbGo"></button></div>`
+    : `<div class="empty" style="padding:30px 16px">${R.months ? 'Your budgets already match how you spend ✓' : 'Rebalance needs at least one full month of payments.'}</div><div style="padding:16px"><button class="hp-go press" id="rbGo" hidden></button></div>`}`);
+  $('rbCancel').onclick = closeSheet;
+  document.querySelectorAll('[data-rb]').forEach(x => x.onchange = () => { x.checked ? on.add(x.dataset.rb) : on.delete(x.dataset.rb); paint(); });
+  paint();
+  $('rbGo').onclick = async () => {
+    const list = R.rows.filter(r => on.has(r.cat)).map(r => ({ cat: r.cat, type: r.type, amount: r.sug }));
+    $('rbGo').disabled = true;
+    try { S.data.budget = await call('apiSaveBudget', list); closeSheet(); render(); haptic(); toast('✨ ' + list.length + ' budget' + (list.length === 1 ? '' : 's') + ' rebalanced'); }
+    catch (e) { toast(e); $('rbGo').disabled = false; }
+  };
+}
 // limits for the subcategories of one category (optional; the category budget stays the total)
 function openSubBudgets(cat) {
   const catBud = (S.data.budget.find(b => b.cat === cat) || {}).amount || 0;
@@ -2783,7 +2822,8 @@ function renderOverview(rows, spend) {
   const st = $('heroStatus');
   if (budget) {
     const daysLeft = Math.max(1, Math.ceil((b - now) / 864e5));
-    $('heroSub').textContent = showLeft ? 'Spent ' + m(total, false) + ' of ' + m(budget, false) + (isCurrent && total < budget ? ' · ≈ ' + m((budget - total) / daysLeft, false) + ' a day for ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's') : '')
+    const sp = isCurrent && S.range === 'month' && !selOn() ? safePlan() : null;
+    $('heroSub').textContent = showLeft ? 'Spent ' + m(total, false) + ' of ' + m(budget, false) + (isCurrent && total < budget ? (sp ? ' · ≈ ' + m(sp.perDay, false) + ' a day' + (sp.billsLeft >= 1 ? ' after ' + m(sp.billsLeft, false) + ' of bills to come' : ' for ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's')) : ' · ≈ ' + m((budget - total) / daysLeft, false) + ' a day for ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's')) : '')
       : 'of ' + m(budget, false) + ' budget';
     bar.style.display = '';
     fill.style.width = Math.min(100, total / budget * 100) + '%';
@@ -4700,9 +4740,26 @@ function weekdayHabits() {
   const since = startOfMonth(new Date()).getTime() - 84 * 864e5, until = new Date().setHours(0, 0, 0, 0);
   const sums = Array(7).fill(0), days = Array(7).fill(0);
   for (let d = new Date(since); d.getTime() < until; d.setDate(d.getDate() + 1)) days[d.getDay()]++;
-  S.data.tx.filter(t => t.ts >= since && t.ts < until && t.type === 'expense' && kindOf(t.cat) === 'Flexible' && !t.oneoff).forEach(t => { sums[new Date(t.ts).getDay()] += t.amount; });
+  S.data.tx.filter(t => t.ts >= since && t.ts < until && t.type === 'expense' && kindOf(t.cat) === 'Flexible' && !t.oneoff && !t.virt).forEach(t => { sums[new Date(t.ts).getDay()] += t.amount; });
   const avg = sums.map((v, i) => days[i] ? v / days[i] : 0), all = avg.reduce((a, b) => a + b, 0) / 7;
   return { avg, all, enough: S.data.tx.filter(t => t.ts >= since).length >= 25 };
+}
+// What's free to spend, the way you actually spend: bills still to come this month are set aside first,
+// and the rest is shared over the days left by your weekday habits (a usual big Friday gets more room than a quiet Tuesday).
+function safePlan() {
+  const bud = S.data.budget.filter(b => !notSpending(b.cat)).reduce((a, b) => a + b.amount, 0); if (!bud) return null;
+  const now = new Date(), m0 = startOfMonth(now).getTime(), m1 = addMonths(startOfMonth(now), 1).getTime(), d0 = new Date(now).setHours(0, 0, 0, 0);
+  const spentMonth = S.data.tx.filter(t => t.ts >= m0 && t.ts < m1 && isSpend(t)).reduce((a, t) => a + t.amount, 0);
+  const spentToday = S.data.tx.filter(t => t.ts >= d0 && t.ts < m1 && isSpend(t)).reduce((a, t) => a + t.amount, 0);
+  const bills = findBills().filter(b => !b.paidThisMonth && b.next >= d0 && b.next < m1);
+  const billsLeft = bills.reduce((a, b) => a + (b.amount || b.last.amount), 0);
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+  const free = bud - (spentMonth - spentToday) - billsLeft;            // for day-to-day, from this morning to the month's end
+  const h = weekdayHabits(), w = (wd) => h.enough && h.all ? Math.max(0.3, h.avg[wd] / h.all) : 1;
+  let sum = 0; for (let i = 0; i < daysLeft; i++) sum += w((now.getDay() + i) % 7);
+  const share = w(now.getDay()) / sum;
+  return { bud, left: bud - spentMonth, billsLeft, nBills: bills.length, daysLeft, spentToday,
+    perDay: Math.max(0, (free - spentToday) / daysLeft), today: Math.max(0, free * share - spentToday), todayFull: Math.max(0, free * share), heavy: w(now.getDay()) };
 }
 function renderWeather() {
   const card = $('wxCard'); if (!card) return;
@@ -4715,9 +4772,8 @@ function renderWeather() {
   if (card.hidden) return;
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
   // bills due soon are set aside before the safe amount
-  const bills = findBills().filter(b => b.next >= d0 - 2 * 864e5 && b.next < m0 + 40 * 864e5 && b.next < addMonths(startOfMonth(now), 1).getTime());
-  const billsLeft = bills.filter(b => b.next >= d0).reduce((a, b) => a + b.last.amount, 0);
-  const safe = bud ? Math.max(0, (bud - (spentMonth - spentToday) - billsLeft) / daysLeft - spentToday) : null;
+  const sp = safePlan(), safe = sp ? sp.today : null;
+  const bills = findBills().filter(b => b.next >= d0 - 2 * 864e5 && b.next < addMonths(startOfMonth(now), 1).getTime()), billsLeft = sp ? sp.billsLeft : 0;
   const ratio = h.all ? h.avg[today] / h.all : 1;
   const over = bud && spentMonth > bud;
   // the forecast
@@ -5682,6 +5738,9 @@ const HOWTO = [
       'In that action tap <b>Show More</b> → <b>Headers</b> → <b>Add new header</b>. Key: <b>x-budget-key</b> <button class="chip2" data-copytxt="x-budget-key">Copy</button> · Text: paste your key.',
       'Add <b>Get Dictionary Value</b> → Key: <b>say</b>. Then add <b>Speak Text</b> (it uses the Dictionary Value).',
       'Name the shortcut <b>Budget left</b> and tap Done. Now: “Hey Siri, budget left”. It works from the Action Button, Back Tap or a Home Screen widget too.'] },
+  { id: 'rebalance', ic: '✨', t: 'Rebalance budgets in one tap', k: 'rebalance budgets suggest adjust realistic last 3 months',
+    steps: ['Plan → <b>Budgets</b> → <b>✨ Rebalance from the last 3 months</b>.', 'Each category shows its budget now, the suggestion, and what it really cost each month. One-offs are left out.', 'Untick any you want to keep as they are, then tap <b>Use suggestions</b>.', 'Only categories that are clearly off are shown, so it\'s quick.'],
+    go: () => openRebalance(), goT: 'Rebalance now' },
   { id: 'review', ic: '👀', t: 'Check new payments (To review)', k: 'review inbox new automatic check look right fix',
     steps: ['Payments that arrive by themselves (Apple Pay, bank messages) wait on Home under <b>To review</b>.', 'Right? Tap <b>✓</b> — or <b>All look right</b> for the lot.', 'Wrong? Tap it to fix, or swipe right to change the category. Saving a fix also counts as checked.', 'It\'s shared: a payment checked on one phone is done on both. Anything older than 30 days drops off by itself.'] },
   { id: 'spread', ic: '📆', t: 'Spread a big payment over months', k: 'spread big payment flight fridge yearly subscription months split over time',

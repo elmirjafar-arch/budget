@@ -1,6 +1,7 @@
 // Numbers for the iPhone home-screen widget (Scriptable): left to spend, today, safe per day, last payment.
 // Read-only. The widget sends the phone's personal key, the same one the shortcuts use.
 import { sha256 } from './inbox.js';
+import { safeToday } from './safe.js';
 
 export async function widgetData(sql, key, tz = 'Asia/Baku') {
   key = String(key || '').trim();
@@ -28,6 +29,7 @@ export async function widgetData(sql, key, tz = 'Asia/Baku') {
     where t.household_id = ${hid} and t.deleted_at is null and t.type = 'expense' and c.kind in ('Fixed', 'Flexible', 'Repayment')
       and t.ts >= date_trunc('month', now() at time zone ${tz}) at time zone ${tz} group by c.name order by 2 desc limit 1`;
   const left = w.budget - w.spent, daysLeft = Math.max(1, w.days - w.day + 1);
+  const sf = w.budget ? await safeToday(sql, hid, left, w.today, new Date(), tz) : null;   // bills set aside, weekday habits
   const r2 = (v) => Math.round(v * 100) / 100;
   // L38: one sentence for Siri to speak ("Hey Siri, budget left"); manat is written out so Siri reads it right
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -35,11 +37,11 @@ export async function widgetData(sql, key, tz = 'Asia/Baku') {
   const mn = (v) => Math.round(v).toLocaleString('en-US') + ' manat', dl = w.days - w.day + 1;
   const todayTxt = w.today >= 1 ? ` Today so far: ${mn(w.today)}.` : ' Nothing spent today yet.';
   const say = !w.budget ? `You've spent ${mn(w.spent)} in ${mon} so far.${todayTxt}`
-    : left >= 0 ? `${mn(left)} left for ${mon}, ${dl} day${dl === 1 ? '' : 's'} to go. That's about ${mn(Math.max(0, (left + w.today) / daysLeft))} a day.${todayTxt}`
+    : left >= 0 ? `${mn(left)} left for ${mon}, ${dl} day${dl === 1 ? '' : 's'} to go. Safe to spend today: about ${mn(sf.today)}.${sf.bills >= 1 ? ` ${mn(sf.bills)} is kept for bills still to come.` : ''}${todayTxt}`
     : `${mon} is ${mn(-left)} over budget, with ${dl} day${dl === 1 ? '' : 's'} to go.${todayTxt}`;
   return {
     ok: true, say, spent: r2(w.spent), budget: r2(w.budget), left: r2(left), today: r2(w.today),
-    safePerDay: w.budget ? r2(Math.max(0, (left + w.today) / daysLeft)) : null,
+    safePerDay: sf ? sf.today : null, perDay: sf ? sf.perDay : null, billsLeft: sf ? sf.bills : null,
     monthPct: w.budget ? Math.min(2, w.spent / w.budget) : null, dayPct: w.day / w.days,
     last: last ? { name: last.name, amount: r2(last.amount), ts: last.ts, type: last.type, by: last.paid_by, cat: last.cat } : null,
     top: top ? { name: top.name, amount: r2(top.v) } : null,

@@ -1,3 +1,4 @@
+import { safeToday } from './safe.js';
 // The weekly (Sunday evening) and monthly (1st) report, as a push notification.
 // Spending = Fixed + Flexible + Debt & taksit, the same as the app.
 
@@ -98,6 +99,6 @@ export async function morningData(sql, hid, now = new Date(), tz = 'Asia/Baku') 
   const budget = st.cats.reduce((s, c) => s + c.budget, 0), spent = st.cats.reduce((s, c) => s + c.spent, 0), left = budget - spent;
   const name = MONTHS[st.L.mo];
   if (left <= 0) return { title: `${name} is over budget`, body: `${m(-left)} over across your budgeted categories · a no-spend day helps`, url: '/v2/app/', tag: 'morning' };
-  const today = left / st.daysLeft, close = st.cats.filter(c => c.spent < c.budget && c.spent >= c.budget * 0.8).map(c => c.name).slice(0, 2);
-  return { title: `Safe to spend today: ${m(today)}`, body: `${m(left)} left in ${name}'s budget for ${st.daysLeft} day${st.daysLeft === 1 ? '' : 's'}${close.length ? ` · nearly used up: ${close.join(', ')}` : ''}`, url: '/v2/app/', tag: 'morning' };
+  const sf = await safeToday(sql, hid, left, 0, now, tz), today = sf.today, close = st.cats.filter(c => c.spent < c.budget && c.spent >= c.budget * 0.8).map(c => c.name).slice(0, 2);
+  return { title: `Safe to spend today: ${m(today)}`, body: `${m(left)} left in ${name}'s budget for ${st.daysLeft} day${st.daysLeft === 1 ? '' : 's'}${sf.bills >= 1 ? ` · ${m(sf.bills)} kept for bills to come` : ''}${sf.busy ? ` · ${sf.busy} are usually bigger` : ''}${close.length ? ` · nearly used up: ${close.join(', ')}` : ''}`, url: '/v2/app/', tag: 'morning' };
 }
