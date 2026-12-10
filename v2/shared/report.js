@@ -17,7 +17,7 @@ export async function reportData(sql, hid, kind, now = new Date(), tz = 'Asia/Ba
   const spendBetween = async (a, b) => (await sql`
     select coalesce(c.name, 'Uncategorized') as cat, sum(t.amount)::float as v, count(*)::int as n,
            sum(case when t.one_off then t.amount else 0 end)::float as oneoff
-    from transactions t left join categories c on c.id = t.category_id
+    from spend_tx t left join categories c on c.id = t.category_id
     where t.household_id = ${hid} and t.deleted_at is null and t.type = 'expense'
       and (c.kind = any(${SPEND}) or c.id is null)
       and t.ts >= (${a}::timestamp at time zone ${tz}) and t.ts < (${b}::timestamp at time zone ${tz})
@@ -44,7 +44,7 @@ export async function reportData(sql, hid, kind, now = new Date(), tz = 'Asia/Ba
   const pm = L.mo === 0 ? 11 : L.mo - 1, py = L.mo === 0 ? L.y - 1 : L.y;
   const rows = await spendBetween(iso(py, pm, 1), iso(L.y, L.mo, 1)), spent = total(rows);
   const prev = await spendBetween(iso(py, pm - 1, 1), iso(py, pm, 1)), before = total(prev);
-  const [saved] = await sql`select coalesce(sum(t.amount), 0)::float as v from transactions t join categories c on c.id = t.category_id
+  const [saved] = await sql`select coalesce(sum(t.amount), 0)::float as v from spend_tx t join categories c on c.id = t.category_id
     where t.household_id = ${hid} and t.deleted_at is null and t.type = 'expense' and c.kind = 'Saving'
       and t.ts >= (${iso(py, pm, 1)}::timestamp at time zone ${tz}) and t.ts < (${iso(L.y, L.mo, 1)}::timestamp at time zone ${tz})`;
   // the category that changed most against the month before
@@ -70,7 +70,7 @@ async function monthState(sql, hid, now, tz) {
     from categories c
     left join budgets db on db.category_id = c.id and db.deleted_at is null and db.subcategory_id is null and db.month is null
     left join budgets mb on mb.category_id = c.id and mb.deleted_at is null and mb.subcategory_id is null and mb.month = ${first}::date
-    left join lateral (select sum(t.amount) as v from transactions t where t.category_id = c.id and t.household_id = ${hid} and t.deleted_at is null and t.type = 'expense'
+    left join lateral (select sum(t.amount) as v from spend_tx t where t.category_id = c.id and t.household_id = ${hid} and t.deleted_at is null and t.type = 'expense'
       and t.ts >= (${first}::timestamp at time zone ${tz}) and t.ts < (${next}::timestamp at time zone ${tz})) s on true
     where c.household_id = ${hid} and c.kind = any(${SPEND}) and coalesce(mb.amount, db.amount) > 0`;
   const daysIn = new Date(Date.UTC(L.y, L.mo + 1, 0)).getUTCDate();

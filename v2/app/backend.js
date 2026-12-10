@@ -17,6 +17,7 @@ sb.auth.onAuthStateChange((ev) => {
   setTimeout(async () => { const p = prompt('Type a new password (8+ characters)'); if (p && p.length >= 8) { try { await setPassword(p); alert('Password changed'); } catch (e) { alert(e); } } }, 300);
 });
 export const INBOX_URL = CONF.url + '/functions/v1/inbox';
+export const WIDGET_URL = CONF.url + '/functions/v1/widget';   // read-only numbers; also what Siri speaks ("say")
 
 const TABLES = ['categories', 'subcategories', 'budgets', 'rules', 'cards', 'transactions', 'skipped', 'receipts', 'receipt_items', 'item_type_rules', 'goals', 'accounts', 'worth_months', 'wishlist'];
 const SMALL = ['categories', 'subcategories', 'budgets', 'rules', 'cards', 'item_type_rules', 'goals', 'accounts', 'worth_months', 'wishlist'];
@@ -109,6 +110,14 @@ export async function setBillSettings(bills, ignore) {
   const { data, error } = await sb.from('households').update({ settings: s }).eq('id', D.hid).select().single();
   if (error) throw error.message;
   D.household = Object.assign({}, D.household, data && data.id ? data : {}, { settings: s }); save(); return true;
+}
+// L22: the family's savings challenges, kept with the household so both phones see them
+export function challenges() { return ((D.household && D.household.settings && D.household.settings.challenges) || []); }
+export async function setChallenges(list) {
+  const s = Object.assign({}, (D.household && D.household.settings) || {}, { challenges: (list || []).slice(0, 20) });
+  const { data, error } = await sb.from('households').update({ settings: s }).eq('id', D.hid).select().single();
+  if (error) throw (/fetch|network/i.test(error.message) ? 'You\'re offline — try again in a moment' : error.message);
+  D.household = Object.assign({}, D.household, data && data.id ? data : {}, { settings: s }); save(); return s.challenges;
 }
 // the family's shared shortcut links (iCloud), so a new phone can install them in a tap
 export function familyShortcuts() { return ((D.household && D.household.settings && D.household.settings.shortcuts) || []).filter(x => x && x.link); }
@@ -251,7 +260,9 @@ function rec(t, cats = byId('categories'), subs = byId('subcategories')) {
   const [cat, sub] = catOf(t, cats, subs);
   const person = t.category_set_by === 'person';
   return {
-    row: Number(t.seq), id: t.id, ts: new Date(t.ts).getTime(), amount: Number(t.amount), cur: 'AZN',
+    // L7: a spread payment counts 1/N here; the app adds the other N−1 parts in the months after (full = what was paid)
+    row: Number(t.seq), id: t.id, ts: new Date(t.ts).getTime(), amount: Number(t.amount) / (Number(t.spread_months) > 1 ? Number(t.spread_months) : 1), cur: 'AZN',
+    full: Number(t.amount), spreadN: Number(t.spread_months) > 1 ? Number(t.spread_months) : 0, reviewed: t.reviewed !== false,
     where: t.merchant || '', what: t.what || '', note: t.note || '', cat, sub,
     manCat: person ? cat : '', manSub: person && sub !== 'General' ? sub : '',
     card: t.card || '', source: t.source || '', type: t.type, oneoff: !!t.one_off,
@@ -318,6 +329,8 @@ const API = {
     if (f.type && /^(expense|income|transfer)$/.test(f.type)) p.type = f.type;
     if (f.oneoff !== undefined) p.one_off = !!f.oneoff;
     if (f.by !== undefined) p.paid_by = byPerson(f.by);
+    if (f.spread !== undefined) p.spread_months = Number(f.spread) >= 2 && Number(f.spread) <= 36 ? Math.round(Number(f.spread)) : null;
+    p.reviewed = true;   // looked at and saved: nothing left to review
     if (f.forWho !== undefined) p.for_whom = ['Me', 'Wife', 'Child', 'Family'].includes(f.forWho) ? f.forWho : null;
     if (f.manCat !== undefined) {
       if (s(f.manCat)) { const c = await ensureCategory(s(f.manCat)); Object.assign(p, await idsFor(c.name, s(f.manSub || '')), { category_set_by: 'person' }); }
@@ -353,6 +366,14 @@ const API = {
     return out;
   },
 
+  // L1: "looks right" for one or many automatic payments
+  async apiReview(rows) {
+    const ids = [].concat(rows).map(r => (txBySeq(r) || {}).id).filter(Boolean);
+    if (!ids.length) return 0;
+    const { data, error } = await sb.from('transactions').update({ reviewed: true }).in('id', ids).select();
+    if (error) throw (/fetch|network/i.test(error.message) ? OFFLINE : error.message);
+    merge('transactions', data); save(); return data.length;
+  },
   async apiDelete(row) { const t = needTx(row); await patch('transactions', t.id, { deleted_at: nowIso() }); return true; },
   // undo a delete (the row is still here, only marked deleted)
   async apiRestore(row) { const t = D.transactions.find(r => Number(r.seq) === Number(row)); if (!t) throw 'That payment is gone — pull down to refresh'; const u = await patch('transactions', t.id, { deleted_at: null }); return rec(u); },
@@ -562,8 +583,27 @@ const API = {
     const have = live('goals').find(x => x.name === String(g.old || g.name || '').trim());
     if (g.remove) { if (have) await patch('goals', have.id, { deleted_at: nowIso() }); return goals(); }
     const name = String(g.name || '').trim(); if (!name) throw 'Give it a name';
-    await put('goals', Object.assign(have ? { id: have.id } : {}, { name, kind: g.kind === 'Yearly' ? 'Yearly' : 'Goal', target: Math.max(0, Number(g.amount) || 0),
-      saved: Math.max(0, Number(g.before) || 0), due: g.due ? new Date(Number(g.due)).toISOString().slice(0, 10) : null, notes: String(g.notes || '') || null }));
+    const Y = g.kind === 'Yearly';
+    await put('goals', Object.assign(have ? { id: have.id } : {}, { name, kind: Y ? 'Yearly' : 'Goal', target: Math.max(0, Number(g.amount) || 0),
+      // a yearly cost keeps what's been put aside for it when edited
+      saved: Y ? (have ? Number(have.saved) || 0 : Math.max(0, Number(g.before) || 0)) : Math.max(0, Number(g.before) || 0),
+      due: g.due ? new Date(Number(g.due)).toISOString().slice(0, 10) : null, notes: String(g.notes || '') || null,
+      every_months: Y ? Math.min(24, Math.max(1, Math.round(Number(g.every) || 12))) : 12 }));
+    return goals();
+  },
+  // L5: put money aside for a yearly cost (adds to what's saved for it), or mark it paid (back to zero, next due date)
+  async apiPutAside(name, amount) {
+    const g = live('goals').find(x => x.name === name); if (!g) throw 'That yearly cost is gone — pull down to refresh';
+    const v = Number(amount) || 0;
+    await patch('goals', g.id, { saved: Math.max(0, Math.round(((Number(g.saved) || 0) + v) * 100) / 100), put_at: v > 0 ? nowIso() : g.put_at });
+    return goals();
+  },
+  async apiYearlyPaid(name) {
+    const g = live('goals').find(x => x.name === name); if (!g) throw 'That yearly cost is gone — pull down to refresh';
+    const every = Number(g.every_months) || 12;
+    let d = g.due ? new Date(g.due + 'T12:00:00') : new Date();
+    const next = new Date(d.getFullYear(), d.getMonth() + every, d.getDate(), 12);
+    await patch('goals', g.id, { saved: 0, due: next.toISOString().slice(0, 10), put_at: null });
     return goals();
   },
   async apiSaveWish(w) {
@@ -711,7 +751,8 @@ function items() {
 }
 function wishes() { return live('wishlist').map(w => ({ id: w.id, name: w.name, price: Number(w.price) || 0, target: Number(w.target) || 0, forWho: w.for_whom || '', link: w.link || '',
   notes: w.notes || '', by: w.added_by || '', bought: w.bought_at ? new Date(w.bought_at).getTime() : 0, ts: new Date(w.updated_at).getTime() })); }
-function goals() { return live('goals').map(g => ({ name: g.name, kind: g.kind || 'Goal', amount: Number(g.target) || 0, before: Number(g.saved) || 0, due: g.due ? new Date(g.due).getTime() : 0, notes: g.notes || '' })); }
+function goals() { return live('goals').map(g => ({ name: g.name, kind: g.kind || 'Goal', amount: Number(g.target) || 0, before: Number(g.saved) || 0, due: g.due ? new Date(g.due).getTime() : 0, notes: g.notes || '',
+  every: Number(g.every_months) || 12, putAt: g.put_at ? new Date(g.put_at).getTime() : 0 })); }
 function accounts() { return live('accounts').map(a => ({ name: a.name, kind: a.kind, amount: Number(a.amount), ts: new Date(a.updated_at).getTime() })); }
 function cashLeft(tx) {
   let withdrawn = 0, spent = 0;

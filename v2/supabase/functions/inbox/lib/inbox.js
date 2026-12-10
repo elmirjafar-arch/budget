@@ -158,6 +158,7 @@ async function addPayment(ctx, data, src) {
     household_id: hid, ts: now, amount: tx.amount, orig_amount: tx.orig_amount || null, orig_currency: tx.orig_currency || null,
     type: tx.type, merchant: tx.merchant || null, what: tx.what || null, note: tx.note || null, card: tx.card || null,
     source: tx.source, raw: tx.raw || null, paid_by: k.person, created_by: k.user_id, lat: tx.lat ?? null, lng: tx.lng ?? null,
+    reviewed: !String(tx.source || '').split('+').some(x => ['applepay', 'sms', 'push'].includes(x)),   // automatic ones wait in To review
   })} returning id`;
   await recategorize(db, hid, pairedId ? [row.id, pairedId] : [row.id]);
   await db`update ingest_keys set last_tx_id = ${row.id}, last_tx_at = ${now} where id = ${k.id}`;
@@ -245,6 +246,7 @@ async function setCategory(ctx, data) {
   } else {
     await db`update transactions set category_id = ${r.category_id}, subcategory_id = null, category_set_by = 'person' where id = ${t.id}`;
   }
+  await db`update transactions set reviewed = true where id = ${t.id}`;   // picked right after paying: nothing left to review
   await db`update ingest_keys set last_cat = ${db.json({ tx: t.id, kw, cat, at: now.getTime() })} where id = ${k.id}`;
   const subs = ['General'].concat((await db`select name from subcategories where category_id = ${r.category_id} and deleted_at is null order by sort, name`).map(x => x.name));
   return { ok: true, result: kw ? 'saved · "' + kw + '" will always be ' + cat : 'saved', subs: subs.slice(0, 25).join('\n'),
