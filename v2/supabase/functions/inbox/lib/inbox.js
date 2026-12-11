@@ -5,7 +5,7 @@ import {
   buildTx_, skipReason_, SKIP_WORD, LEND_WORDS, ONEOFF_WORDS, clean_, snippet_, money_, parseSms_, parseAmount_, CURRENCY_MAP,
   merchantKeyword_, itemKey_, itemType_, norm_, titleCase_,
 } from './readers.js';
-import { compileRules, classify, findSamePayment, findOwnTransfer, paymentMessage, receiptStep, shopName } from './logic.js';
+import { compileRules, classify, findSamePayment, findOwnTransfer, paymentMessage, receiptStep, shopName, tagsIn, cleanTags } from './logic.js';
 
 const INVISIBLE = /[​-‏‪-‮⁦-⁩﻿]/g;
 const NO_CATEGORY = ['Income', 'Cash', 'Own transfer', 'Uncategorized'];   // shown by payment type, not a budget category
@@ -53,7 +53,7 @@ export async function handleInbox(sql, body, opts = {}) {
 
 async function loadRules(db, hid) {
   const rows = await db`
-    select r.keyword, c.name as category, coalesce(s.name, 'General') as subcategory, r.display_name, c.kind, r.sort
+    select r.keyword, c.name as category, coalesce(s.name, 'General') as subcategory, r.display_name, c.kind, r.sort, r.tags, r.one_off, r.min_amount, r.max_amount
     from rules r join categories c on c.id = r.category_id left join subcategories s on s.id = r.subcategory_id
     where r.household_id = ${hid} and r.deleted_at is null and c.deleted_at is null`;
   return compileRules(rows);
@@ -94,7 +94,10 @@ async function recategorize(db, hid, ids) {
       patch.merchant = c.display;
       if (!String(t.raw || '').trim()) patch.raw = 'Original name: ' + t.merchant;
     }
-    if (!t.one_off && ONEOFF_WORDS.test(String(t.what || '') + ' ' + String(t.note || ''))) patch.one_off = true;
+    if (!t.one_off && (c.oneoff || ONEOFF_WORDS.test(String(t.what || '') + ' ' + String(t.note || '')))) patch.one_off = true;
+    // tags: the rule's, plus any #hashtag written in what/note (added, never removed)
+    const want = cleanTags([...(t.tags || []), ...(c.tags || []), ...tagsIn(String(t.what || '') + ' ' + String(t.note || ''))]);
+    if (want.length !== (t.tags || []).length) patch.tags = want;
     if (Object.keys(patch).length) await db`update transactions set ${db(patch)} where id = ${t.id}`;
   }
 }
@@ -240,7 +243,7 @@ async function setCategory(ctx, data) {
   if (kw) {
     await db`insert into rules(household_id, keyword, category_id, subcategory_id, mine, sort)
              values (${hid}, ${kw}, ${r.category_id}, null, true, ${-Math.floor(now.getTime() / 1000)})
-             on conflict (household_id, keyword) do update set category_id = excluded.category_id, subcategory_id = null, mine = true, sort = excluded.sort, deleted_at = null`;
+             on conflict (household_id, keyword, (coalesce(min_amount, -1)), (coalesce(max_amount, -1))) do update set category_id = excluded.category_id, subcategory_id = null, mine = true, sort = excluded.sort, deleted_at = null`;
     await db`update transactions set category_set_by = 'rule' where id = ${t.id}`;
     await recategorize(db, hid);
   } else {

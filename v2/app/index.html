@@ -890,6 +890,13 @@ body.locked #sheet, body.locked #scrim, body.shield #sheet { filter: blur(26px);
 /* L1 to review */
 .rv-ok { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; margin-left: 10px; background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); font: 700 17px/1 inherit; cursor: pointer; }
 .rv-why { display: inline-block; font-style: normal; font-size: 11px; font-weight: 600; color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); padding: 2px 7px; border-radius: 6px; margin-bottom: 3px; }
+.vs { font-style: normal; font-weight: 600; } .vs.up { color: var(--warn); } .vs.dn { color: var(--good); }
+.tagc { display: inline-block; font-size: 12px; color: var(--accent); }
+.tg-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: .5px solid var(--sep); cursor: pointer; } .tg-row:first-child { border-top: 0; }
+.tg-row b { flex: 1; font-weight: 600; } .tg-row b small { display: block; font-weight: 400; color: var(--text-2); font-size: 12px; } .tg-row span { text-align: right; } .tg-row span small { display: block; color: var(--text-2); font-size: 12px; }
+.shp-kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 6px 16px 0; } .shp-kv div { background: var(--surface); border-radius: 14px; padding: 12px; }
+.shp-kv small { display: block; color: var(--text-2); font-size: 12px; } .shp-kv b { font-size: 20px; font-weight: 700; } .shp-kv i { display: block; font-style: normal; font-size: 12px; margin-top: 2px; }
+.shp-facts { margin: 10px 16px 0; background: var(--surface); border-radius: 14px; padding: 4px 14px; } .shp-facts div { padding: 10px 0; border-top: .5px solid var(--sep); font-size: 15px; } .shp-facts div:first-child { border-top: 0; }
 .rv-ok:active { transform: scale(.9); } #reviewCard .swr.rv-go { transition: height .28s ease, opacity .22s; overflow: hidden; }
 .rv-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 14px; color: var(--text-2); }
 .rv-foot button { white-space: nowrap; border: 0; background: var(--accent); color: #fff; font: 600 15px inherit; padding: 9px 16px; border-radius: 12px; }
@@ -1123,6 +1130,7 @@ body.spot-on { overflow: hidden; }
       <h2>Top places</h2>
       <div class="list" id="topWhere"></div>
     </div>
+    <div class="card" id="tagCard"><h2>Tags <small>all time · this period</small></h2><div id="tagList"></div></div>
     <div class="card" id="bigCard">
       <h2>Biggest payments</h2>
       <div class="list" id="topTx"></div>
@@ -1277,7 +1285,7 @@ const $ = (id) => document.getElementById(id);
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2400); }
 function call(fn, ...args) {
   if (fn !== 'apiData') S._lastLocalWrite = Date.now();
-  const done = (r) => { S.fetchedAt = Date.now(); return r; };
+  const done = (r) => { S.fetchedAt = Date.now(); if (r && r.autoLearned) setTimeout(() => learnedBar(r), 500); return r; };
   if (!IS_WEB) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e.message : String(e)))[fn](KEY, ...args)).then(done);
   if (QUEUE_FNS[fn] && (navigator.onLine === false || outbox().length)) return queueCall(fn, args);   // keep the order of changes
   return send(fn, args).then(done, (e) => { if (e === OFFLINE && QUEUE_FNS[fn]) return queueCall(fn, args); throw e === OFFLINE ? 'You are offline — this needs internet' : e; });
@@ -1484,7 +1492,7 @@ function qMatch(t, q) {
   if (q.by && (t.by || 'Me') !== q.by) return false;
   if (q.type && t.type !== q.type) return false;
   if (q.words.length) {
-    const hay = azNorm(t.where + ' ' + t.what + ' ' + t.note + ' ' + t.cat + ' ' + t.sub + ' ' + (t.forWho || ''));
+    const hay = azNorm(t.where + ' ' + t.what + ' ' + t.note + ' ' + t.cat + ' ' + t.sub + ' ' + (t.forWho || '') + ' ' + (t.tags || []).join(' '));
     // "cafes" finds Cafe, "taxis" finds Taxi
     if (!q.words.every(w => hay.includes(w) || (w.length > 3 && /s$/.test(w) && hay.includes(w.replace(/(es|s)$/, ''))) || (w.length > 4 && /es$/.test(w) && hay.includes(w.slice(0, -1))))) return false;
   }
@@ -1523,7 +1531,7 @@ function smartQ(src) {
     else if (w === 'oneoff') { q.oneoff = true; q.chips.push('One-off'); }
     else if (w === 'income' || w === 'gelir') { q.type = 'income'; q.chips.push('Income'); }
     else if (w === 'wife' || w === 'parvin' || w === 'pervin') { q.by = 'Wife'; q.chips.push('Paid by wife'); }
-    else q.words.push(w);
+    else q.words.push(w.replace(/^#/, ''));
   });
   if (src === S.q) S._sq = q;
   return q;
@@ -1593,7 +1601,7 @@ function render() {
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
   if (S.view === 'overview') { renderFeed(); renderWeather(); renderRadar(); renderOwed(); renderStreaks(); renderToReview(); renderChalMini(); }
-  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S._clkSpend = spend; renderClock(spend); if (!S._racing) renderRace(); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); renderYipMini(); }
+  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S._clkSpend = spend; renderClock(spend); if (!S._racing) renderRace(); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); renderYipMini(); renderTags(); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
   if (S.view === 'plan') renderPlan();
@@ -1764,7 +1772,8 @@ function catPage(c) {
   const row = (k, v, n, attr) => `<div class="fr" ${attr || ''} style="${attr ? 'cursor:pointer' : ''}"><span>${esc(k)}<small style="display:block;color:var(--text-3);font-size:12px">${n} payment${n === 1 ? '' : 's'}</small></span><span style="margin-left:auto" class="num">${m(v, false)}</span></div>`;
   openSheet(`<div class="navbar"><span></span><div class="nt">${esc(c)}</div><button id="cpDone">Done</button></div>
     <div class="amounthead">${icon(c, true)}<div class="a num rnd" style="font-size:32px">${m(tot)}</div>
-      <div class="meta">${esc(periodText(true))}${bud ? ` · ${over ? '<b style="color:var(--crit)">' + m(tot - bud, false) + ' over</b>' : m(bud - tot, false) + ' left of ' + m(bud, false)}` : ' · no budget set'}</div></div>
+      <div class="meta">${esc(periodText(true))}${bud ? ` · ${over ? '<b style="color:var(--crit)">' + m(tot - bud, false) + ' over</b>' : m(bud - tot, false) + ' left of ' + m(bud, false)}` : ' · no budget set'}</div>
+      ${(() => { const u = usualOf(t => t.cat === c); return u != null ? `<div class="meta" style="margin-top:2px">${vsTag(tot, u, true)}${u ? ` <span style="color:var(--text-3)">· usually ${m(u, false)} by now</span>` : ''}</div>` : ''; })()}</div>
     ${bud ? `<div style="margin:0 16px"><div class="bar"><i style="width:${pct}%;${over ? 'background:var(--crit)' : ''}"></i></div></div>` : ''}
     <div class="kv" style="margin-top:12px">${bud ? `<div><small>${over ? 'Over' : 'Left'}</small><b class="num" style="color:${over ? 'var(--crit)' : 'var(--good)'}">${m(Math.abs(bud - tot), false)}</b></div>` : ''}<div><small>Avg / month</small><b class="num">${m(avg, false)}</b></div><div><small>Regular</small><b class="num">${m(tot - one, false)}</b></div><div><small>One-off</small><b class="num">${m(one, false)}</b></div></div>
     <div class="ghead">Last 6 months</div><div class="chart" id="cpChart"></div>
@@ -2936,7 +2945,7 @@ function renderOverview(rows, spend) {
       ${icon(c)}
       <div class="mid"><div class="t1"><span>${esc(c)}</span>${flags}</div>
         <div class="mbar"><i class="${over ? 'over' : near ? 'near' : ''}" style="width:${Math.min(100, v / scale * 100)}%"></i>${bud && !over ? `<b style="left:${Math.min(100, bud / scale * 100)}%"></b>` : ''}</div>
-        <div class="t3 num">${Object.entries(byCat[c].subs).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([s2, a2]) => esc(s2 || 'General') + ' ' + m(a2, false)).join(' · ') || (bud ? 'nothing spent yet' : '')}</div></div>
+        <div class="t3 num">${(() => { const vt = selOn() ? '' : vsTag(v, usualOf(t => t.cat === c)); return vt ? vt + ' · ' : ''; })()}${Object.entries(byCat[c].subs).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([s2, a2]) => esc(s2 || 'General') + ' ' + m(a2, false)).join(' · ') || (bud ? 'nothing spent yet' : '')}</div></div>
       <div class="end num">${bud ? `<span style="color:${over ? 'var(--crit)' : near ? 'var(--warn)' : 'var(--good)'}">${m(Math.abs(bud - v), false)} ${over ? 'over' : 'left'}</span><small class="dim">${m(v, false)} of ${m(bud, false)}</small>` : `${m(v, false)}<small class="dim">no budget · ${byCat[c].n} pmt</small>`}</div>
       <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
     </div><div class="subs">${subs}<div class="srow" style="justify-content:space-between;padding-top:6px"><a href="#" data-drill-cat="${esc(c)}">Details</a><a href="#" data-filter="${esc(c)}">Show only ${esc(c)}</a></div></div>`;
@@ -2959,7 +2968,7 @@ function renderOverview(rows, spend) {
 function txCell(t, withDate) {
   const sign = t.type === 'income' ? '+' : t.type === 'transfer' ? '' : '−';
   const d = new Date(t.ts);
-  const meta = [t.cat + (t.sub && t.sub !== 'General' ? ' · ' + t.sub : ''), t.spreadN ? 'of ' + m(t.full, false) + (t.virt ? ' paid ' + new Date(t.pts).getDate() + ' ' + MONTHS[new Date(t.pts).getMonth()] : '') : '', t.orig ? 'paid ' + t.orig : '', t.what && t.where ? t.where : '', t.note].filter(Boolean).join(' · ');
+  const meta = [t.cat + (t.sub && t.sub !== 'General' ? ' · ' + t.sub : ''), (t.tags || []).length ? t.tags.map(x => '#' + x).join(' ') : '', t.spreadN ? 'of ' + m(t.full, false) + (t.virt ? ' paid ' + new Date(t.pts).getDate() + ' ' + MONTHS[new Date(t.pts).getMonth()] : '') : '', t.orig ? 'paid ' + t.orig : '', t.what && t.where ? t.where : '', t.note].filter(Boolean).join(' · ');
   const when = withDate ? d.getDate() + ' ' + MONTHS[d.getMonth()] : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   return `<div class="cell ${t.cat === 'Uncategorized' ? 'uncat' : ''}${t.pending ? ' pend' : ''}" data-row="${t.row}" data-ts="${t.pts || t.ts}">
     ${icon(t)}
@@ -3224,7 +3233,9 @@ function openEdit(row, ts) {
       <label class="fr"><span>What</span><input id="eWhat" value="${esc(t.what)}" placeholder="groceries, gift…"></label>
       <label class="fr"><span>Where</span><input id="eWhere" value="${esc(t.where)}" placeholder="shop"></label>
       <label class="fr"><span>Note</span><input id="eNote" value="${esc(t.note)}" placeholder="optional"></label>
+      <label class="fr"><span>Tags</span><input id="eTags" value="${esc((t.tags || []).map(x => '#' + x).join(' '))}" placeholder="#birthday #guests" autocomplete="off" autocapitalize="off"></label>
     </div>
+    ${(() => { const sug = allTags().map(x => x.tag).filter(x => !(t.tags || []).includes(x)).slice(0, 8); return sug.length ? `<div class="qchips" id="eTagSug" style="padding:8px 16px 0">${sug.map(x => `<button type="button" class="chip2" data-addtag="${esc(x)}">#${esc(x)}</button>`).join('')}</div>` : ''; })()}
     <div class="ghead">Category <small style="text-transform:none;letter-spacing:0" id="eWho">· ${byYou ? 'set by you' : 'set automatically'}</small></div>
     <div class="form">
       <div class="qchips" id="eQuick">${topCats(6).map(c => `<button type="button" class="chip2 ${c === cat0 ? 'on' : ''}" data-qc="${esc(c)}">${LOOK[c] ? LOOK[c][0] : '🏷️'} ${esc(c)}</button>`).join('')}</div>
@@ -3268,6 +3279,7 @@ function openEdit(row, ts) {
   };
   fillSubs();
   if ($('eReset')) $('eReset').onclick = (ev) => { ev.preventDefault(); reset = true; $('eWho').textContent = '· back to automatic when you save'; $('eReset').textContent = '✓ will reset'; };
+  if ($('eTagSug')) $('eTagSug').onclick = (e) => { const b = e.target.closest('[data-addtag]'); if (!b) return; const v = $('eTags').value.trim(); $('eTags').value = (v ? v + ' ' : '') + '#' + b.dataset.addtag; b.remove(); haptic(); };
   if ($('eSpr')) $('eSpr').onchange = () => { const n = Number($('eSpr').value), a = Number(String($('eAmt').value).replace(',', '.')) || t.full || t.amount; $('eSprTx').textContent = n ? m(a / n) + ' a month, ' + MONTHS[new Date(t.ts).getMonth()] + '–' + MONTHS[new Date(new Date(t.ts).getFullYear(), new Date(t.ts).getMonth() + n - 1, 1).getMonth()] : 'Count a big payment a bit each month'; };
   $('eCat').onchange = () => { reset = false; fillSubs(); $('eQuick').querySelectorAll('.chip2').forEach(x => x.classList.toggle('on', x.dataset.qc === $('eCat').value)); };
   $('eSubSel').onchange = () => { reset = false; const nw = $('eSubSel').value === '__new'; $('eSubRow').style.display = nw ? '' : 'none'; if (nw) { $('eSub').value = ''; $('eSub').focus(); } };
@@ -3280,7 +3292,7 @@ function openEdit(row, ts) {
     const catV = $('eCat').value, subV = $('eSubSel').value === '__new' ? ($('eSub').value.trim() || 'General') : $('eSubSel').value;
     const changed = catV !== cat0 || subV !== sub0;
     try {
-      const upd = await call('apiUpdate', t.row, fp(t), { what: $('eWhat').value, where: $('eWhere').value, note: $('eNote').value,
+      const upd = await call('apiUpdate', t.row, fp(t), { what: $('eWhat').value, where: $('eWhere').value, note: $('eNote').value, tags: tagList($('eTags').value),
         manCat: reset ? '' : changed ? catV : (t.manCat || ''), manSub: reset ? '' : changed ? subV : (t.manSub || ''), amount: $('eAmt').value, type: $('eType').value, oneoff: $('eOne').checked !== !!t.oneoff ? $('eOne').checked : undefined,
         forWho: S._for && S._for !== t.forWho ? S._for : undefined,
         by: S._by && S._by !== (t.by || 'Me') ? S._by : undefined,
@@ -3556,7 +3568,8 @@ document.addEventListener('click', async (e) => {
   const dc = e.target.closest('[data-drill-cat]');
   if (dc) { e.preventDefault(); morphOpen(dc.closest('.cat, .card, .cell') || dc, () => catPage(dc.dataset.drillCat)); return; }
   const ds = e.target.closest('[data-drill-shop]');
-  if (ds) { const k = ds.dataset.drillShop; drillSheet(ds.dataset.label || k, t => txShop(t) === k, t => t.card === 'Cash' ? 'Cash' : (t.card || 'Card')); return; }
+  if (ds) { const k = ds.dataset.drillShop; if (k.startsWith('manual:')) drillSheet(ds.dataset.label || k, t => txShop(t) === k, t => t.card === 'Cash' ? 'Cash' : (t.card || 'Card')); else openShop(k, ds.dataset.label); return; }
+  const tg = e.target.closest('[data-tagpage]'); if (tg) { openTag(tg.dataset.tagpage); return; }
   const f = e.target.closest('[data-filter]');
   if (f && f.dataset.q) { e.preventDefault(); S.cats = [f.dataset.filter]; S.subs = []; S.q = f.dataset.q; $('fQ').value = S.q; setRange('all'); showView('tx'); return; }
   if (f) { e.preventDefault(); S.cats = [f.dataset.filter]; S.subs = []; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -3842,7 +3855,7 @@ function openSettings(focus) {
     <div style="padding:0 12px 8px"><input class="st-in" id="stRuleQ" placeholder="Search shops and categories" value="${esc(S.stRuleQ || '')}" autocomplete="off"></div>
     <div class="st-grp" id="stRules">
       <div class="st-row add" data-st="newrule">＋ New rule</div>
-      ${rules.slice(0, 80).map(x => row(`data-st="rule" data-v="${x.id}"`, '', `<b>${esc(x.keyword)}</b>`, esc(x.cat) + (x.sub ? ' › ' + esc(x.sub) : '') + (x.display ? ' · shown as “' + esc(x.display) + '”' : ''), '', '')).join('')}
+      ${rules.slice(0, 80).map(x => row(`data-st="rule" data-v="${x.id}"`, '', `<b>${esc(x.keyword)}</b>${x.learned ? ' 🧠' : ''}`, esc(x.cat) + (x.sub ? ' › ' + esc(x.sub) : '') + (x.min !== '' || x.max !== '' ? ' · ' + (x.min !== '' ? 'from ₼' + x.min : '') + (x.min !== '' && x.max !== '' ? ' ' : '') + (x.max !== '' ? 'up to ₼' + x.max : '') : '') + (x.tags && x.tags.length ? ' · ' + x.tags.map(t => '#' + t).join(' ') : '') + (x.oneoff ? ' · one-off' : '') + (x.display ? ' · shown as “' + esc(x.display) + '”' : ''), '', '')).join('')}
       ${rules.length > 80 ? `<div class="st-row" style="cursor:default;color:var(--text-2)">+${rules.length - 80} more · search to find them</div>` : ''}
     </div>
     <div class="note" style="padding:10px 16px 30px">A shop rule files every payment whose shop name contains the word. Changing one re-files the payments it filed before; ones you filed by hand stay as they are.</div>`);
@@ -3936,8 +3949,8 @@ function openCatSet(st, c) {
     const t = others.find(x => x.id === into); if (confirm(`Move everything from ${c.name} into ${t.name} and remove ${c.name}?`)) settingsSave('apiSaveCategory', [{ id: c.id, mergeInto: into }], 'Moved into ' + t.name); };
   if ($('ctDel')) $('ctDel').onclick = () => { if (confirm('Delete ' + c.name + '?')) settingsSave('apiSaveCategory', [{ id: c.id, remove: true }], 'Deleted'); };
 }
-function openRuleSet(st, x) {
-  const cur = x || { keyword: '', cat: '', sub: '', display: '' };
+function openRuleSet(st, x, pre) {
+  const cur = x || Object.assign({ keyword: '', cat: '', sub: '', display: '', tags: [], oneoff: false, min: '', max: '' }, pre || {});
   const subsOf = (name) => ((st.categories.find(c => c.name === name) || {}).subs || []).map(s2 => s2.name);
   openSheet(`<div class="navbar"><button id="rlBack">Back</button><div class="nt">${x ? 'Shop rule' : 'New shop rule'}</div><button id="rlSave">Save</button></div>
     <div class="st-f">
@@ -3945,16 +3958,23 @@ function openRuleSet(st, x) {
       <label>File it under</label><select class="st-in" id="rlCat"><option value="">Choose…</option>${st.categories.map(c => `<option ${c.name === cur.cat ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
       <label>Subcategory</label><select class="st-in" id="rlSub"></select>
       <label>Show the shop as (optional)</label><input class="st-in" id="rlDisp" value="${esc(cur.display)}" placeholder="e.g. Bravo" autocomplete="off">
+      <label>Only when the amount is (optional)</label><div style="display:flex;gap:8px"><input class="st-in" id="rlMin" type="text" inputmode="decimal" value="${cur.min === '' || cur.min == null ? '' : cur.min}" placeholder="from ₼"><input class="st-in" id="rlMax" type="text" inputmode="decimal" value="${cur.max === '' || cur.max == null ? '' : cur.max}" placeholder="up to ₼"></div>
+      <label>Add tags (optional)</label><input class="st-in" id="rlTags" value="${esc((cur.tags || []).map(t => '#' + t).join(' '))}" placeholder="#car #work" autocomplete="off" autocapitalize="off">
+      <label class="fr toggle" style="padding:10px 0 0"><span>Mark as one-off</span><input type="checkbox" class="switch" id="rlOne" ${cur.oneoff ? 'checked' : ''}></label>
       <div class="note" id="rlHits" style="margin-top:8px"></div>
+      ${x && x.learned ? '<div class="note">🧠 The app learned this one after you filed this shop the same way twice.</div>' : ''}
     </div>
     ${x ? `<div style="padding:12px 16px 30px"><button class="chip-btn press" id="rlDel" style="width:100%;padding:12px;color:var(--crit)">Delete this rule</button></div>` : ''}`);
   const fillSubs = () => { const l = subsOf($('rlCat').value); $('rlSub').innerHTML = '<option value="">General</option>' + l.map(n => `<option ${n === cur.sub ? 'selected' : ''}>${esc(n)}</option>`).join(''); };
-  const hits = () => { const k = $('rlKw').value.trim().toLowerCase(); const n = k.length >= 2 ? S.data.tx.filter(t => String((t.where || '') + ' ' + (t.raw || '')).toLowerCase().includes(k)).length : 0; $('rlHits').textContent = k.length >= 2 ? `${n} payment${n === 1 ? '' : 's'} so far have “${k}” in the shop name` : ''; };
+  const hits = () => { const k = $('rlKw').value.trim().toLowerCase(), lo = Number(String($('rlMin').value).replace(',', '.')) || 0, hi = Number(String($('rlMax').value).replace(',', '.')) || Infinity;
+    const n = k.length >= 2 ? S.data.tx.filter(t => !t.virt && String((t.where || '') + ' ' + (t.raw || '')).toLowerCase().includes(k) && t.amount >= lo && t.amount <= hi).length : 0;
+    $('rlHits').textContent = k.length >= 2 ? `${n} payment${n === 1 ? '' : 's'} so far match` : ''; };
   fillSubs(); hits();
   $('rlCat').onchange = () => { cur.sub = ''; fillSubs(); };
-  $('rlKw').oninput = hits;
+  $('rlKw').oninput = hits; $('rlMin').oninput = hits; $('rlMax').oninput = hits;
   $('rlBack').onclick = () => openSettings('rules');
-  $('rlSave').onclick = () => settingsSave('apiSaveRule', [{ id: x && x.id, keyword: $('rlKw').value, cat: $('rlCat').value, sub: $('rlSub').value, display: $('rlDisp').value }], (n) => 'Saved' + (n ? ` · ${n} payment${n === 1 ? '' : 's'} re-filed` : ''), () => openSettings('rules'));
+  $('rlSave').onclick = () => settingsSave('apiSaveRule', [{ id: x && x.id, keyword: $('rlKw').value, cat: $('rlCat').value, sub: $('rlSub').value, display: $('rlDisp').value,
+    min: $('rlMin').value, max: $('rlMax').value, tags: $('rlTags').value, oneoff: $('rlOne').checked }], (n) => 'Saved' + (n ? ` · ${n} payment${n === 1 ? '' : 's'} re-filed` : ''), () => openSettings('rules'));
   if (x) $('rlDel').onclick = () => { if (confirm('Delete the rule for “' + x.keyword + '”? Payments keep their category.')) settingsSave('apiSaveRule', [{ id: x.id, remove: true }], 'Deleted', () => openSettings('rules')); };
   if (!x) setTimeout(() => $('rlKw').focus(), 300);
 }
@@ -5125,7 +5145,7 @@ function openLongPress(el) {
       t.type === 'expense' ? ['➗', 'Split', () => openSplit(t)] : null,
       ['★', t.oneoff ? 'Mark as regular' : 'Mark as one-off', async () => { try { const upd = await call('apiUpdate', t.row, fp(t), { oneoff: !t.oneoff }); Object.assign(t, upd); render(); toast(t.oneoff ? 'Marked one-off' : 'Marked regular'); } catch (e) { toast(e); } }],
       ['🤝', t.type === 'income' ? 'Paid back by…' : 'Paid for someone…', () => openForOthers(t)],
-      shop ? ['🏪', 'All at ' + (t.where || t.what || 'this place'), () => drillSheet(t.where || t.what, x => txShop(x) === shop, x => isCash(x) ? 'Cash' : (x.card || 'Card'))] : null,
+      shop ? ['🏪', 'About ' + (t.where || t.what || 'this place'), () => openShop(shop, t.where || t.what)] : null,
       ['📋', 'Copy amount', () => { try { navigator.clipboard.writeText(String(t.amount)); toast('Copied ' + m(t.amount)); } catch (e) { toast('Could not copy'); } }],
       ['🗑', 'Delete', () => deleteWithUndo(t), 'crit'],
     ];
@@ -5484,7 +5504,7 @@ function paintSpot() {
   const shops = {}; hits.forEach(t => { const k = txShop(t); if (k && words.length) { const s2 = shops[k] = shops[k] || { k, n: 0, sum: 0, name: t.where || t.what }; s2.n++; s2.sum += t.amount; } });
   const topShops = Object.values(shops).sort((a, b) => b.n - a.n).slice(0, 3);
   if (cats.length || topShops.length) h += `<div class="sp-h">Go to</div><div class="sp-grp">${cats.map(c => `<div class="sp-it" data-sp="fn" data-v="${fn(() => catPage(c))}">${icon(c)}<span>${esc(c)}<small>category</small></span></div>`).join('')}
-    ${topShops.map(s2 => `<div class="sp-it" data-sp="fn" data-v="${fn(() => drillSheet(s2.name, t => txShop(t) === s2.k, t => isCash(t) ? 'Cash' : (t.card || 'Card')))}"><span class="sp-ic">🏪</span><span>${esc(s2.name)}<small>${s2.n} payment${s2.n === 1 ? '' : 's'} · ${m(s2.sum, false)}</small></span></div>`).join('')}</div>`;
+    ${topShops.map(s2 => `<div class="sp-it" data-sp="fn" data-v="${fn(() => openShop(s2.k, s2.name))}"><span class="sp-ic">🏪</span><span>${esc(s2.name)}<small>${s2.n} payment${s2.n === 1 ? '' : 's'} · ${m(s2.sum, false)}</small></span></div>`).join('')}</div>`;
   const scr = SPOT_SCREENS.filter(x => words.length && words.every(w => azNorm(x[1] + ' ' + x[2]).includes(w)));
   if (scr.length) h += `<div class="sp-h">Screens</div><div class="sp-grp">${scr.slice(0, 4).map(x => `<div class="sp-it" data-sp="fn" data-v="${fn(x[3])}"><span class="sp-ic">${x[0]}</span><span>${x[1]}</span></div>`).join('')}</div>`;
   if (hits.length) h += `<div class="sp-h">Payments${hits.length > 40 ? ' · latest 40' : ''}</div><div class="list sp-list">${hits.slice(0, 40).map(t => txCell(t, true).replace('class="cell', `data-sp="fn" data-v="${fn(() => openEdit(t.row, t.ts))}" class="cell`).replace(/ data-row="\d+" data-ts="\d+"/, '')).join('')}</div>`;
@@ -5735,6 +5755,105 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('#chalAdd')) { e.preventDefault(); e.stopPropagation(); openChalPick(); }
 }, true);
 
+
+// ---------- L11 learned categories ----------
+function learnedBar(r) {
+  undoBar('🧠 Learned: ' + (r.where || r.autoLearned) + ' is ' + r.cat + ' from now on', async () => {
+    try { await call('apiSaveRule', { id: r.ruleId, remove: true }); await load(true); toast('OK, it will ask again'); } catch (e) { toast(e); }
+  }, 7000);
+}
+
+// ---------- L9 tags ----------
+const tagList = (v) => [...new Set(String(v || '').split(/[\s,]+/).map(x => x.replace(/^#+/, '').trim().toLowerCase()).filter(Boolean))].slice(0, 10);
+function allTags() {
+  const o = {}; S.data.tx.forEach(t => (t.tags || []).forEach(g => { if (t.virt) return; const x = o[g] = o[g] || { tag: g, n: 0, last: 0 }; x.n++; x.last = Math.max(x.last, t.ts); }));
+  return Object.values(o).sort((a, b) => b.last - a.last);
+}
+function renderTags() {
+  const host = $('tagList'); if (!host) return;
+  const tags = allTags();
+  if (!tags.length) { host.innerHTML = emptyState('#️⃣', 'Tag payments across categories — #birthday, #guests, #car-repair — and see what each really cost. Add a tag when editing a payment, or write it in the note.', 'How tags work', "openGuide('tags')"); return; }
+  const [a, b] = periodBounds();
+  host.innerHTML = tags.map(g => {
+    const all = S.data.tx.filter(t => (t.tags || []).includes(g.tag) && isSpend(t));
+    const tot = all.reduce((s2, t) => s2 + t.amount, 0), inP = all.filter(t => t.ts >= a.getTime() && t.ts < b.getTime()).reduce((s2, t) => s2 + t.amount, 0);
+    const cats = {}; all.forEach(t => cats[t.cat] = (cats[t.cat] || 0) + t.amount);
+    const top = Object.entries(cats).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c).join(', ');
+    return `<div class="tg-row" data-tagpage="${esc(g.tag)}"><b>#${esc(g.tag)}<small>${g.n} payment${g.n === 1 ? '' : 's'}${top ? ' · ' + esc(top) : ''}</small></b><span class="num">${m(tot, false)}<small>${inP ? m(inP, false) + ' ' + esc(periodText()) : 'all time'}</small></span></div>`;
+  }).join('');
+}
+function openTag(tag) {
+  drillSheet('#' + tag, t => (t.tags || []).includes(tag), t => t.cat);
+}
+
+// ---------- L23 versus last time: the same stretch of the last 3 periods ----------
+// month view: days 1–N of the last 3 months; week view: the same days of the last 4 weeks
+function usualOf(pred) {
+  if (!['month', 'week'].includes(S.range)) return null;
+  const [a, b] = periodBounds(), now = Date.now(), span = Math.min(now, b.getTime()) - a.getTime();
+  if (span <= 0) return null;
+  const first = S._firstTs || (S._firstTs = Math.min(...S.data.tx.map(t => t.ts)));
+  const starts = S.range === 'month' ? [1, 2, 3].map(i => addMonths(a, -i).getTime()) : [1, 2, 3, 4].map(i => a.getTime() - i * 7 * 864e5);
+  const ok = starts.filter(st => st >= first - 864e5); if (!ok.length) return null;
+  const sums = ok.map(st => S.data.tx.filter(t => t.ts >= st && t.ts < st + span && isSpend(t) && pred(t)).reduce((s2, t) => s2 + t.amount, 0));
+  return sums.reduce((s2, v) => s2 + v, 0) / sums.length;
+}
+// "▲ ₼40 vs usual" — only when the gap is worth a look
+function vsTag(now, usual, long) {
+  if (usual == null) return '';
+  const d = now - usual; if (Math.abs(d) < Math.max(5, usual * 0.1)) return long ? '<i class="vs">about as usual</i>' : '';
+  return `<i class="vs ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${m(Math.abs(d), false)}${long ? (d > 0 ? ' more' : ' less') + ' than usual' : ' vs usual'}</i>`;
+}
+
+// ---------- L25 shop pages ----------
+function openShop(key, name) {
+  const all = S.data.tx.filter(t => txShop(t) === key && !t.virt && t.type === 'expense').sort((a, b) => b.ts - a.ts);
+  if (!all.length) return drillSheet(name || key, t => txShop(t) === key, t => t.cat);
+  const t0 = all[0], title = name || t0.where || t0.what || key, now = Date.now();
+  const year = all.filter(t => t.ts >= now - 365 * 864e5), tot = year.reduce((s2, t) => s2 + t.amount, 0);
+  const avgOf = (l) => l.length ? l.reduce((s2, t) => s2 + t.amount, 0) / l.length : 0;
+  const recent = all.filter(t => t.ts >= now - 91 * 864e5), older = all.filter(t => t.ts < now - 91 * 864e5 && t.ts >= now - 182 * 864e5);
+  const bA = avgOf(recent), bB = avgOf(older), chg = bB ? (bA - bB) / bB : 0;
+  const m0 = startOfMonth(new Date()).getTime(), thisM = all.filter(t => t.ts >= m0).reduce((s2, t) => s2 + t.amount, 0);
+  const usualM = [1, 2, 3].map(i => { const a = addMonths(startOfMonth(new Date()), -i).getTime(), z = addMonths(startOfMonth(new Date()), -i + 1).getTime(); return all.filter(t => t.ts >= a && t.ts < z).reduce((s2, t) => s2 + t.amount, 0); });
+  const usual = usualM.reduce((s2, v) => s2 + v, 0) / 3;
+  const wd = Array(7).fill(0); year.forEach(t => wd[new Date(t.ts).getDay()]++);
+  const topWd = wd.indexOf(Math.max(...wd)), hrs = year.map(t => new Date(t.ts).getHours());
+  const part = (h) => h < 12 ? 'mornings' : h < 17 ? 'afternoons' : 'evenings';
+  const parts = {}; hrs.forEach(h => parts[part(h)] = (parts[part(h)] || 0) + 1);
+  const topPart = Object.entries(parts).sort((a, b) => b[1] - a[1])[0];
+  const byWho = { Me: 0, Wife: 0 }; year.forEach(t => byWho[t.by === 'Wife' ? 'Wife' : 'Me'] += t.amount);
+  const days = Math.round((now - t0.ts) / 864e5), gapDays = year.length > 1 ? Math.round((year[0].ts - year[year.length - 1].ts) / 864e5 / (year.length - 1)) : 0;
+  const geo = all.find(t => t.lat != null && t.lng != null);
+  const rule = (S.data.rules || []).length ? null : null;
+  const six = []; for (let i = 11; i >= 0; i--) six.push(addMonths(startOfMonth(new Date()), -i));
+  const facts = [
+    wd[topWd] >= 3 ? `Mostly on <b>${WDAY[topWd]}s</b>${topPart && topPart[1] >= 3 ? ', usually ' + topPart[0] : ''}` : '',
+    gapDays && year.length >= 3 ? `About every <b>${gapDays} day${gapDays === 1 ? '' : 's'}</b>` : '',
+    bB && Math.abs(chg) >= 0.08 && recent.length >= 2 && older.length >= 2 ? `Average basket <b style="color:${chg > 0 ? 'var(--warn)' : 'var(--good)'}">${chg > 0 ? 'up' : 'down'} ${Math.round(Math.abs(chg) * 100)}%</b> — ${m(bB, false)} → ${m(bA, false)} (last 3 months)` : '',
+    byWho.Wife && byWho.Me ? `Paid by you ${Math.round(byWho.Me / (byWho.Me + byWho.Wife) * 100)}% · Parvin ${Math.round(byWho.Wife / (byWho.Me + byWho.Wife) * 100)}%` : '',
+    `Filed as <b>${esc(t0.cat)}</b>${t0.sub && t0.sub !== 'General' ? ' › ' + esc(t0.sub) : ''}`,
+  ].filter(Boolean);
+  openSheet(`<div class="navbar"><span></span><div class="nt">${esc(title)}</div><button id="shDone">Done</button></div>
+    <div class="amounthead">${icon(t0, true)}<div class="a num rnd" style="font-size:32px">${m(tot, false)}</div><div class="meta">last 12 months · ${year.length} visit${year.length === 1 ? '' : 's'}</div></div>
+    <div class="shp-kv">
+      <div><small>This month</small><b class="num">${m(thisM, false)}</b>${usual ? vsTag(thisM, usual, false) : ''}</div>
+      <div><small>Average basket</small><b class="num">${m(avgOf(year), false)}</b></div>
+      <div><small>Last visit</small><b>${days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days + ' days ago'}</b><i style="color:var(--text-2)">${m(t0.amount, false)}</i></div>
+      <div><small>Biggest</small><b class="num">${m(Math.max(...year.map(t => t.amount), 0), false)}</b></div>
+    </div>
+    <div class="shp-facts">${facts.map(f => `<div>${f}</div>`).join('')}</div>
+    <div class="ghead">Per month</div><div class="chart" id="shChart"></div>
+    <div style="display:flex;gap:10px;padding:12px 16px 0">${geo ? `<a class="chip-btn press" style="flex:1;padding:12px;text-align:center;text-decoration:none" href="https://maps.apple.com/?ll=${geo.lat},${geo.lng}&q=${encodeURIComponent(title)}" target="_blank" rel="noopener">📍 On the map</a>` : ''}
+      <button class="chip-btn press" id="shRule" style="flex:1;padding:12px">⚙️ Rule for this shop</button></div>
+    <div class="ghead">Latest</div><div class="group" style="margin:0 16px 24px">${all.slice(0, 15).map(t => txCell(t, true)).join('')}</div>`);
+  $('shDone').onclick = closeSheet; halfSheet();
+  bars('shChart', six.map(a => { const v = all.filter(t => t.ts >= a.getTime() && t.ts < addMonths(a, 1).getTime()).reduce((s2, t) => s2 + t.amount, 0);
+    return { label: MONTHS[a.getMonth()].slice(0, 1), values: [v], tip: `${MONTHS[a.getMonth()]} ${a.getFullYear()}: ${m(v, false)}` }; }), [catColor(t0.cat)], { h: 130 });
+  $('shRule').onclick = () => { closeSheet(); setTimeout(() => { const st = V2.settings(); const kw = key.split(' ')[0]; const have = st.rules.find(r => r.keyword === kw);
+    openRuleSet(st, have || null, have ? null : { keyword: kw, cat: t0.cat, sub: t0.sub === 'General' ? '' : t0.sub, display: title }); }, 260); };
+}
+
 const HOWTO = [
   { id: 'install', ic: '📲', t: 'Put Budget on your Home Screen', k: 'install home screen app icon safari',
     why: 'It then opens full screen in an instant, works offline, and can send you reports and use Face ID.',
@@ -5760,6 +5879,10 @@ const HOWTO = [
       'In that action tap <b>Show More</b> → <b>Headers</b> → <b>Add new header</b>. Key: <b>x-budget-key</b> <button class="chip2" data-copytxt="x-budget-key">Copy</button> · Text: paste your key.',
       'Add <b>Get Dictionary Value</b> → Key: <b>say</b>. Then add <b>Speak Text</b> (it uses the Dictionary Value).',
       'Name the shortcut <b>Budget left</b> and tap Done. Now: “Hey Siri, budget left”. It works from the Action Button, Back Tap or a Home Screen widget too.'] },
+  { id: 'tags', ic: '#️⃣', t: 'Tags: #birthday, #guests, #car-repair', k: 'tags tag hashtag birthday guests event project across categories',
+    steps: ['Open a payment and type tags in <b>Tags</b>, e.g. <i>#birthday #guests</i> — or just write <i>#birthday</i> in the note, or when you add it ("cake 25 #birthday").', 'A tag goes across categories: cake from Groceries, a gift from Shopping and a café bill all count to #birthday.', 'See every tag and what it cost: Spending → Explore → <b>Tags</b>. Search <i>#birthday</i> to list them.', 'A shop rule can add tags by itself (Settings → Shop rules).'] },
+  { id: 'rules', ic: '🧠', t: 'Shop rules and learning', k: 'rules learn learned category shop always automatic amount range rename tag one-off',
+    steps: ['Fix a shop\'s category twice the same way and the app learns it: a 🧠 rule is made, older payments follow, and you get an <b>Undo</b> for 7 seconds.', 'Settings → <b>Shop rules</b> lists them all — yours, learned ones (🧠) and the built-in ones.', 'A rule can rename the shop, add tags, mark one-off, and only apply to an amount range — e.g. <i>bolt</i> from ₼30 → Travel, while normal Bolt rides stay Transport.', 'Payments you filed by hand always keep your choice.'] },
   { id: 'rebalance', ic: '✨', t: 'Rebalance budgets in one tap', k: 'rebalance budgets suggest adjust realistic last 3 months',
     steps: ['Plan → <b>Budgets</b> → <b>✨ Rebalance from the last 3 months</b>.', 'Each category shows its budget now, the suggestion, and what it really cost each month. One-offs are left out.', 'Untick any you want to keep as they are, then tap <b>Use suggestions</b>.', 'Only categories that are clearly off are shown, so it\'s quick.'],
     go: () => openRebalance(), goT: 'Rebalance now' },
@@ -6109,6 +6232,7 @@ const PAGES = [
   ['Where and what', [
     ['places', '🏪', 'Top places', 'Where most of it goes', ['placesCard']],
     ['big', '💸', 'Biggest payments', 'The largest ones this period', ['bigCard']],
+    ['tags', '#️⃣', 'Tags', '#birthday, #guests… what each really cost', ['tagCard']],
     ['prices', '🏷️', 'Prices', 'What got pricier at your shops', ['pwMini']],
     ['cards', '💳', 'Card balances', 'From your bank messages', ['cardsCard']],
   ]],

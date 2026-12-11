@@ -3,7 +3,7 @@
 // A copy of the family's data is kept on the phone: the app opens instantly and works offline, then catches up.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 import { buildTx_, parseSms_, skipReason_, merchantKeyword_, norm_, itemKey_, itemType_, titleCase_, money_, ITEM_TYPES, ONEOFF_WORDS, AUTO_SOURCES } from '../shared/readers.js';
-import { compileRules, classify, receiptStep, shopName } from '../shared/logic.js';
+import { compileRules, classify, receiptStep, shopName, tagsIn, cleanTags } from '../shared/logic.js';
 import { planImport, runImport } from '../shared/import.js';
 
 export const CONF = {
@@ -210,7 +210,7 @@ async function ensureCategory(name, kind) {
 function rulesNow() {
   const cats = byId('categories'), subs = byId('subcategories');
   return compileRules(live('rules').map(r => ({ keyword: r.keyword, category: (cats.get(r.category_id) || {}).name, subcategory: (subs.get(r.subcategory_id) || {}).name || 'General',
-    display_name: r.display_name, kind: (cats.get(r.category_id) || {}).kind, sort: Number(r.sort) })).filter(r => r.category));
+    display_name: r.display_name, kind: (cats.get(r.category_id) || {}).kind, sort: Number(r.sort), tags: r.tags || [], one_off: r.one_off, min_amount: r.min_amount, max_amount: r.max_amount })).filter(r => r.category));
 }
 // the category the shop rules give each payment (payments a person categorised keep theirs); saves what changed
 async function recategorize(only) {
@@ -218,14 +218,20 @@ async function recategorize(only) {
   const changed = [];
   for (const t of live('transactions')) {
     if (only && !only.includes(t.id)) continue;
-    if (t.category_set_by === 'person') continue;
+    if (t.category_set_by === 'person') {   // filed by you: only #hashtags are picked up
+      const tg = cleanTags([...(t.tags || []), ...tagsIn(String(t.what || '') + ' ' + String(t.note || ''))]);
+      if (tg.length !== (t.tags || []).length) changed.push(Object.assign({}, t, { tags: tg }));
+      continue;
+    }
     const c = classify(t, rules);
     const ids = NO_CAT.includes(c.category) ? { category_id: null, subcategory_id: null } : await idsFor(c.category, c.subcategory);
     const p = {};
     if ((ids.category_id || null) !== (t.category_id || null)) p.category_id = ids.category_id;
     if ((ids.subcategory_id || null) !== (t.subcategory_id || null)) p.subcategory_id = ids.subcategory_id;
     if (c.display && t.merchant && t.merchant !== c.display && t.type !== 'transfer') { p.merchant = c.display; if (!String(t.raw || '').trim()) p.raw = 'Original name: ' + t.merchant; }
-    if (!t.one_off && ONEOFF_WORDS.test(String(t.what || '') + ' ' + String(t.note || ''))) p.one_off = true;
+    if (!t.one_off && (c.oneoff || ONEOFF_WORDS.test(String(t.what || '') + ' ' + String(t.note || '')))) p.one_off = true;
+    const want = cleanTags([...(t.tags || []), ...(c.tags || []), ...tagsIn(String(t.what || '') + ' ' + String(t.note || ''))]);   // rule tags + #hashtags, only added
+    if (want.length !== (t.tags || []).length) p.tags = want;
     if (Object.keys(p).length) changed.push(Object.assign({}, t, p));
   }
   for (let i = 0; i < changed.length; i += 300) await put('transactions', changed.slice(i, i + 300));
@@ -265,7 +271,7 @@ function rec(t, cats = byId('categories'), subs = byId('subcategories')) {
     full: Number(t.amount), spreadN: Number(t.spread_months) > 1 ? Number(t.spread_months) : 0, reviewed: t.reviewed !== false,
     where: t.merchant || '', what: t.what || '', note: t.note || '', cat, sub,
     manCat: person ? cat : '', manSub: person && sub !== 'General' ? sub : '',
-    card: t.card || '', source: t.source || '', type: t.type, oneoff: !!t.one_off,
+    card: t.card || '', source: t.source || '', type: t.type, oneoff: !!t.one_off, tags: Array.isArray(t.tags) ? t.tags : [],
     forWho: forWho(t, cat), forSet: !!String(t.for_whom || '').trim(), by: byLabel(t.paid_by),
     orig: t.orig_currency ? (Number(t.orig_amount) + ' ' + t.orig_currency) : '',
     lat: t.lat == null ? null : Number(t.lat), lng: t.lng == null ? null : Number(t.lng),
@@ -331,6 +337,7 @@ const API = {
     if (f.by !== undefined) p.paid_by = byPerson(f.by);
     if (f.spread !== undefined) p.spread_months = Number(f.spread) >= 2 && Number(f.spread) <= 36 ? Math.round(Number(f.spread)) : null;
     p.reviewed = true;   // looked at and saved: nothing left to review
+    if (f.tags !== undefined) p.tags = cleanTags([...[].concat(f.tags || []), ...tagsIn((f.what !== undefined ? f.what : t.what || '') + ' ' + (f.note !== undefined ? f.note : t.note || ''))]);
     if (f.forWho !== undefined) p.for_whom = ['Me', 'Wife', 'Child', 'Family'].includes(f.forWho) ? f.forWho : null;
     if (f.manCat !== undefined) {
       if (s(f.manCat)) { const c = await ensureCategory(s(f.manCat)); Object.assign(p, await idsFor(c.name, s(f.manSub || '')), { category_set_by: 'person' }); }
@@ -351,7 +358,7 @@ const API = {
       const kw = cat && !NO_CAT.includes(cat) && t.type !== 'transfer' ? merchantKeyword_(kwFrom) : '';
       if (kw) {
         const ids = await idsFor(cat, sub || 'General');
-        const have = D.rules.find(r => r.keyword === kw);
+        const have = D.rules.find(r => r.keyword === kw && r.min_amount == null && r.max_amount == null);
         await put('rules', Object.assign(have ? { id: have.id } : {}, { keyword: kw, category_id: ids.category_id, subcategory_id: ids.subcategory_id,
           display_name: newWhere !== oldWhere ? newWhere : (have && !have.deleted_at ? have.display_name : null), mine: true, sort: -Math.floor(Date.now() / 1000), deleted_at: null }));
         if (newWhere !== oldWhere && !raw.trim()) p.raw = 'Original name: ' + oldWhere;
@@ -359,10 +366,27 @@ const API = {
         learned = kw;
       }
     }
+    // L11 categories that learn: the second time you put the same shop in the same category, the app makes the rule itself
+    let auto = '';
+    if (!learned && p.category_set_by === 'person' && p.category_id && t.type === 'expense') {
+      const raw = String(t.raw || '');
+      const kw = merchantKeyword_(/^Original name: /.test(raw) ? raw.replace(/^Original name: /, '') : String(t.merchant || ''));
+      const have = kw ? live('rules').find(r => r.keyword === kw && r.min_amount == null && r.max_amount == null) : null;
+      if (kw && kw.length >= 3 && !(have && have.category_id === p.category_id && (have.subcategory_id || null) === (p.subcategory_id || null))) {
+        const kwOf = (x) => { const r2 = String(x.raw || ''); return merchantKeyword_(/^Original name: /.test(r2) ? r2.replace(/^Original name: /, '') : String(x.merchant || '')); };
+        const before = live('transactions').filter(x => x.id !== t.id && x.category_set_by === 'person' && x.category_id === p.category_id && x.type === 'expense' && kwOf(x) === kw);
+        if (before.length >= 1) {
+          await put('rules', Object.assign(have ? { id: have.id } : {}, { keyword: kw, category_id: p.category_id, subcategory_id: p.subcategory_id || null,
+            display_name: have ? have.display_name : null, mine: true, learned: true, sort: -Math.floor(Date.now() / 1000), deleted_at: null }));
+          auto = kw;
+        }
+      }
+    }
     await patch('transactions', t.id, p);
-    if (learned) await recategorize(); else await recategorize([t.id]);
+    if (learned || auto) await recategorize(); else await recategorize([t.id]);
     const out = rec(byId('transactions').get(t.id));
     if (learned) out.learned = learned;
+    if (auto) { out.autoLearned = auto; out.ruleId = (live('rules').find(r => r.keyword === auto && r.learned) || {}).id; }
     return out;
   },
 
@@ -401,7 +425,8 @@ const API = {
       cards: live('cards').map(c => ({ id: c.id, last4: c.last4, label: c.label || '', person: c.person || '', n: tx.filter(t => String(t.card || '').includes(c.last4)).length })).sort((a, b) => b.n - a.n),
       categories: live('categories').slice().sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name)).map(c => ({ id: c.id, name: c.name, kind: c.kind, icon: c.icon || '', color: c.color || '', n: nCat[c.id] || 0,
         subs: live('subcategories').filter(x => x.category_id === c.id).sort((a, b) => a.name.localeCompare(b.name)).map(x => ({ id: x.id, name: x.name, n: nSub[x.id] || 0 })) })),
-      rules: live('rules').slice().sort((a, b) => a.keyword.localeCompare(b.keyword)).map(x => ({ id: x.id, keyword: x.keyword, cat: (cats.get(x.category_id) || {}).name || '', sub: (subs.get(x.subcategory_id) || {}).name || '', display: x.display_name || '', mine: x.mine })),
+      rules: live('rules').slice().sort((a, b) => a.keyword.localeCompare(b.keyword)).map(x => ({ id: x.id, keyword: x.keyword, cat: (cats.get(x.category_id) || {}).name || '', sub: (subs.get(x.subcategory_id) || {}).name || '', display: x.display_name || '', mine: x.mine,
+        tags: x.tags || [], oneoff: !!x.one_off, min: x.min_amount == null ? '' : Number(x.min_amount), max: x.max_amount == null ? '' : Number(x.max_amount), learned: !!x.learned })),
     };
   },
   async apiRenameFamily(name) {
@@ -477,9 +502,12 @@ const API = {
     const have = x.id ? live('rules').find(r => r.id === x.id) : null;
     if (x.remove) { if (have) await patch('rules', have.id, { deleted_at: nowIso(), keyword: have.keyword + ' (removed ' + Date.now() + ')' }); return 0; }
     const keyword = String(x.keyword || '').trim().toLowerCase().slice(0, 60); if (keyword.length < 2) throw 'Type a word from the shop name';
-    if (live('rules').some(r => r.keyword === keyword && r.id !== x.id)) throw 'There is already a rule for “' + keyword + '”';
     const ids = await idsFor(x.cat, x.sub || ''); if (!ids.category_id) throw 'Pick a category';
-    const row = { keyword, category_id: ids.category_id, subcategory_id: ids.subcategory_id, display_name: String(x.display || '').trim().slice(0, 60) || null, mine: true };
+    const num = (v) => v === '' || v == null || isNaN(Number(String(v).replace(',', '.'))) ? null : Math.max(0, Number(String(v).replace(',', '.')));
+    const row = { keyword, category_id: ids.category_id, subcategory_id: ids.subcategory_id, display_name: String(x.display || '').trim().slice(0, 60) || null, mine: true,
+      tags: cleanTags(String(x.tags || '').split(/[\s,]+/)), one_off: !!x.oneoff, min_amount: num(x.min), max_amount: num(x.max), learned: false };
+    if (row.min_amount != null && row.max_amount != null && row.min_amount > row.max_amount) throw 'The "from" amount is bigger than "up to"';
+    if (live('rules').some(r => r.keyword === keyword && r.id !== x.id && (r.min_amount == null ? '' : Number(r.min_amount)) === (row.min_amount == null ? '' : row.min_amount) && (r.max_amount == null ? '' : Number(r.max_amount)) === (row.max_amount == null ? '' : row.max_amount))) throw 'There is already a rule for “' + keyword + '”';
     if (have) await patch('rules', have.id, row); else await put('rules', Object.assign(row, { sort: -Math.floor(Date.now() / 1000) }));
     return await recategorize();   // payments the rules filed follow the change (ones you filed yourself stay)
   },

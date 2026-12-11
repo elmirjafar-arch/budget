@@ -16,9 +16,22 @@ export function compileRules(rules) {
     .map(r => ({
       kw: String(r.keyword).trim(), cat: r.category, sub: r.subcategory || 'General', display: r.display_name || '',
       sort: Number(r.sort) || 0, reimb: r.kind === 'Reimbursable' || r.category === REIMB_CAT,
+      min: r.min_amount == null || r.min_amount === '' ? null : Number(r.min_amount), max: r.max_amount == null || r.max_amount === '' ? null : Number(r.max_amount),
+      tags: Array.isArray(r.tags) ? r.tags : [], oneoff: !!r.one_off,
       re: new RegExp('(^|[^\\p{L}\\d])' + escape_(norm_(r.keyword)) + '($|[^\\p{L}\\d])', 'u'),
     }))
-    .map((r, i) => ({ r, i })).sort((a, b) => (a.r.sort - b.r.sort) || (a.i - b.i)).map(x => x.r);
+    .map((r, i) => ({ r, i })).sort((a, b) => ((a.r.min == null && a.r.max == null) - (b.r.min == null && b.r.max == null)) || (a.r.sort - b.r.sort) || (a.i - b.i)).map(x => x.r);   // amount-range rules are tried first
+}
+// a rule with an amount range only fits payments in it ("Bolt over ₼30" → Travel)
+const fits = (r, tx) => { const a = Number(tx.amount); return !(r.min != null && !(a >= r.min)) && !(r.max != null && !(a <= r.max)); };
+
+// #hashtags written in what/note become tags: "cake #birthday" → ['birthday']
+export function tagsIn(text) {
+  const out = []; String(text || '').replace(/(^|\s)#([\p{L}\d][\p{L}\d_-]{0,29})/gu, (_, a, w) => { w = w.toLowerCase(); if (!out.includes(w)) out.push(w); return _; });
+  return out;
+}
+export function cleanTags(list) {
+  return [...new Set([].concat(list || []).map(x => String(x || '').trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-').slice(0, 30)).filter(Boolean))].slice(0, 10);
 }
 
 // tx: { type, merchant, what, note, raw, category?, subcategory? (set by a person) } → { category, subcategory, display }
@@ -27,13 +40,13 @@ export function classify(tx, rules) {
   if (tx.manualCat) return { category: tx.manualCat, subcategory: manSub || 'General', display: '' };
   const type = String(tx.type || '').toLowerCase();
   const mine = (String(tx.what || '') + ' ' + String(tx.note || '')).trim();
-  const out = (c, s, d) => ({ category: c, subcategory: s, display: d || '' });
+  const out = (c, s, d, r) => ({ category: c, subcategory: s, display: d || '', tags: r ? r.tags : [], oneoff: !!(r && r.oneoff) });
   if ((type === 'expense' || type === 'income') && LEND_WORDS.test(mine)) return out(REIMB_CAT, manSub || personOf_(mine));
   if (type === 'income') {
     const texts = [mine, tx.merchant, tx.raw].map(norm_);
     for (let k = 0; k < texts.length; k++) {
       if (!texts[k]) continue;
-      for (const r of rules) if (r.reimb && r.re.test(texts[k])) return out(r.cat, manSub || r.sub, k > 0 ? r.display : '');
+      for (const r of rules) if (r.reimb && fits(r, tx) && r.re.test(texts[k])) return out(r.cat, manSub || r.sub, k > 0 ? r.display : '', r);
     }
     return out('Income', manSub || 'General');
   }
@@ -49,7 +62,7 @@ export function classify(tx, rules) {
   const texts = [String(tx.what || '') + ' ' + String(tx.note || ''), tx.merchant, tx.raw].map(norm_);
   for (let k = 0; k < texts.length; k++) {
     if (!texts[k]) continue;
-    for (const r of rules) if (r.re.test(texts[k])) return out(r.cat, manSub || r.sub, k > 0 ? r.display : '');
+    for (const r of rules) if (fits(r, tx) && r.re.test(texts[k])) return out(r.cat, manSub || r.sub, k > 0 ? r.display : '', r);
   }
   return out('Uncategorized', manSub || 'Unmapped');
 }

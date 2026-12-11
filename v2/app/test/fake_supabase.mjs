@@ -17,6 +17,8 @@ const asUser = (sub, fn) => sql.begin(async (t) => {
   await t.unsafe(sub ? 'set local role authenticated' : 'set local role anon');
   return fn(t);
 });
+// text[] columns (tags) get a Postgres array literal; other objects go as JSON
+const pgVal = (v) => Array.isArray(v) && v.every(x => typeof x === 'string') ? '{' + v.map(x => '"' + x.replace(/(["\\])/g, '\\$1') + '"').join(',') + '}' : (v !== null && typeof v === 'object') ? JSON.stringify(v) : v;
 const ident = (s) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error('bad name ' + s); return '"' + s + '"'; };
 function where(params, vals) {
   const parts = [];
@@ -77,7 +79,7 @@ http.createServer(async (req, res) => {
       return one(await asUser(sub, (t) => t.unsafe(q, vals)));
     }
     if (req.method === 'PATCH') {
-      const b = await body(req); const vals = []; const sets = Object.keys(b).map(k => { vals.push(b[k] !== null && typeof b[k] === 'object' ? JSON.stringify(b[k]) : b[k]); return ident(k) + ' = $' + vals.length; });
+      const b = await body(req); const vals = []; const sets = Object.keys(b).map(k => { vals.push(pgVal(b[k])); return ident(k) + ' = $' + vals.length; });
       const q = `update ${table} set ${sets.join(', ')}` + whereTyped(u.searchParams, vals) + ' returning *';
       return one(await asUser(sub, (t) => t.unsafe(q, vals)));
     }
@@ -87,7 +89,7 @@ http.createServer(async (req, res) => {
       const out = await asUser(sub, async (t) => {
         const got = [];
         for (const r of rows) {
-          const ks = Object.keys(r); const vals = ks.map(k => (r[k] !== null && typeof r[k] === 'object') ? JSON.stringify(r[k]) : r[k]);
+          const ks = Object.keys(r); const vals = ks.map(k => pgVal(r[k]));
           let q = `insert into ${table} (${ks.map(ident).join(', ')}) values (${ks.map((_, i) => '$' + (i + 1)).join(', ')})`;
           if (upsert && ks.includes('id')) q += ` on conflict (id) do update set ${ks.filter(k => k !== 'id').map(k => ident(k) + ' = excluded.' + ident(k)).join(', ') || 'id = excluded.id'}`;
           got.push(...await t.unsafe(q + ' returning *', vals));
