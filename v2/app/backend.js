@@ -10,9 +10,10 @@ export const CONF = {
   url: 'https://jxkojfpbzsnjumavdvij.supabase.co',
   key: 'sb_publishable_wamCJCI4xYWBU-Z6OWzhIQ_C2HwEdBi',   // public by design: what each person can see is decided by the database's family rules
 };
-const sb = createClient(CONF.url, CONF.key, { auth: { persistSession: true, storageKey: 'v2-auth', autoRefreshToken: true } });
+const realSb = createClient(CONF.url, CONF.key, { auth: { persistSession: true, storageKey: 'v2-auth', autoRefreshToken: true } });
+let sb = realSb;   // in the sample family this becomes an in-memory stand-in (see demo below)
 // opened from a "reset password" email: ask for the new one
-sb.auth.onAuthStateChange((ev) => {
+realSb.auth.onAuthStateChange((ev) => {
   if (ev !== 'PASSWORD_RECOVERY') return;
   setTimeout(async () => { const p = prompt('Type a new password (8+ characters)'); if (p && p.length >= 8) { try { await setPassword(p); alert('Password changed'); } catch (e) { alert(e); } } }, 300);
 });
@@ -30,7 +31,7 @@ const nowIso = () => new Date().toISOString();
 // ---------------- local copy ----------------
 let D = blank();
 function blank() { const o = { hid: null, uid: null, person: '', members: [], household: null, synced: {} }; TABLES.forEach(t => o[t] = []); return o; }
-function save() { try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { /* phone storage full: the app still works, it just loads from the internet */ } }
+function save() { if (DEMO) return; try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { /* phone storage full: the app still works, it just loads from the internet */ } }
 function restore(uid) { try { const o = JSON.parse(localStorage.getItem(STORE) || 'null'); if (o && o.uid === uid) { D = Object.assign(blank(), o); return true; } } catch (e) {} return false; }
 const byId = (t) => { const m = new Map(); D[t].forEach(r => m.set(r.id, r)); return m; };
 function merge(table, rows) {
@@ -39,6 +40,68 @@ function merge(table, rows) {
   rows.forEach(r => { const i = idx.get(r.id); if (i === undefined) { idx.set(r.id, D[table].length); D[table].push(r); } else D[table][i] = r; });
 }
 const live = (t) => D[t].filter(r => !r.deleted_at);
+
+// ---------------- the sample family ----------------
+// A visitor can look around an invented family before signing up. Everything runs on the phone:
+// the data comes from demo.json (dates moved to "now"), and every change stays in memory — nothing is saved or sent.
+let DEMO = false;
+const DEMO_MSG = 'Not in the sample family — create your account to do this';
+export function isDemo() { try { return DEMO || localStorage.getItem('v2-demo') === '1'; } catch (e) { return DEMO; } }
+export function enterDemo() { try { localStorage.setItem('v2-demo', '1'); } catch (e) {} }
+export function exitDemo(next) { try { localStorage.removeItem('v2-demo'); if (next) localStorage.setItem('v2-next', next); } catch (e) {} location.reload(); }
+async function loadDemo() {
+  const j = await (await fetch(new URL('demo.json', location.href))).json();
+  const WEEK = 7 * DAY, shift = Math.round((Date.now() - Date.parse(j.now)) / WEEK) * WEEK;   // whole weeks, so weekdays stay true
+  const mv = (v) => new Date(Date.parse(v) + shift).toISOString();
+  const mvDay = (v) => mv(v + 'T12:00:00Z').slice(0, 10);
+  D = blank(); DEMO = true; sb = demoClient();
+  D.hid = 'demo'; D.uid = 'demo'; D.person = j.person; D.members = j.members.map(m => Object.assign({ household_id: 'demo', user_id: 'demo-' + m.person }, m));
+  D.household = Object.assign({}, j.household, { id: 'demo' });
+  const st = D.household.settings || {};
+  (st.bills || []).forEach(b => { if (b.trialEnd) b.trialEnd = mvDay(b.trialEnd); });
+  TABLES.forEach(t => { D[t] = (j[t] || []).map(r => { r.household_id = 'demo'; if (r.ts) r.ts = mv(r.ts); if (r.due) r.due = mv(r.due); if (r.bought_at) r.bought_at = mv(r.bought_at); r.updated_at = nowIso(); return r; }); });
+  const now = Date.now(); D.transactions = D.transactions.filter(r => Date.parse(r.ts) <= now); D.receipts = D.receipts.filter(r => Date.parse(r.ts) <= now);
+}
+// the sample family's "magic moment": a payment lands by itself a few seconds in, as it would from Apple Pay
+export function demoArrive() {
+  if (!DEMO) return;
+  const cat = D.categories.find(c => c.name === 'Transport'), sub = cat && D.subcategories.find(x => x.category_id === cat.id && /taxi/i.test(x.name));
+  const r = { id: crypto.randomUUID(), household_id: 'demo', ts: nowIso(), amount: '6.40', type: 'expense', merchant: 'Bolt', category_id: cat ? cat.id : null, subcategory_id: sub ? sub.id : null,
+    category_set_by: 'rule', card: '*2286', source: 'applepay', paid_by: 'Leyla', one_off: false, reviewed: true, tags: [], seq: String(Date.now()), updated_at: nowIso() };
+  D.transactions.push(r); changeCb('transactions', r);
+}
+// the few database calls the screens make, answered from the copy on the phone
+function demoClient() {
+  const rowsOf = (t) => t === 'households' ? [D.household] : t === 'members' ? D.members : (D[t] || []);
+  class Q {
+    constructor(t) { this.t = t; this.f = []; this.op = 'select'; this.one = false; }
+    select() { return this; } order() { return this; } limit() { return this; } range() { return this; }
+    update(v) { this.op = 'update'; this.v = v; return this; } upsert(v) { this.op = 'upsert'; this.v = [].concat(v); return this; } insert(v) { return this.upsert(v); }
+    delete() { this.op = 'delete'; return this; }
+    eq(k, v) { this.f.push(r => String(r[k]) === String(v)); return this; } neq(k, v) { this.f.push(r => String(r[k]) !== String(v)); return this; }
+    in(k, a) { const s = new Set(a.map(String)); this.f.push(r => s.has(String(r[k]))); return this; }
+    is(k, v) { this.f.push(r => (r[k] == null) === (v === null)); return this; }
+    gt(k, v) { this.f.push(r => r[k] > v); return this; } gte(k, v) { this.f.push(r => r[k] >= v); return this; } lt(k, v) { this.f.push(r => r[k] < v); return this; } lte(k, v) { this.f.push(r => r[k] <= v); return this; }
+    single() { this.one = true; return this; } maybeSingle() { this.one = true; return this; }
+    run() {
+      const all = rowsOf(this.t), hit = all.filter(r => this.f.every(f => f(r)));
+      let data = hit;
+      if (this.op === 'update') hit.forEach(r => Object.assign(r, this.v, { updated_at: nowIso() }));
+      if (this.op === 'delete') { if (D[this.t]) D[this.t] = D[this.t].filter(r => !hit.includes(r)); data = []; }
+      if (this.op === 'upsert') {
+        if (!D[this.t]) return { data: null, error: { message: DEMO_MSG } };
+        data = this.v.map(v => { const have = v.id && D[this.t].find(r => r.id === v.id);
+          if (have) return Object.assign(have, v, { updated_at: nowIso() });
+          const r = Object.assign({ id: crypto.randomUUID(), household_id: 'demo', seq: String(Date.now()) }, v, { updated_at: nowIso() }); D[this.t].push(r); return r; });
+      }
+      return { data: this.one ? (data[0] || null) : data, error: null };
+    }
+    then(ok, bad) { return Promise.resolve().then(() => this.run()).then(ok, bad); }
+  }
+  const no = async () => ({ data: null, error: { message: DEMO_MSG } });
+  return { from: (t) => new Q(t), rpc: no, channel: () => ({ on() { return this; }, subscribe() {} }),
+    functions: { invoke: no }, auth: { getSession: async () => ({ data: { session: null } }), signOut: async () => ({}), updateUser: no, resetPasswordForEmail: no } };
+}
 
 // ---------------- sign in, family ----------------
 let changeCb = () => {};
@@ -54,12 +117,13 @@ export async function signInWithGoogle() {
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
   if (error) throw /not enabled|unsupported provider/i.test(error.message) ? 'Google sign-in is not switched on yet' : error.message;
 }
-export async function signOut() { await sb.auth.signOut(); try { localStorage.removeItem(STORE); localStorage.removeItem('v2-cache'); localStorage.removeItem('v2-outbox'); } catch (e) {} location.reload(); }
+export async function signOut() { if (DEMO) return exitDemo(); await sb.auth.signOut(); try { localStorage.removeItem(STORE); localStorage.removeItem('v2-cache'); localStorage.removeItem('v2-outbox'); } catch (e) {} location.reload(); }
 export async function resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error.message; }
 export async function setPassword(p) { const { error } = await sb.auth.updateUser({ password: p }); if (error) throw error.message; }
 
 // returns 'ready' | 'no-family' | 'signed-out'
 export async function start() {
+  if (isDemo()) { await loadDemo(); return 'ready'; }
   const s = await session();
   if (!s) return 'signed-out';
   if (!restore(s.user.id)) { D = blank(); D.uid = s.user.id; }
@@ -133,7 +197,7 @@ export function family() { return { hid: D.hid, person: D.person, members: D.mem
 
 // ---------------- catching up with the server ----------------
 let syncing = null;
-export function sync() { if (!syncing) syncing = doSync().finally(() => { syncing = null; }); return syncing; }
+export function sync() { if (DEMO) return Promise.resolve(); if (!syncing) syncing = doSync().finally(() => { syncing = null; }); return syncing; }
 async function doSync() {
   if (!D.hid) return;
   const [{ data: hh }, { data: mem }] = await Promise.all([
@@ -163,7 +227,7 @@ async function doSync() {
 }
 let channel = null;
 function listen() {
-  if (channel || !D.hid) return;
+  if (DEMO || channel || !D.hid) return;
   channel = sb.channel('family-' + D.hid);
   LIVE.forEach(t => channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: 'household_id=eq.' + D.hid }, (p) => {
     if (p.new && p.new.id) { merge(t, [p.new]); save(); changeCb(t, p.new); }

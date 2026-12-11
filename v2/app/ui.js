@@ -14,79 +14,100 @@ function screen(html) {
 
 // ---------- first visit: a short walkthrough of what the app does ----------
 const STEPS = (n) => `<div class="stp">${['Account', 'Family', 'Your phone'].map((t, i) => `<span class="${i < n ? 'on' : ''} ${i === n - 1 ? 'cur' : ''}"><b>${i + 1}</b>${t}</span>`).join('<i></i>')}</div>`;
-const WELCOME = [
-  ['💳', 'Every payment, on its own', 'Apple Pay and your bank\'s messages are recorded the moment you pay — through iPhone Shortcuts, never your bank login.', '#0a84ff'],
-  ['👨‍👩‍👧', 'One budget for the family', 'Everyone adds to the same budget from their own phone. You see who paid, for what, live.', '#30b0c7'],
-  ['🧾', 'Every receipt, every item', 'Paste an e-kassa receipt or snap a photo. See what each item costs and what got pricier.', '#34c759'],
-  ['🎯', 'Plan, not just track', 'Budgets that close like rings, bills before they\'re due, savings goals that fill like jars.', '#ff9f0a'],
-  ['🔒', 'Private to your family', 'Only your family can see your data. Lock it with Face ID if you like.', '#bf5af2'],
+// the app's mark: a budget ring closing, in a rounded tile
+const MARK = (sz = 44) => `<svg class="mark" width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mkG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d9bff"/><stop offset="1" stop-color="#0a5cff"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#mkG)"/><circle cx="32" cy="32" r="17" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="7"/><circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="80 107" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4.5" fill="#fff"/></svg>`;
+const BRAND = `<div class="brand">${MARK(34)}<span>Budget</span></div>`;
+const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return l ? `<i style="background:color-mix(in srgb, ${l[1]} 18%, transparent)">${l[0]}</i>` : '<i></i>'; };
+const ROW = (cat, _bg, t, s, a) => `<div class="wa-row">${catIc(cat)}<div><b>${t}</b><small>${s}</small></div><em class="num">${a}</em></div>`;
+// each slide shows a small piece of the real app, animated, instead of a picture
+const WELCOME_ = () => [
+  ['Every payment, on its own', 'Apple Pay and bank messages land here the moment you pay. No bank login.',
+    `<div class="wa wa-pay"><div class="wa-note"><i>${MARK(22)}</i><div><b>Apple Pay · Bazarstore</b><small>₼23.40 · Groceries</small></div><span>now</span></div>
+     <div class="wa-card">${ROW('Groceries', '', 'Bazarstore', 'Groceries · just now', '−₼23.40')}${ROW('Transport', '', 'Bolt', 'Transport · 9:12', '−₼4.80')}${ROW('Cafes & restaurants', '', 'Gloria Jean\'s', 'Cafes · yesterday', '−₼6.50')}</div></div>`],
+  ['One budget for the family', 'Everyone adds from their own phone. You see who paid, for what, live.',
+    `<div class="wa wa-fam"><div class="wa-av"><span style="--c:#ff9f0a">L</span><span style="--c:#0a84ff">A</span></div>
+     <div class="wa-card">${ROW('Kids', '', 'Kids · Leyla', 'Toy store · 10:40', '−₼18.00')}${ROW('Car', '', 'Fuel · Ali', 'SOCAR · 8:05', '−₼40.00')}${ROW('Groceries', '', 'Groceries · Leyla', 'Araz · yesterday', '−₼31.20')}</div></div>`],
+  ['Every receipt, every item', 'Paste an e-kassa receipt. See what each item costs and what got pricier.',
+    `<div class="wa wa-rc"><div class="wa-card wa-paper"><div class="wa-rch"><b>Bazarstore</b><small>e-kassa · 7 Dec</small></div>
+     <div class="wa-it"><span>Süd 2.5% 1L</span><em class="num">₼2.45</em></div><div class="wa-it up"><span>Yumurta 10 əd.</span><em class="num">₼3.90 <u>▲ ₼0.40</u></em></div>
+     <div class="wa-it"><span>Pendir</span><em class="num">₼7.80</em></div><div class="wa-it"><span>Çörək</span><em class="num">₼0.70</em></div><div class="wa-tot"><span>Total</span><em class="num">₼14.85</em></div></div></div>`],
+  ['Plan, not just track', 'Budgets close like rings. Bills show before they\'re due. Goals fill like jars.',
+    `<div class="wa wa-plan"><div class="wa-card wa-rings">${[['#34c759', .62, 'Groceries'], ['#ff9f0a', .84, 'Cafes'], ['#0a84ff', .4, 'Transport']].map(([c, p, n]) => `<div><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" stroke="${c}" opacity=".18"/><circle class="wa-rg" cx="22" cy="22" r="17" stroke="${c}" style="--p:${p}"/></svg><small>${n}</small></div>`).join('')}</div>
+     <div class="wa-card wa-jar"><div class="wa-jarv"><i></i></div><div><b>Summer trip</b><small>₼1,240 of ₼2,000</small></div></div></div>`],
+  ['Private to your family', 'Only your family sees your numbers. EU servers, no ads, Face ID lock.',
+    `<div class="wa wa-lock"><div class="wa-shield"><svg viewBox="0 0 64 64"><path d="M32 6l20 8v16c0 13-8.6 23.4-20 28C20.6 53.4 12 43 12 30V14z" fill="url(#shG)"/><defs><linearGradient id="shG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c77dff"/><stop offset="1" stop-color="#8a3ffc"/></linearGradient></defs><path class="wa-tick" d="M22 32l7 7 13-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+     <div class="wa-tags"><span>🔒 Face ID</span><span>🇪🇺 EU servers</span><span>🚫 No ads</span></div></div>`],
 ];
 function welcomeScreen() {
-  screen(`<div class="wel"><div class="wel-track" id="wTrack">${WELCOME.map(([e, t, d, c]) => `<div class="wel-sl"><div class="wel-art" style="--c:${c}"><span>${e}</span></div><h2>${t}</h2><p>${d}</p></div>`).join('')}</div>
-    <div class="wel-dots" id="wDots">${WELCOME.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
-    <button id="wGo">Next</button><p style="margin-top:14px;text-align:center"><a href="#" id="wIn">I already have an account</a></p></div>`);
-  const tr = $('wTrack'), dots = [...$('wDots').children], go = $('wGo');
+  const WELCOME = WELCOME_();
+  screen(`<div class="wel">${BRAND}<div class="wel-track" id="wTrack">${WELCOME.map(([t, d, art], i) => `<div class="wel-sl${i ? '' : ' on'}"><div class="wel-art">${art}</div><h2>${t}</h2><p>${d}</p></div>`).join('')}</div>
+    <div class="wel-foot"><div class="wel-dots" id="wDots">${WELCOME.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
+    <button id="wGo">Next</button><button class="link" id="wIn">I already have an account</button></div></div>`);
+  const tr = $('wTrack'), dots = [...$('wDots').children], go = $('wGo'), sl = [...tr.children];
   const at = () => Math.round(tr.scrollLeft / tr.clientWidth);
-  const paint = () => { const i = at(); dots.forEach((d, j) => d.classList.toggle('on', j === i)); go.textContent = i === WELCOME.length - 1 ? 'Create an account' : 'Next'; };
+  const paint = () => { const i = at(); dots.forEach((d, j) => d.classList.toggle('on', j === i)); sl.forEach((d, j) => d.classList.toggle('on', j === i)); go.textContent = i === WELCOME.length - 1 ? 'Create an account' : 'Next'; };
   tr.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
   const done = () => { try { localStorage.setItem('v2-welcomed', '1'); } catch (e) {} };
   go.onclick = () => { const i = at(); if (i < WELCOME.length - 1) tr.scrollTo({ left: (i + 1) * tr.clientWidth, behavior: 'smooth' }); else { done(); signUpScreen(); } };
-  $('wIn').onclick = (ev) => { ev.preventDefault(); done(); loginScreen(); };
+  $('wIn').onclick = () => { done(); loginScreen(); };
+  if (window.startDemo) { const d = document.createElement('button'); d.className = 'link'; d.id = 'wDemo'; d.textContent = 'Look around with a sample family'; $('wIn').before(d); d.onclick = () => window.startDemo(); }
 }
+const GOOGLE_BTN = `<button id="gIn" class="gbtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="or"><span>or with email</span></div>`;
 function loginScreen(msg) {
-  screen(`<h2>Budget</h2><p>${msg || 'Sign in to your family budget.'}</p>
-    ${GOOGLE ? `<button id="gIn" style="background:#fff;color:#1f1f1f;border:1px solid #dadce0;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
-    <p style="margin:14px 0 4px;text-align:center;color:var(--text-2)">or with email</p>` : ''}
-    <label>Email</label><input id="lEmail" type="email" autocomplete="username" autocapitalize="off" autocorrect="off">
-    <label>Password</label><input id="lPass" type="password" autocomplete="current-password">
+  screen(`<div class="auth">${BRAND}<h2>Welcome back</h2><p>${msg || 'Sign in to your family budget.'}</p>
+    ${GOOGLE ? GOOGLE_BTN : ''}
+    <div class="fgroup"><input id="lEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="username" autocapitalize="off" autocorrect="off"><input id="lPass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password"></div>
     <button id="lIn">Sign in</button>
-    <p style="margin-top:18px;text-align:center"><a href="#" id="lNew">New here? Create an account</a> · <a href="#" id="lForgot">Forgot password</a></p>`);
+    <button class="link" id="lForgot">Forgot password?</button>
+    <div class="auth-foot"><button class="link" id="lNew">New here? <b>Create an account</b></button><button class="link sub" id="lWhat">What is this app?</button></div></div>`);
   const vals = () => [$('lEmail').value.trim(), $('lPass').value];
-  $('lIn').onclick = async () => { const [e, p] = vals(); try { await V2.signIn(e, p); boot(); } catch (x) { toast(x); } };
+  $('lIn').onclick = async () => { const [e, p] = vals(); if (!e || !p) return toast('Type your email and password'); try { await V2.signIn(e, p); boot(); } catch (x) { toast(x); } };
+  $('lPass').onkeydown = (ev) => { if (ev.key === 'Enter') $('lIn').click(); };
   if ($('gIn')) $('gIn').onclick = async () => { try { await V2.signInWithGoogle(); } catch (x) { toast(x); } };
-  $('lNew').onclick = (ev) => { ev.preventDefault(); signUpScreen(); };
-  const tourL = document.createElement('p'); tourL.style.cssText = 'margin-top:6px;text-align:center'; tourL.innerHTML = '<a href="#" id="lWhat">What is this app?</a>';
-  $('loading').querySelector('.setup').appendChild(tourL); $('lWhat').onclick = (ev) => { ev.preventDefault(); welcomeScreen(); };
-  $('lForgot').onclick = async (ev) => { ev.preventDefault(); const e = vals()[0]; if (!e) return toast('Type your email first'); try { await V2.resetPassword(e); toast('Email sent — open the link, then set a new password'); } catch (x) { toast(x); } };
+  $('lNew').onclick = () => signUpScreen();
+  $('lWhat').onclick = () => welcomeScreen();
+  $('lForgot').onclick = async () => { const e = vals()[0]; if (!e) return toast('Type your email first'); try { await V2.resetPassword(e); toast('Email sent — open the link, then set a new password'); } catch (x) { toast(x); } };
 }
 function signUpScreen() {
-  screen(`${STEPS(1)}<h2>Create your account</h2><p>Use your email and a password (8+ characters). Your family's data is private to your family. If both of you will use the app, each of you makes your own account.</p>
-    <label>Email</label><input id="sEmail" type="email" autocomplete="username" autocapitalize="off" autocorrect="off">
-    <label>Password</label><input id="sPass" type="password" autocomplete="new-password">
+  screen(`<div class="auth">${STEPS(1)}<h2>Create your account</h2><p>Each person in the family makes their own.</p>
+    ${GOOGLE ? GOOGLE_BTN : ''}
+    <div class="fgroup"><input id="sEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="username" autocapitalize="off" autocorrect="off"><input id="sPass" type="password" placeholder="Password (8+ characters)" aria-label="Password" autocomplete="new-password"></div>
     <button id="sGo">Create account</button>
-    <p style="margin-top:18px;text-align:center"><a href="#" id="sBack">I already have an account</a></p>`);
-  $('sBack').onclick = (ev) => { ev.preventDefault(); loginScreen(); };
+    <div class="auth-foot"><button class="link" id="sBack">I already have an account</button></div></div>`);
+  $('sBack').onclick = () => loginScreen();
+  if ($('gIn')) $('gIn').onclick = async () => { try { await V2.signInWithGoogle(); } catch (x) { toast(x); } };
   $('sGo').onclick = async () => {
     const e = $('sEmail').value.trim(), p = $('sPass').value;
+    if (!e) return toast('Type your email');
     if (p.length < 8) return toast('Use at least 8 characters');
-    try { const inNow = await V2.signUp(e, p); if (inNow) boot(); else loginScreen('<b>Almost there.</b> We sent a confirmation link to ' + esc(e) + '. Tap it, come back here and sign in — then you\'ll set up your family.'); } catch (x) { toast(x); }
+    try { const inNow = await V2.signUp(e, p); if (inNow) boot(); else loginScreen('<b>Almost there.</b> We sent a link to ' + esc(e) + '. Tap it, then sign in here.'); } catch (x) { toast(x); }
   };
 }
 function familyScreen(mode) {
   if (!mode) {
-    screen(`${STEPS(2)}<h2>Your family</h2><p>A family budget is shared: everyone in it sees and adds to the same payments.</p>
+    screen(`<div class="auth">${STEPS(2)}<h2>Your family</h2><p>Everyone in a family sees and adds to the same payments.</p>
       <div class="fam-ch" id="fmA"><span>🏡</span><div><b>I'm the first one</b><small>Start a new family budget, then invite the others</small></div><em>›</em></div>
       <div class="fam-ch" id="fmB"><span>✉️</span><div><b>Someone invited me</b><small>Join with the 8-character code they sent you</small></div><em>›</em></div>
-      <p style="margin-top:22px;text-align:center"><a href="#" id="fOut">Sign out</a></p>`);
+      <div class="auth-foot"><button class="link sub" id="fOut">Sign out</button></div></div>`);
     $('fmA').onclick = () => familyScreen('new'); $('fmB').onclick = () => familyScreen('join');
-    $('fOut').onclick = (ev) => { ev.preventDefault(); V2.signOut(); };
+    $('fOut').onclick = () => V2.signOut();
     return;
   }
   const flag = (v) => { try { localStorage.setItem('v2-onboard', v); localStorage.removeItem('v2-toured'); } catch (e) {} };
   if (mode === 'new') {
-    screen(`${STEPS(2)}<h2>Start your family budget</h2><p>Your name is shown on the payments you add. You can invite your partner right after.</p>
-      <label>Your name</label><input id="fPerson" placeholder="e.g. Elmir" autocomplete="given-name">
+    screen(`<div class="auth">${STEPS(2)}<h2>Start your family budget</h2><p>Your name shows on the payments you add. Invite the others right after.</p>
+      <label>Your name</label><input id="fPerson" placeholder="e.g. Sam" autocomplete="given-name">
       <button id="fNew">Create the family budget</button>
-      <p style="margin-top:18px;text-align:center"><a href="#" id="fBack">‹ Back</a></p>`);
+      <div class="auth-foot"><button class="link" id="fBack">‹ Back</button></div></div>`);
     $('fNew').onclick = async () => { const n = $('fPerson').value.trim(); if (!n) return toast('Type your name'); try { await V2.createFamily('My family', n); flag('new'); boot(); } catch (x) { toast(x); } };
   } else {
-    screen(`${STEPS(2)}<h2>Join your family</h2><p>Type the invite code from the message they sent. It works once and for 7 days — if it expired, ask them for a new one (Family & shortcuts → Invite someone).</p>
+    screen(`<div class="auth">${STEPS(2)}<h2>Join your family</h2><p>Type the code from their message. It works once, for 7 days.</p>
       <label>Invite code</label><input id="fCode" autocapitalize="characters" autocorrect="off" placeholder="8 letters and digits" style="letter-spacing:3px;font-weight:600">
       <button id="fJoin">Join my family</button>
-      <p style="margin-top:18px;text-align:center"><a href="#" id="fBack">‹ Back</a></p>`);
+      <div class="auth-foot"><button class="link" id="fBack">‹ Back</button></div></div>`);
     $('fJoin').onclick = async () => { const c = $('fCode').value.trim(); if (!c) return toast('Type the invite code'); try { await V2.joinFamily(c); flag('joined'); boot(); } catch (x) { toast(x); } };
   }
-  $('fBack').onclick = (ev) => { ev.preventDefault(); familyScreen(); };
+  $('fBack').onclick = () => familyScreen();
 }
 
 // ---------- Family, phones & shortcuts ----------
@@ -202,17 +223,34 @@ async function importSheet(old) {
   } catch (x) { $('imStep').textContent = '⚠ ' + (x && x.message ? x.message : x); }
 }
 
+// ---------- the sample family ----------
+window.startDemo = () => { try { localStorage.setItem('v2-welcomed', '1'); } catch (e) {} V2.enterDemo(); boot(); };
+function demoBar() {
+  if ($('demoBar')) return;
+  const b = document.createElement('div'); b.id = 'demoBar';
+  b.innerHTML = `<span><b>Sample family</b><small>Look around — nothing is saved</small></span><button id="dbGo">Create yours</button><button id="dbX" aria-label="Leave the sample family">✕</button>`;
+  document.body.appendChild(b);
+  $('dbGo').onclick = () => V2.exitDemo('signup');
+  $('dbX').onclick = () => V2.exitDemo();
+  setTimeout(() => { if (!document.hidden) V2.demoArrive(); }, 6500);
+}
+
 // ---------- start ----------
 let reloadTimer = null;
 async function boot() {
   let st;
   try { st = await V2.start(); } catch (x) { st = 'error'; toast(x); }
-  if (st === 'signed-out') { let seen = false; try { seen = !!localStorage.getItem('v2-welcomed'); } catch (e) {} return seen ? loginScreen() : welcomeScreen(); }
+  if (st === 'signed-out') {
+    let seen = false, next = null; try { seen = !!localStorage.getItem('v2-welcomed'); next = localStorage.getItem('v2-next'); localStorage.removeItem('v2-next'); } catch (e) {}
+    if (next === 'signup') return signUpScreen();
+    return seen ? loginScreen() : welcomeScreen();
+  }
   if (st === 'no-family') return familyScreen();
   document.body.classList.remove('setup-mode');
   $('loading').innerHTML = '<div class="skel big"></div><div class="skel mid"></div><div class="skel"></div>';
   V2.onChange(() => { clearTimeout(reloadTimer); reloadTimer = setTimeout(() => window.load(), 300); });   // a payment from a shortcut appears at once
   window.load();
+  if (V2.isDemo()) { document.body.classList.add('demo'); demoBar(); return; }
   if (window.startOnboarding) setTimeout(window.startOnboarding, 900);   // first time in: the tour and the getting-started list
 }
 const fam = $('famCard'); if (fam) fam.onclick = openFamily;
