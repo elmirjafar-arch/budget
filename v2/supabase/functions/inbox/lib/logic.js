@@ -64,8 +64,57 @@ export function classify(tx, rules) {
     if (!texts[k]) continue;
     for (const r of rules) if (fits(r, tx) && r.re.test(texts[k])) return out(r.cat, manSub || r.sub, k > 0 ? r.display : '', r);
   }
+  // A4: no rule knows this shop — guess from words in its name (Azerbaijani, Russian, English); still better than "No category"
+  const name = norm_(String(tx.merchant || '') + ' ' + String(tx.what || ''));
+  for (const [re, c, sub] of GUESS) if (re.test(name)) return out(c, manSub || sub, '');
   return out('Uncategorized', manSub || 'Unmapped');
 }
+// word → category for shops no rule knows; whole words only, checked in this order
+const W = (s) => new RegExp('(^|[^\\p{L}])(' + s + ')', 'iu');
+const GUESS = [
+  [W('aptek|apteka|pharm|eczane|аптек'), 'Health', 'Pharmacy'],
+  [W('stomatolo|dental|dent |di[sş] klinika'), 'Health', 'Dentist'],
+  [W('klinik|clinic|hospital|x[əe]st[əe]xana|tibb|medical|medic|laboratori|lab |поликлиник|больниц'), 'Health', 'Doctor & clinic'],
+  [W('azpetrol|socar petrol|lukoil|benzin|yanacaq|petrol|fuel|azs|gas station|азс|заправк'), 'Car', 'Fuel'],
+  [W('avtoyuma|moyka|car ?wash|автомойк'), 'Car', 'Car wash'],
+  [W('parking|parkovka|dayanacaq|парковк'), 'Car', 'Parking'],
+  [W('servis|autoservice|avtoservis|shinomontaj|s[ıi]nomontaj|tire|t[əe]k[əe]r|автосервис'), 'Car', 'Service & repair'],
+  [W('taksi|taxi|uber|bolt|yango|такси'), 'Transport', 'Taxi'],
+  [W('metro|bakikart|bak[ıi]kart|avtobus|bus '), 'Transport', 'Public transport'],
+  [W('hotel|otel|hostel|booking|airbnb|гостиниц|отель'), 'Travel', 'Hotels'],
+  [W('airlines|airways|avia|azal|pegasus|flydubai|wizz|turkish air|аэрофлот'), 'Travel', 'Flights'],
+  [W('wolt|bolt food|yemeksepeti|delivery|çatdırılma|catdirilma|доставк'), 'Eating out', 'Delivery'],
+  [W('coffee|kofe|caf[eé]|kafe|q[əe]hv[əe]|starbucks|costa|кофе|кафе'), 'Eating out', 'Cafe & coffee'],
+  [W('burger|pizza|pizzeria|d[öo]n[əe]r|doner|lavash|lava[şs]|kfc|mcdonald|fast ?food|shawarma|шаурм'), 'Eating out', 'Fast food'],
+  [W('restoran|restaurant|kabab|kebab|grill|steak|sushi|bistro|lounge|ресторан'), 'Eating out', 'Restaurant'],
+  [W('[çc][öo]r[əe]k|bakery|pekarn|chorek|выпечк|пекарн|hleb|xl[əe]b'), 'Groceries', 'Bakery'],
+  [W('[əe]t |butcher|qəssab|q[əe]ssab|myaso|мясо|balıq|baliq|fish'), 'Groceries', 'Butcher & fish'],
+  [W('meyv[əe]|t[əe]r[əe]v[əe]z|fruit|vegetable|овощ|фрукт'), 'Groceries', 'Fruits & vegetables'],
+  [W('bazar|bazaar|рынок'), 'Groceries', 'Market & bazaar'],
+  [W('market|supermarket|hypermarket|minimarket|mağaza|magaza|ərzaq|[əe]rzaq|grocery|магазин|продукт|универсам'), 'Groceries', 'Supermarket'],
+  [W('b[əe]rb[əe]r|barber|salon|beauty|g[öo]z[əe]llik|spa |парикмахер|салон'), 'Personal care', 'Salon & spa'],
+  [W('kosmetik|cosmetic|parfum|perfume|makeup|косметик'), 'Personal care', 'Cosmetics'],
+  [W('geyim|clothing|fashion|boutique|butik|одежд'), 'Clothing & shoes', 'Clothes'],
+  [W('ayaqqab|shoes|обув'), 'Clothing & shoes', 'Shoes'],
+  [W('oyuncaq|toys|toy |игрушк'), 'Kids', 'Toys'],
+  [W('u[şs]aq ba[ğg]ças[ıi]|kindergarten|bağça|bagca|детский сад'), 'Kids', 'Kindergarten'],
+  [W('kitab|book|книг'), 'Education', 'Books'],
+  [W('kurs|course|academy|akademiya|t[əe]dris|курс'), 'Education', 'Courses'],
+  [W('gym|fitness|idman|sport|pool|hovuz|фитнес|спорт'), 'Sports & fitness', 'Gym'],
+  [W('kino|cinema|cinemaplus|park cinema|кино'), 'Entertainment', 'Cinema'],
+  [W('teatr|theatre|theater|konsert|concert|ticket|bilet|iticket|билет'), 'Entertainment', 'Events & tickets'],
+  [W('g[üu]l|[çc]i[çc][əe]k|flower|flora|цвет'), 'Gifts & charity', 'Flowers'],
+  [W('elektronika|electronics|kontakt|irshad|baku electronics|smartfon|telefon'), 'Electronics', 'Phones & computers'],
+  [W('mebel|furniture|ikea|interior|мебел'), 'Home', 'Furniture & decor'],
+  [W('tikinti|hardware|repair|t[əe]mir|ремонт|строй'), 'Home', 'Repairs'],
+  [W('azercell|bakcell|nar |narmobile|mobile|mobil'), 'Housing & bills', 'Mobile'],
+  [W('internet|provider|aile|citynet|katv|ktv'), 'Housing & bills', 'Internet & TV'],
+  [W('azeri[şs]iq|azerishiq|elektrik|electric|svet'), 'Housing & bills', 'Electricity'],
+  [W('azeriqaz|azerigaz|qaz |gas bill'), 'Housing & bills', 'Gas'],
+  [W('azersu|su |water'), 'Housing & bills', 'Water'],
+  [W('s[ıi][ğg]orta|insurance|страхов'), 'Insurance, fees & taxes', 'Other insurance'],
+  [W('netflix|spotify|youtube|apple\\.com|icloud|google storage|subscription|abun[əe]'), 'Subscriptions', 'Streaming'],
+];
 
 // One payment often arrives 2–3 times (Apple Pay tap, bank push, SMS). Returns the earlier record it repeats, and what to update on it.
 // recent: the family's payments from the last ~15 minutes: { id, ts, amount, source ('push+applepay'), raw, card, type, merchant, what }

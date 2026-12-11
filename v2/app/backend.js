@@ -648,7 +648,10 @@ const API = {
     const have = live('accounts').find(x => x.name === String(a.old || a.name || '').trim());
     if (a.remove) { if (have) await patch('accounts', have.id, { deleted_at: nowIso() }); return accounts(); }
     const name = String(a.name || '').trim(); if (!name) throw 'Give it a name';
-    await put('accounts', Object.assign(have ? { id: have.id } : {}, { name, kind: a.kind === 'Debt' ? 'Debt' : 'Asset', amount: Math.max(0, Number(a.amount) || 0) }));
+    const n = (v) => { const x = Number(String(v == null ? '' : v).replace(',', '.')); return x > 0 ? r2(x) : null; };
+    const debt = a.kind === 'Debt';
+    await put('accounts', Object.assign(have ? { id: have.id } : {}, { name, kind: debt ? 'Debt' : 'Asset', amount: Math.max(0, Number(String(a.amount).replace(',', '.')) || 0),
+      monthly: debt ? n(a.monthly) : null, rate: debt ? (n(a.rate) || 0) : null }));
     return accounts();
   },
   async apiSnapshotWorth() {
@@ -677,6 +680,24 @@ const API = {
   // ---- Report for one month ----
   async apiReport(y, m) { return report(Number(y), Number(m)); },
 
+  // ---- A5/A10: everything the family has, as one file (a backup you keep) ----
+  async apiExportAll() {
+    const tables = ['transactions', 'categories', 'subcategories', 'budgets', 'rules', 'goals', 'accounts', 'wishlist', 'cards', 'worth_months', 'receipt_items'];
+    const out = { exported_at: nowIso(), household: D.household ? { name: D.household.name, settings: D.household.settings } : null };
+    tables.forEach(t => { try { out[t] = live(t); } catch (e) { out[t] = []; } });
+    const blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'budget-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    return Object.fromEntries(tables.map(t => [t, (out[t] || []).length]));
+  },
+  // ---- A10: delete everything this family has stored (keeps the sign-in) ----
+  async apiDeleteAll(confirmWord) {
+    if (String(confirmWord || '').trim().toUpperCase() !== 'DELETE') throw 'Type DELETE to confirm';
+    const { error } = await sb.rpc('delete_household_data', { p_household: D.hid });
+    if (error) throw error.message;
+    try { localStorage.removeItem(STORE); localStorage.removeItem('v2-cache'); } catch (e) {}
+    return true;
+  },
   // ---- Export: a CSV file to download ----
   async apiExport(name, csv) {
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
@@ -781,7 +802,8 @@ function wishes() { return live('wishlist').map(w => ({ id: w.id, name: w.name, 
   notes: w.notes || '', by: w.added_by || '', bought: w.bought_at ? new Date(w.bought_at).getTime() : 0, ts: new Date(w.updated_at).getTime() })); }
 function goals() { return live('goals').map(g => ({ name: g.name, kind: g.kind || 'Goal', amount: Number(g.target) || 0, before: Number(g.saved) || 0, due: g.due ? new Date(g.due).getTime() : 0, notes: g.notes || '',
   every: Number(g.every_months) || 12, putAt: g.put_at ? new Date(g.put_at).getTime() : 0 })); }
-function accounts() { return live('accounts').map(a => ({ name: a.name, kind: a.kind, amount: Number(a.amount), ts: new Date(a.updated_at).getTime() })); }
+function accounts() { return live('accounts').map(a => ({ name: a.name, kind: a.kind, amount: Number(a.amount), ts: new Date(a.updated_at).getTime(),
+  monthly: a.monthly == null ? 0 : Number(a.monthly), rate: a.rate == null ? 0 : Number(a.rate) })); }
 function cashLeft(tx) {
   let withdrawn = 0, spent = 0;
   tx.forEach(t => {

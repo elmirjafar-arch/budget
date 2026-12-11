@@ -897,6 +897,20 @@ body.locked #sheet, body.locked #scrim, body.shield #sheet { filter: blur(26px);
 .shp-kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 6px 16px 0; } .shp-kv div { background: var(--surface); border-radius: 14px; padding: 12px; }
 .shp-kv small { display: block; color: var(--text-2); font-size: 12px; } .shp-kv b { font-size: 20px; font-weight: 700; } .shp-kv i { display: block; font-style: normal; font-size: 12px; margin-top: 2px; }
 .shp-facts { margin: 10px 16px 0; background: var(--surface); border-radius: 14px; padding: 4px 14px; } .shp-facts div { padding: 10px 0; border-top: .5px solid var(--sep); font-size: 15px; } .shp-facts div:first-child { border-top: 0; }
+/* B3 laptop and tablet: two columns of cards, the hero and headers across */
+@media (min-width: 900px) {
+  .wrap { max-width: 1160px; padding: 0 28px; }
+  .view:not([hidden]) { column-count: 2; column-gap: 22px; }
+  .view > * { break-inside: avoid; -webkit-column-break-inside: avoid; }
+  .view > :not(.card), .view > .hero, .view > .gs, .view > #reviewCard { column-span: all; }
+  .sheet { max-width: 720px; }
+  .dock .wrap { max-width: 680px; }
+}
+@media (min-width: 1400px) { .wrap { max-width: 1440px; } #v-trends:not([hidden]), #v-plan:not([hidden]) { column-count: 3; } }
+/* B4 accessibility: a visible focus ring for keyboard users, bigger targets */
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; border-radius: 10px; }
+button, .cell, .st-row, .chip2 { -webkit-tap-highlight-color: transparent; }
+@media (prefers-contrast: more) { :root { --text-2: color-mix(in srgb, var(--text) 82%, transparent); --sep: color-mix(in srgb, var(--text) 35%, transparent); } }
 .rv-ok:active { transform: scale(.9); } #reviewCard .swr.rv-go { transition: height .28s ease, opacity .22s; overflow: hidden; }
 .rv-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 14px; color: var(--text-2); }
 .rv-foot button { white-space: nowrap; border: 0; background: var(--accent); color: #fff; font: 600 15px inherit; padding: 9px 16px; border-radius: 12px; }
@@ -1130,6 +1144,7 @@ body.spot-on { overflow: hidden; }
       <h2>Top places</h2>
       <div class="list" id="topWhere"></div>
     </div>
+    <div class="card" id="subsCard"><h2>Subscriptions</h2><div id="subsList"></div></div>
     <div class="card" id="tagCard"><h2>Tags <small>all time · this period</small></h2><div id="tagList"></div></div>
     <div class="card" id="bigCard">
       <h2>Biggest payments</h2>
@@ -1217,6 +1232,7 @@ body.spot-on { overflow: hidden; }
     <div class="card"><h2>Savings goals <a href="#" class="addlink" data-add="Goal">+ Add</a></h2><div class="list" id="goalList"></div>
       <div class="note">Savings &amp; investing payments count towards a goal when their subcategory or note names it (e.g. note "trip").</div></div>
     <div class="card" id="yearlyCard"><h2>Yearly costs <a href="#" class="addlink" data-add="Yearly">+ Add</a></h2><div class="note" style="margin:-6px 0 4px">Put a little aside each month, so insurance or school fees never hit one month</div><div id="yearlyList"></div></div>
+    <div class="card" id="tripCard"><h2>Trips <a href="#" class="addlink" id="tripAdd">+ Add</a></h2><div id="tripList"></div></div>
     <div class="card" id="chalPlan"><h2>Challenges <a href="#" class="addlink" id="chalAdd">+ Start</a></h2><div id="chalList"></div></div>
     <div class="card"><h2>Net worth <a href="#" class="addlink" data-add="Account">+ Add</a></h2><div id="worthBody"></div></div>
 
@@ -1282,7 +1298,17 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const $ = (id) => document.getElementById(id);
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2400); }
+// B6: every error says what happened and what to do
+function friendly(msg) {
+  const s2 = String(msg && msg.message ? msg.message : msg || '');
+  if (/failed to fetch|networkerror|load failed|network request failed|internet connection appears/i.test(s2)) return 'No internet right now · it will work again once you\'re online';
+  if (/jwt expired|invalid jwt|not signed in|refresh token/i.test(s2)) return 'You were signed out · sign in again';
+  if (/duplicate key|already exists/i.test(s2)) return 'That already exists · pick another name';
+  if (/permission denied|row-level security|rls/i.test(s2)) return 'Not allowed · only family members can change this';
+  if (/timeout|timed out/i.test(s2)) return 'That took too long · try again';
+  return s2;
+}
+function toast(msg) { const t = $('toast'); t.textContent = friendly(msg); t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), String(t.textContent).length > 60 ? 3800 : 2400); }
 function call(fn, ...args) {
   if (fn !== 'apiData') S._lastLocalWrite = Date.now();
   const done = (r) => { S.fetchedAt = Date.now(); if (r && r.autoLearned) setTimeout(() => learnedBar(r), 500); return r; };
@@ -1579,7 +1605,7 @@ function render() {
   // icons and colours chosen in Settings
   (S.data && S.data.catMeta || []).forEach(c => { const o = LOOK[c.name] || ['🏷️', '#8e8e93']; LOOK[c.name] = [c.icon || o[0], c.color || o[1]]; });
   if (!S.data) return;
-  syncSpread();
+  syncSpread(); watchFirstAuto(); loadKeys(); try { renderSubscriptions(); renderTrips(); } catch (e) {}
   saveCache();
   let hideInstall = false; try { hideInstall = localStorage.getItem('installHidden') === '1'; } catch (e) {}
   $('installCard').hidden = IS_WEB || hideInstall || !EXEC_URL;
@@ -1601,7 +1627,7 @@ function render() {
   const spend = rows.filter(isSpend);
   if (S.view === 'overview' || S.view === 'trends') renderOverview(rows, spend);
   if (S.view === 'overview') { renderFeed(); renderWeather(); renderRadar(); renderOwed(); renderStreaks(); renderToReview(); renderChalMini(); }
-  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S._clkSpend = spend; renderClock(spend); if (!S._racing) renderRace(); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); renderYipMini(); renderTags(); }
+  if (S.view === 'trends') { renderTrends(spend); renderFlow(rows); S._clkSpend = spend; renderClock(spend); if (!S._racing) renderRace(); renderMapBtn(); S.pwMonth = startOfMonth(S.month); renderPriceWatch(); renderYipMini(); renderTags(); renderSubscriptions(); }
   if (S.view === 'tx') renderTx(rows);
   if (S.view === 'review') renderReview();
   if (S.view === 'plan') renderPlan();
@@ -1789,7 +1815,7 @@ function catPage(c) {
 }
 // payments grouped by day (newest) or one list by size (biggest); every row opens the payment
 function payList(list, mode) {
-  if (!list.length) return '<div class="group" style="margin:0 16px"><div class="empty">None in this period</div></div>';
+  if (!list.length) return '<div class="group" style="margin:0 16px"><div class="empty">Nothing in this period · try another month, or All</div></div>';
   if (mode === 'amt') return `<div class="group" style="margin:0 16px">${list.slice().sort((x, y) => y.amount - x.amount).map(t => txCell(t, true)).join('')}</div>`;
   const days = {};
   list.slice().sort((x, y) => y.ts - x.ts).forEach(t => { const d = new Date(t.ts), k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); (days[k] = days[k] || { d, l: [] }).l.push(t); });
@@ -1859,7 +1885,7 @@ async function loadReport() {
       ${r.overs.length ? `<div class="rep-h">Over budget</div>` + r.overs.map(c => `<div class="srow" style="padding:5px 0;font-size:15px"><span>${esc(c.cat)}</span><span class="num" style="color:var(--crit)">${m(c.spent, false)} / ${m(c.budget, false)}</span></div>`).join('') : ''}
       ${r.oneoffs.length ? `<div class="rep-h">One-off payments</div>` + r.oneoffs.map(o => `<div class="srow" style="padding:5px 0;font-size:15px"><span>${esc(o.what)}</span><span class="num">${m(o.amount, false)}</span></div>`).join('') : ''}
       ${Math.abs(r.owed) >= 1 ? `<div class="note">${r.owed > 0 ? 'People owe you ' + m(r.owed, false) : 'You hold ' + m(-r.owed, false) + ' of others\' money'} (Paid for others, all time).</div>` : ''}`;
-  } catch (e) { $('repBody').innerHTML = '<div class="empty">Could not load the report</div>'; }
+  } catch (e) { $('repBody').innerHTML = '<div class="empty">Could not load the report · check the internet and pull down to try again</div>'; }
 }
 
 function openCashCount() {
@@ -1993,15 +2019,15 @@ function renderPlan() {
   renderWish();
   const goals = (S.data.goals || []).filter(g => g.kind === 'Goal'), yearly = (S.data.goals || []).filter(g => g.kind === 'Yearly');
   $('goalList').innerHTML = goals.length ? goalJars(goals) : '<div class="empty es" data-e="🫙" style="padding:16px 0"><div class="es-t">No goals yet. Tap + Add, e.g. “Emergency fund ₼5,000” — it fills like a jar.</div></div>';
-  renderYearly(); renderChallenges();
+  renderYearly(); renderChallenges(); renderTrips();
   const w = S.data.worth || { now: { cards: 0, cash: 0, assets: 0, debts: 0, net: 0 }, months: [] }, n2 = w.now;
   const acc = S.data.accounts || [];
   $('worthBody').innerHTML = `<div class="rep-big"><b class="num rnd">${n2.net < 0 ? '−' : ''}${m(Math.abs(n2.net), false)}</b><span style="color:var(--text-2)">today</span></div>
     ${w.months.length > 1 ? '<div class="chart" id="worthChart" style="margin-top:8px"></div>' : ''}
     <div class="list" style="margin-top:6px">
-      <div class="cell plain" style="cursor:default"><div class="ic" style="background:var(--fill)">💳</div><div class="mid"><div class="t1"><span>Cards</span></div><div class="t2">from bank messages</div></div><div class="end num">${m(n2.cards, false)}</div></div>
+      <div class="cell plain" style="cursor:default"><div class="ic" style="background:var(--fill)">💳</div><div class="mid"><div class="t1"><span>Cards</span></div><div class="t2">${(S.data.balances || []).length ? S.data.balances.map(b => '••' + esc(b.card) + ' ' + m(b.bal, false)).join(' · ') : 'from bank messages'}</div></div><div class="end num">${m(n2.cards, false)}</div></div>
       <div class="cell plain" style="cursor:default"><div class="ic" style="background:var(--fill)">💵</div><div class="mid"><div class="t1"><span>Cash in pocket</span></div></div><div class="end num">${m(n2.cash, false)}</div></div>
-      ${acc.map(a => `<div class="cell plain" data-edit-acc="${esc(a.name)}"><div class="ic" style="background:var(--fill)">${a.kind === 'Debt' ? '📉' : '📈'}</div><div class="mid"><div class="t1"><span>${esc(a.name)}</span></div><div class="t2">${a.kind === 'Debt' ? 'you owe' : 'you own'}${a.ts ? ' · updated ' + ago(a.ts) : ''}</div></div><div class="end num" style="${a.kind === 'Debt' ? 'color:var(--crit)' : ''}">${a.kind === 'Debt' ? '−' : ''}${m(a.amount, false)}</div></div>`).join('')}
+      ${acc.map(a => `<div class="cell plain" data-edit-acc="${esc(a.name)}"><div class="ic" style="background:var(--fill)">${a.kind === 'Debt' ? '📉' : '📈'}</div><div class="mid"><div class="t1"><span>${esc(a.name)}</span></div><div class="t2">${a.kind === 'Debt' ? (a.monthly > 0 ? (() => { const p = payoff(a.amount, a.monthly, a.rate); return p && !p.never ? 'paid off ' + MONTHS[p.date.getMonth()] + ' ' + p.date.getFullYear() + ' · ' + m(a.monthly, false) + '/mo' : 'you owe'; })() : 'you owe') : 'you own'}${a.ts ? ' · updated ' + ago(a.ts) : ''}</div></div><div class="end num" style="${a.kind === 'Debt' ? 'color:var(--crit)' : ''}">${a.kind === 'Debt' ? '−' : ''}${m(a.amount, false)}</div></div>`).join('')}
     </div>
     <div class="note">Add ABB Invest, deposits or savings at home as assets, and credit card or taksit balances as debts. A snapshot is saved on the 1st of every month.</div>`;
   if (w.months.length > 1) bars('worthChart', w.months.slice(-12).map(x => ({ label: MONTHS[new Date(x.ts).getMonth()][0], values: [Math.max(0, x.net)], tip: `${MONTHS[new Date(x.ts).getMonth()]} ${new Date(x.ts).getFullYear()}: ${m(x.net, false)}` })), ['var(--good)'], { h: 120 });
@@ -2040,13 +2066,16 @@ function openAccount(a) {
       <label class="fr"><span>Name</span><input id="acName" value="${esc(a.name)}" placeholder="ABB Invest"></label>
       <div class="fr segrow"><span>Kind</span><div class="seg2" id="acKind"><button type="button" data-k="Asset" aria-pressed="${a.kind === 'Asset'}">I own it</button><button type="button" data-k="Debt" aria-pressed="${a.kind === 'Debt'}">I owe it</button></div></div>
       <label class="fr"><span>Amount ₼</span><input id="acAmt" type="text" inputmode="decimal" autocomplete="off" value="${a.amount}"></label>
+      <label class="fr acDebt"><span>Monthly payment ₼<small style="display:block;color:var(--text-2);font-size:12px">for the payoff date</small></span><input id="acMon" type="text" inputmode="decimal" autocomplete="off" value="${a.monthly || ''}" placeholder="optional"></label>
+      <label class="fr acDebt"><span>Interest % a year<small style="display:block;color:var(--text-2);font-size:12px">0 for taksit</small></span><input id="acRate" type="text" inputmode="decimal" autocomplete="off" value="${a.rate || ''}" placeholder="0"></label>
     </div>
     ${isNew ? '' : '<div class="form" style="margin-top:22px"><div class="fr danger" id="acDel">Delete</div></div>'}`);
   let kind = a.kind;
-  $('acKind').onclick = (ev) => { const b = ev.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; $('acKind').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  const showDebt = () => document.querySelectorAll('.acDebt').forEach(x => x.style.display = kind === 'Debt' ? '' : 'none'); showDebt();
+  $('acKind').onclick = (ev) => { const b = ev.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; $('acKind').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); showDebt(); };
   $('aCancel2').onclick = closeSheet;
   const save = async (remove) => {
-    try { S.data.accounts = await call('apiSaveAccount', { old: a.name, name: $('acName').value, kind, amount: $('acAmt').value, remove });
+    try { S.data.accounts = await call('apiSaveAccount', { old: a.name, name: $('acName').value, kind, amount: $('acAmt').value, monthly: $('acMon').value, rate: $('acRate').value, remove });
       S.data.worth = await call('apiSnapshotWorth'); closeSheet(); render(); toast(remove ? 'Deleted' : 'Saved'); }
     catch (e) { toast(e); }
   };
@@ -2801,7 +2830,7 @@ function openDay(d) {
   const tot = list.filter(isSpend).reduce((s2, t) => s2 + t.amount, 0);
   openSheet(`<div class="navbar"><span></span><div class="nt">${d} ${MONTHS_LONG[S.month.getMonth()]}</div><button id="dyDone">Done</button></div>
     <div class="amounthead"><div class="a num rnd" style="font-size:30px">${m(tot)}</div><div class="meta">spent · ${list.length} payment${list.length === 1 ? '' : 's'}</div></div>
-    <div class="group" style="margin:0 16px 24px">${list.map(t => txCell(t)).join('') || '<div class="empty">No payments</div>'}</div>`);
+    <div class="group" style="margin:0 16px 24px">${list.map(t => txCell(t)).join('') || '<div class="empty">No payments yet · tap + to add one</div>'}</div>`);
   $('dyDone').onclick = closeSheet;
 }
 $('calGrid').onclick = (e) => { const b = e.target.closest('[data-day]'); if (b) openDay(Number(b.dataset.day)); };
@@ -2949,7 +2978,7 @@ function renderOverview(rows, spend) {
       <div class="end num">${bud ? `<span style="color:${over ? 'var(--crit)' : near ? 'var(--warn)' : 'var(--good)'}">${m(Math.abs(bud - v), false)} ${over ? 'over' : 'left'}</span><small class="dim">${m(v, false)} of ${m(bud, false)}</small>` : `${m(v, false)}<small class="dim">no budget · ${byCat[c].n} pmt</small>`}</div>
       <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
     </div><div class="subs">${subs}<div class="srow" style="justify-content:space-between;padding-top:6px"><a href="#" data-drill-cat="${esc(c)}">Details</a><a href="#" data-filter="${esc(c)}">Show only ${esc(c)}</a></div></div>`;
-  }).join('') : '<div class="empty">No spending in this period</div>';
+  }).join('') : '<div class="empty">No spending in this period · try another month, or All</div>';
   // the six busiest first; the rest one tap away
   { const kids = [...$('catList').children].filter(k => !k.classList.contains('empty')), N = 6;
     kids.forEach((k, i) => k.classList.toggle('cl-more', !S._allCats && i >= N && kids.length > N + 1));
@@ -3558,7 +3587,10 @@ document.addEventListener('click', async (e) => {
   const eg = e.target.closest('[data-edit-goal]');
   if (eg) { openGoal((S.data.goals || []).find(g => g.name === eg.dataset.editGoal)); return; }
   const ea = e.target.closest('[data-edit-acc]');
-  if (ea) { openAccount((S.data.accounts || []).find(x => x.name === ea.dataset.editAcc)); return; }
+  if (ea) { const ac = (S.data.accounts || []).find(x => x.name === ea.dataset.editAcc); if (ac && ac.kind === 'Debt' && ac.monthly > 0) openLoan(ac); else openAccount(ac); return; }
+  const sx = e.target.closest('[data-subx]'); if (sx) { openSubCancel(sx.dataset.subx); return; }
+  const tpc = e.target.closest('[data-trip]'); if (tpc) { openTrip(tpc.dataset.trip); return; }
+  if (e.target.closest('#tripAdd')) { e.preventDefault(); openTrip(); return; }
   const dn = e.target.closest('[data-dn]');
   if (dn && e.target.closest('#dnCard')) { e.preventDefault(); dnTap(Number(dn.dataset.dn)); return; }
   if (e.target.closest('[data-dn-back]')) { e.preventDefault(); S.dn = S.dn && S.dn !== '__other' && S._dnFromOther ? '__other' : ''; S._dnFromOther = false; render(); return; }
@@ -3836,6 +3868,14 @@ function openSettings(focus) {
       ${row('data-st="help"', '❓', 'Help & FAQ', 'How-tos and answers', '', '')}
       ${row('data-st="tour"', '🧭', 'Take the tour', 'A one-minute walk around Home', '', '')}
     </div>
+    <div class="st-sec">Language · Dil · Язык</div><div class="st-grp"><div class="st-row" style="cursor:default"><div class="tx">App language</div>
+      <select id="stLang" style="margin-left:auto;font:inherit;color:var(--accent);background:none;border:0">${[['en', 'English'], ['az', 'Azərbaycan'], ['ru', 'Русский']].map(([v, l]) => `<option value="${v}" ${v === LANG ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="st-sec">Phones</div><div class="st-grp">${(S._keys || []).length ? S._keys.map(k => { const h = keyHealth(k); return `<div class="st-row" style="cursor:default"><div class="ic" style="background:var(--fill)">${h[0]}</div><div class="tx">${esc(k.label || 'Phone')}<small>${h[1]}</small></div></div>`; }).join('') : '<div class="st-row" style="cursor:default;color:var(--text-2)">No shortcut keys yet</div>'}</div>
+    <div class="st-sec">Your data</div><div class="st-grp">
+      ${row('data-st="export"', '💾', 'Export everything', 'A backup file with all payments, budgets and settings', '', '')}
+      ${row('data-st="privacy"', '🔒', 'How your data is kept', 'What is stored, where, and who sees it', '', '')}
+      ${row('data-st="deleteall"', '🗑️', 'Delete all data', 'Start fresh, on every phone', '', '')}
+    </div>
     <div class="st-sec">Feel</div><div class="st-grp"><div class="st-row" style="cursor:default"><div class="tx">Haptic taps<small>A soft click under your finger (iPhone with iOS 18)</small></div><label class="sw"><input type="checkbox" id="stHap" ${hapticsOn() ? 'checked' : ''}><i></i></label></div></div>
     <div class="st-sec">Privacy</div><div class="st-grp" id="stLockRow"><div class="st-row" style="cursor:default;color:var(--text-2)">Checking…</div></div>
     <div class="st-sec">Notifications</div><div class="st-grp" id="stPush"><div class="st-row" style="cursor:default;color:var(--text-2)">Checking…</div></div>
@@ -3861,12 +3901,16 @@ function openSettings(focus) {
     <div class="note" style="padding:10px 16px 30px">A shop rule files every payment whose shop name contains the word. Changing one re-files the payments it filed before; ones you filed by hand stay as they are.</div>`);
   $('stDone').onclick = closeSheet;
   paintLockRow();
+  $('stLang').onchange = (e) => setLang(e.target.value);
   $('stHap').onchange = (e) => { try { localStorage.setItem('haptics', e.target.checked ? '1' : '0'); } catch (x) {} if (e.target.checked) haptic(); };
   $('stRuleQ').oninput = (e) => { S.stRuleQ = e.target.value; clearTimeout(S._stq); S._stq = setTimeout(() => { const y = $('sheetBody').scrollTop; openSettings('rules'); $('sheetBody').scrollTop = y; const i = $('stRuleQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
   $('sheetBody').onclick = (e) => {
     const el = e.target.closest('[data-st]'); if (!el) return;
     const k = el.dataset.st, v = el.dataset.v;
     if (k === 'help') return openHelp();
+    if (k === 'export') return exportAll();
+    if (k === 'privacy') return openGuide('privacy');
+    if (k === 'deleteall') { closeSheet(); return setTimeout(openDeleteAll, 260); }
     if (k === 'tour') { closeSheet(); return setTimeout(() => startTour(true), 350); }
     if (k === 'family') { const n = prompt('Family name', st.family); if (n && n.trim() !== st.family) settingsSave('apiRenameFamily', [n], 'Renamed'); }
     else if (k === 'person') { if (!st.owner) return toast('Only the family owner can rename people');
@@ -4106,6 +4150,11 @@ function radarFlags() {
   owedPeople().filter(p => p.bal >= 5 && now - p.since > 14 * 864e5).forEach(p => out.push({ k: 'owe-' + p.n + '-' + p.since + '-' + p.bal, e: '🤝', t: `${esc(p.n)} owes you ${m(p.bal)}`,
     s: `since ${new Date(p.since).getDate()} ${MONTHS[new Date(p.since).getMonth()]} · maybe a gentle reminder? (Owed to you, below)`, go: 'owe' }));
   (S.data.wishes || []).filter(w => !w.bought).forEach(w => { const i = wishInsight(w); if (i.go && i.price) out.push({ k: 'wish-' + w.id + '-' + i.price, e: '✨', t: `Wishlist: ${esc(w.name)}`, s: i.txt, wish: w.id }); });
+  quietPhones().forEach(({ k, days }) => out.push({ k: 'quiet-' + k.id + '-' + k.last_used_at, e: '📵', t: `${esc(k.label || 'A phone')}: nothing sent for ${days} days`,
+    s: 'Open Shortcuts → Automation: is it on, and are the bank app\'s notifications on? Tap for the guide', guide: 'applepay' }));
+  const cb = (window.V2 && V2.getSetting) ? (V2.getSetting('cancelBy') || {}) : {};
+  Object.entries(cb).forEach(([key, at]) => { if (now >= at - 864e5 && now < at + 5 * 864e5) { const b = findBills().find(x => x.key === key);
+    if (b) out.push({ k: 'cancel-' + key + '-' + at, e: '⏰', t: `Cancel ${esc(b.label)}?`, s: `It renews ${new Date(b.next).getDate()} ${MONTHS[new Date(b.next).getMonth()]} · ${m(b.amount || b.last.amount)} a month`, sub: key }); } });
   let ok = []; try { ok = JSON.parse(localStorage.getItem('v2-radar-ok') || '[]'); } catch (e) {}
   return out.filter(f => !ok.includes(f.k));
 }
@@ -4121,7 +4170,7 @@ function renderRadar() {
       ok.push(okB.dataset.rok); try { localStorage.setItem('v2-radar-ok', JSON.stringify(ok.slice(-300))); } catch (x) {}
       const row = okB.closest('.rd'); row.style.height = row.offsetHeight + 'px'; row.style.overflow = 'hidden'; void row.offsetHeight; row.classList.add('gone'); setTimeout(renderRadar, CALM() ? 0 : 340); return; }
     const rd = e.target.closest('.rd'); if (!rd) return; e.stopPropagation();
-    const f = flags[Number(rd.dataset.i)]; if (f.go === 'review') showView('review'); else if (f.go === 'bills') openBillsCal(); else if (f.go === 'owe') $('oweCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); else if (f.wish) openWish(f.wish); else if (f.row) openEdit(f.row.row, f.row.ts);
+    const f = flags[Number(rd.dataset.i)]; if (f.go === 'review') showView('review'); else if (f.go === 'bills') openBillsCal(); else if (f.go === 'owe') $('oweCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); else if (f.wish) openWish(f.wish); else if (f.guide) openGuide(f.guide); else if (f.sub) openSubCancel(f.sub); else if (f.row) openEdit(f.row.row, f.row.ts);
   };
 }
 
@@ -5854,6 +5903,202 @@ function openShop(key, name) {
     openRuleSet(st, have || null, have ? null : { keyword: kw, cat: t0.cat, sub: t0.sub === 'General' ? '' : t0.sub, display: title }); }, 260); };
 }
 
+// ---------- B4 keyboard and screen readers: tappable rows behave like buttons ----------
+(function () {
+  const SEL = '.cell[data-row], .st-row[data-st], .tg-row, .ch, .jar, .rd, .gs-it, [data-drill-shop], [data-trip], [data-subx], [data-edit-acc], [data-edit-goal], [data-yearly]';
+  const mark = (root) => (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(el => { if (!el.hasAttribute('tabindex')) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); } });
+  document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches(SEL)) { e.preventDefault(); e.target.click(); } });
+  const go = () => { mark(document.body); new MutationObserver(ms => ms.forEach(mu => mu.addedNodes.forEach(n => n.nodeType === 1 && (n.matches(SEL) ? mark(n.parentNode || n) : mark(n))))).observe(document.body, { childList: true, subtree: true });
+    // icon-only buttons need a name for VoiceOver
+    document.querySelectorAll('button:not([aria-label])').forEach(b => { if (!b.textContent.trim() && b.title) b.setAttribute('aria-label', b.title); }); };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
+
+// ---------- A2 Language: English, Azərbaycan, Русский ----------
+// The interface is written in English; this swaps every known label as it appears on screen (text, placeholders, labels).
+// Payments, shop names and anything the family typed are left as they are.
+const I18N = {"az": {"Home": "Əsas", "Spending": "Xərclər", "Payments": "Ödənişlər", "Groceries": "Ərzaq", "Plan": "Plan", "Save": "Saxla", "Done": "Hazır", "Cancel": "Ləğv et", "Edit": "Redaktə", "Delete": "Sil", "Back": "Geri", "Close": "Bağla", "Add": "Əlavə et", "Copy": "Kopyala", "Copied": "Kopyalandı", "Settings": "Ayarlar", "Open": "Aç", "Next": "Növbəti", "Skip": "Keç", "Start": "Başla", "Undo": "Geri al", "Remove": "Sil", "Saved": "Saxlanıldı", "Deleted": "Silindi", "Added": "Əlavə olundu", "Fine": "Qaydasındadır", "Dismiss": "Gizlət", "Share": "Paylaş", "Hide": "Gizlət", "Reset": "Sıfırla", "Today": "Bu gün", "Yesterday": "Dünən", "Week": "Həftə", "Month": "Ay", "Year": "İl", "All": "Hamısı", "All time": "Bütün dövr", "This month": "Bu ay", "Now": "İndi", "Latest": "Sonuncular", "Newest": "Ən yeni", "Overview": "İcmal", "Explore": "Kəşf et", "Details": "Təfərrüat", "History": "Tarixçə", "About": "Haqqında", "Help": "Kömək", "Help & FAQ": "Kömək və suallar", "Questions": "Suallar", "How to": "Necə", "Take the tour": "Tura başla", "Privacy": "Məxfilik", "Notifications": "Bildirişlər", "Family": "Ailə", "Cards": "Kartlar", "Categories": "Kateqoriyalar", "Shop rules": "Mağaza qaydaları", "Feel": "Hiss", "Haptic taps": "Titrəmə", "Language": "Dil", "Spent": "Xərclənib", "Income": "Gəlir", "Budget": "Büdcə", "Budgets": "Büdcələr", "Left": "Qalıb", "Over": "Artıq", "Over budget": "Büdcədən artıq", "Net": "Xalis", "Per day": "Gündə", "Per month": "Ayda", "Average": "Orta", "Biggest": "Ən böyük", "Amount": "Məbləğ", "Category": "Kateqoriya", "Subcategory": "Alt kateqoriya", "Subcategories": "Alt kateqoriyalar", "Where": "Harada", "What": "Nə", "When": "Nə vaxt", "Note": "Qeyd", "Name": "Ad", "Payment": "Ödəniş", "Card": "Kart", "Cash": "Nağd", "Transfer": "Köçürmə", "Transfers": "Köçürmələr", "Paid by": "Ödəyən", "Paid with": "Nə ilə ödənib", "Who": "Kim", "Type": "Növ", "Kind": "Növ", "Fixed": "Sabit", "Flexible": "Dəyişkən", "Saving": "Yığım", "Repayment": "Borc ödənişi", "Reimbursable": "Geri qaytarılan", "One-off": "Birdəfəlik", "Regular": "Adi", "Split": "Böl", "Tags": "Teqlər", "Planning": "Planlama", "Spread over": "Aylara böl", "Just this month": "Yalnız bu ay", "Mark as one-off": "Birdəfəlik et", "Add a payment": "Ödəniş əlavə et", "Add payment": "Ödəniş əlavə et", "Delete payment": "Ödənişi sil", "Remember for this shop": "Bu mağaza üçün yadda saxla", "All categories": "Bütün kateqoriyalar", "Card + cash": "Kart + nağd", "Card only": "Yalnız kart", "Cash only": "Yalnız nağd", "Everyone": "Hamı", "Paid by me": "Mən ödəmişəm", "Safe today": "Bu gün xərcləmək olar", "To review": "Yoxlanılacaq", "All look right": "Hamısı düzdür", "Challenges": "Çağırışlar", "Radar": "Radar", "Owed to you": "Sizə borclular", "Streaks": "Seriyalar", "Budget rings": "Büdcə halqaları", "Getting started": "Başlanğıc", "Edit Home": "Əsas ekranı dəyiş", "Cash in pocket": "Cibdəki nağd", "Card balances": "Kart balansları", "Where it went": "Pul hara getdi", "Budget by category": "Kateqoriyalar üzrə büdcə", "Month-end forecast": "Ay sonu proqnozu", "Money flow": "Pul axını", "Category race": "Kateqoriya yarışı", "Spending clock": "Xərc saatı", "Day by day": "Gün-gün", "Biggest payments": "Ən böyük ödənişlər", "Month report": "Ay hesabatı", "By weekday": "Həftə günləri üzrə", "Top places": "Ən çox xərclənən yerlər", "Year in review": "İlin yekunu", "Year in pixels": "İl piksellərdə", "Money map": "Pul xəritəsi", "Money Wrapped": "Ayın xülasəsi", "Month in one picture": "Ay bir şəkildə", "Prices": "Qiymətlər", "Price watch": "Qiymət izləmə", "Trends": "Trendlər", "Calendar": "Təqvim", "Net worth": "Xalis sərvət", "Wishlist": "İstək siyahısı", "Savings goals": "Yığım məqsədləri", "Yearly costs": "İllik xərclər", "Bills": "Ödənişlər (fakturalar)", "Fixed bills": "Sabit ödənişlər", "Subscriptions": "Abunəliklər", "Trips": "Səfərlər", "Loans and taksit": "Kreditlər və taksit", "Debt & taksit": "Borc və taksit", "Projected month": "Ayın proqnozu", "Possible duplicates": "Ehtimal olunan təkrarlar", "Skipped messages": "Keçilmiş mesajlar", "Items from receipts": "Çeklərdən mallar", "Add a receipt": "Çek əlavə et", "Latest receipts": "Son çeklər", "Family & shortcuts": "Ailə və qısayollar", "Set up shortcuts on this phone": "Bu telefonda qısayolları qur", "Invite your family": "Ailəni dəvət et", "Start a challenge": "Çağırışa başla", "Rebalance": "Yenidən bölüşdür", "Use suggestions": "Təklifləri tətbiq et", "I put aside": "Kənara qoydum", "Mark paid": "Ödənildi", "Average basket": "Orta səbət", "Last visit": "Son gəliş", "Stop this challenge": "Çağırışı dayandır", "In a row": "Ardıcıl", "Started": "Başlanıb", "Catch up": "Çatdır", "Days this month": "Bu ay günlər", "No budget set": "Büdcə qoyulmayıb", "Nothing spent yet": "Hələ xərc yoxdur", "No payments": "Ödəniş yoxdur", "Even split": "Bərabər bölgü", "Badges": "Nişanlar", "All payments": "Bütün ödənişlər", "Face ID lock": "Face ID kilidi", "Morning note": "Səhər qeydi", "Budget alerts": "Büdcə xəbərdarlıqları", "Export everything": "Hamısını ixrac et", "Delete all my data": "Bütün məlumatlarımı sil", "Phones": "Telefonlar", "Eating out": "Kənarda yemək", "Housing & bills": "Ev və kommunal", "Car": "Avtomobil", "Transport": "Nəqliyyat", "Kids": "Uşaqlar", "Health": "Sağlamlıq", "Personal care": "Şəxsi qulluq", "Clothing & shoes": "Geyim və ayaqqabı", "Sports & fitness": "İdman", "Electronics": "Elektronika", "Entertainment": "Əyləncə", "Travel": "Səyahət", "Education": "Təhsil", "Work": "İş", "Gifts & charity": "Hədiyyə və xeyriyyə", "Insurance, fees & taxes": "Sığorta, haqlar və vergilər", "Other": "Digər", "Uncategorized": "Kateqoriyasız", "Family transfers": "Ailə köçürmələri", "Paid for others": "Başqaları üçün ödənilən", "Savings & investing": "Yığım və investisiya", "Debt repayment": "Borcun ödənişi", "General": "Ümumi", "Supermarket": "Supermarket", "Bakery": "Çörəkxana", "Pharmacy": "Aptek", "Fuel": "Yanacaq", "Taxi": "Taksi", "Public transport": "İctimai nəqliyyat", "Restaurant": "Restoran", "Cafe & coffee": "Kafe və qəhvə", "Delivery": "Çatdırılma", "Fast food": "Fast food", "Kindergarten": "Uşaq bağçası", "Toys": "Oyuncaqlar", "Mobile": "Mobil", "Internet & TV": "İnternet və TV", "Electricity": "İşıq", "Gas": "Qaz", "Water": "Su", "Streaming": "Striminq", "Taksit": "Taksit", "Sundays": "Bazar günləri", "Mondays": "Bazar ertələri", "Tuesdays": "Çərşənbə axşamları", "Wednesdays": "Çərşənbələr", "Thursdays": "Cümə axşamları", "Fridays": "Cümələr", "Saturdays": "Şənbələr", "Left to spend": "Xərcləmək üçün qalıb", "On track": "Plan üzrə", "Tap to watch your money story": "Pul hekayənizə baxın", "Tap to switch between left and spent": "Qalan və xərclənən arasında keçin", "Search": "Axtar", "Ahead of pace": "Tempdən öndə", "Add a trip": "Səfər əlavə et", "New trip": "Yeni səfər", "Your data": "Məlumatlarınız", "Delete all data": "Bütün məlumatları sil", "How your data is kept": "Məlumatlarınız necə saxlanılır", "App language": "Tətbiqin dili", "Goals, yearly costs and net worth": "Məqsədlər, illik xərclər və xalis sərvət", "What if…": "Bəs əgər…", "Bills & subscriptions": "Fakturalar və abunəliklər", "monthly": "aylıq", "Paid off": "Bağlanır", "Pay more": "Daha çox ödə", "as now": "indiki kimi", "Home-screen app": "Ana ekran tətbiqi", "Opens instantly, full screen, works offline": "Dərhal açılır, tam ekran, oflayn işləyir", "tap a slice": "hissəyə toxunun", "Show all": "Hamısını göstər", "Show less": "Daha az", "Picture": "Şəkil", "Wrapped": "Xülasə", "Pixels": "Piksellər", "Map": "Xəritə"}, "ru": {"Home": "Главная", "Spending": "Расходы", "Payments": "Платежи", "Groceries": "Продукты", "Plan": "План", "Save": "Сохранить", "Done": "Готово", "Cancel": "Отмена", "Edit": "Изменить", "Delete": "Удалить", "Back": "Назад", "Close": "Закрыть", "Add": "Добавить", "Copy": "Копировать", "Copied": "Скопировано", "Settings": "Настройки", "Open": "Открыть", "Next": "Далее", "Skip": "Пропустить", "Start": "Начать", "Undo": "Отменить", "Remove": "Убрать", "Saved": "Сохранено", "Deleted": "Удалено", "Added": "Добавлено", "Fine": "Всё верно", "Dismiss": "Скрыть", "Share": "Поделиться", "Hide": "Скрыть", "Reset": "Сбросить", "Today": "Сегодня", "Yesterday": "Вчера", "Week": "Неделя", "Month": "Месяц", "Year": "Год", "All": "Все", "All time": "За всё время", "This month": "Этот месяц", "Now": "Сейчас", "Latest": "Последние", "Newest": "Новые", "Overview": "Обзор", "Explore": "Обзор разделов", "Details": "Подробности", "History": "История", "About": "О приложении", "Help": "Помощь", "Help & FAQ": "Помощь и вопросы", "Questions": "Вопросы", "How to": "Как", "Take the tour": "Пройти тур", "Privacy": "Конфиденциальность", "Notifications": "Уведомления", "Family": "Семья", "Cards": "Карты", "Categories": "Категории", "Shop rules": "Правила магазинов", "Feel": "Ощущения", "Haptic taps": "Тактильный отклик", "Language": "Язык", "Spent": "Потрачено", "Income": "Доход", "Budget": "Бюджет", "Budgets": "Бюджеты", "Left": "Осталось", "Over": "Сверх", "Over budget": "Сверх бюджета", "Net": "Итог", "Per day": "В день", "Per month": "В месяц", "Average": "Среднее", "Biggest": "Самый крупный", "Amount": "Сумма", "Category": "Категория", "Subcategory": "Подкатегория", "Subcategories": "Подкатегории", "Where": "Где", "What": "Что", "When": "Когда", "Note": "Заметка", "Name": "Название", "Payment": "Платёж", "Card": "Карта", "Cash": "Наличные", "Transfer": "Перевод", "Transfers": "Переводы", "Paid by": "Кто платил", "Paid with": "Чем оплачено", "Who": "Кто", "Type": "Тип", "Kind": "Вид", "Fixed": "Постоянные", "Flexible": "Переменные", "Saving": "Сбережения", "Repayment": "Погашение", "Reimbursable": "Возмещаемые", "One-off": "Разовый", "Regular": "Обычный", "Split": "Разделить", "Tags": "Теги", "Planning": "Планирование", "Spread over": "Распределить на", "Just this month": "Только этот месяц", "Mark as one-off": "Отметить разовым", "Add a payment": "Добавить платёж", "Add payment": "Добавить платёж", "Delete payment": "Удалить платёж", "Remember for this shop": "Запомнить для магазина", "All categories": "Все категории", "Card + cash": "Карта + наличные", "Card only": "Только карта", "Cash only": "Только наличные", "Everyone": "Все", "Paid by me": "Платил я", "Safe today": "Можно потратить сегодня", "To review": "На проверку", "All look right": "Всё верно", "Challenges": "Челленджи", "Radar": "Радар", "Owed to you": "Вам должны", "Streaks": "Серии", "Budget rings": "Кольца бюджета", "Getting started": "С чего начать", "Edit Home": "Настроить главную", "Cash in pocket": "Наличные в кармане", "Card balances": "Балансы карт", "Where it went": "Куда ушли деньги", "Budget by category": "Бюджет по категориям", "Month-end forecast": "Прогноз на конец месяца", "Money flow": "Поток денег", "Category race": "Гонка категорий", "Spending clock": "Часы расходов", "Day by day": "По дням", "Biggest payments": "Крупнейшие платежи", "Month report": "Отчёт за месяц", "By weekday": "По дням недели", "Top places": "Главные места", "Year in review": "Итоги года", "Year in pixels": "Год в пикселях", "Money map": "Карта денег", "Money Wrapped": "Итоги месяца", "Month in one picture": "Месяц на одной картинке", "Prices": "Цены", "Price watch": "Слежение за ценами", "Trends": "Тренды", "Calendar": "Календарь", "Net worth": "Чистые активы", "Wishlist": "Список желаний", "Savings goals": "Цели накоплений", "Yearly costs": "Годовые расходы", "Bills": "Счета", "Fixed bills": "Постоянные счета", "Subscriptions": "Подписки", "Trips": "Поездки", "Loans and taksit": "Кредиты и рассрочки", "Debt & taksit": "Долги и рассрочки", "Projected month": "Прогноз месяца", "Possible duplicates": "Возможные дубли", "Skipped messages": "Пропущенные сообщения", "Items from receipts": "Товары из чеков", "Add a receipt": "Добавить чек", "Latest receipts": "Последние чеки", "Family & shortcuts": "Семья и быстрые команды", "Set up shortcuts on this phone": "Настроить команды на этом телефоне", "Invite your family": "Пригласить семью", "Start a challenge": "Начать челлендж", "Rebalance": "Перебалансировать", "Use suggestions": "Применить предложения", "I put aside": "Отложил(а)", "Mark paid": "Отметить оплаченным", "Average basket": "Средний чек", "Last visit": "Последний визит", "Stop this challenge": "Остановить челлендж", "In a row": "Подряд", "Started": "Начато", "Catch up": "Наверстать", "Days this month": "Дней в этом месяце", "No budget set": "Бюджет не задан", "Nothing spent yet": "Пока нет расходов", "No payments": "Нет платежей", "Even split": "Равномерно", "Badges": "Значки", "All payments": "Все платежи", "Face ID lock": "Блокировка Face ID", "Morning note": "Утренняя заметка", "Budget alerts": "Оповещения о бюджете", "Export everything": "Экспортировать всё", "Delete all my data": "Удалить все мои данные", "Phones": "Телефоны", "Eating out": "Еда вне дома", "Housing & bills": "Жильё и счета", "Car": "Автомобиль", "Transport": "Транспорт", "Kids": "Дети", "Health": "Здоровье", "Personal care": "Уход за собой", "Clothing & shoes": "Одежда и обувь", "Sports & fitness": "Спорт", "Electronics": "Электроника", "Entertainment": "Развлечения", "Travel": "Путешествия", "Education": "Образование", "Work": "Работа", "Gifts & charity": "Подарки и благотворительность", "Insurance, fees & taxes": "Страховки, сборы и налоги", "Other": "Другое", "Uncategorized": "Без категории", "Family transfers": "Семейные переводы", "Paid for others": "Оплачено за других", "Savings & investing": "Сбережения и инвестиции", "Debt repayment": "Погашение долгов", "General": "Общее", "Supermarket": "Супермаркет", "Bakery": "Пекарня", "Pharmacy": "Аптека", "Fuel": "Топливо", "Taxi": "Такси", "Public transport": "Общественный транспорт", "Restaurant": "Ресторан", "Cafe & coffee": "Кафе и кофе", "Delivery": "Доставка", "Fast food": "Фастфуд", "Kindergarten": "Детский сад", "Toys": "Игрушки", "Mobile": "Мобильная связь", "Internet & TV": "Интернет и ТВ", "Electricity": "Электричество", "Gas": "Газ", "Water": "Вода", "Streaming": "Стриминг", "Taksit": "Рассрочка", "Sundays": "По воскресеньям", "Mondays": "По понедельникам", "Tuesdays": "По вторникам", "Wednesdays": "По средам", "Thursdays": "По четвергам", "Fridays": "По пятницам", "Saturdays": "По субботам", "Left to spend": "Осталось потратить", "On track": "По плану", "Tap to watch your money story": "Посмотрите историю денег", "Tap to switch between left and spent": "Переключить: осталось / потрачено", "Search": "Поиск", "Ahead of pace": "Быстрее обычного", "Add a trip": "Добавить поездку", "New trip": "Новая поездка", "Your data": "Ваши данные", "Delete all data": "Удалить все данные", "How your data is kept": "Как хранятся данные", "App language": "Язык приложения", "Goals, yearly costs and net worth": "Цели, годовые расходы и активы", "What if…": "А что если…", "Bills & subscriptions": "Счета и подписки", "monthly": "ежемесячно", "Paid off": "Погашено", "Pay more": "Платить больше", "as now": "как сейчас", "Home-screen app": "Приложение на экране", "Opens instantly, full screen, works offline": "Открывается сразу, на весь экран, офлайн", "tap a slice": "нажмите на сектор", "Show all": "Показать все", "Show less": "Свернуть", "Picture": "Картинка", "Wrapped": "Итоги", "Pixels": "Пиксели", "Map": "Карта"}, "months": {"az": ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"], "ru": ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"]}};
+const LANG = (() => { try { return localStorage.getItem('v2-lang') || 'en'; } catch (e) { return 'en'; } })();
+function i18nText(s) {
+  const d = I18N[LANG]; if (!d) return null;
+  const t = s.trim(); if (!t || t.length > 60) return null;
+  if (d[t]) return s.replace(t, d[t]);
+  // "December 2026", "11 December", "Dec" → month names in the language
+  const mm = t.match(/^(\d{1,2} )?(January|February|March|April|May|June|July|August|September|October|November|December)( \d{4})?$/);
+  if (mm) return s.replace(t, (mm[1] || '') + I18N.months[LANG][['January','February','March','April','May','June','July','August','September','October','November','December'].indexOf(mm[2])] + (mm[3] || ''));
+  return null;
+}
+function i18nWalk(root) {
+  if (LANG === 'en' || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentNode && /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  let n; while ((n = w.nextNode())) { const r = i18nText(n.nodeValue); if (r != null && r !== n.nodeValue) n.nodeValue = r; }
+  (root.querySelectorAll ? root.querySelectorAll('[placeholder],[aria-label],[title]') : []).forEach(el => ['placeholder', 'aria-label', 'title'].forEach(a => {
+    const v = el.getAttribute(a); if (!v) return; const r = i18nText(v); if (r != null && r !== v) el.setAttribute(a, r); }));
+}
+if (LANG !== 'en') {
+  document.documentElement.lang = LANG;
+  const go = () => { i18nWalk(document.body);
+    new MutationObserver(ms => ms.forEach(mu => { if (mu.type === 'characterData') { const r = i18nText(mu.target.nodeValue); if (r != null && r !== mu.target.nodeValue) mu.target.nodeValue = r; }
+      else mu.addedNodes.forEach(nd => nd.nodeType === 3 ? (() => { const r = i18nText(nd.nodeValue); if (r != null && r !== nd.nodeValue) nd.nodeValue = r; })() : i18nWalk(nd)); }))
+      .observe(document.body, { childList: true, subtree: true, characterData: true }); };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+}
+function setLang(l) { try { localStorage.setItem('v2-lang', l); } catch (e) {} location.reload(); }
+
+// ---------- A5 Reliability: phones that went quiet, key health ----------
+async function loadKeys() {
+  if (!window.V2 || !V2.myKeys || (S._keysAt && Date.now() - S._keysAt < 30 * 60e3)) return;
+  S._keysAt = Date.now();
+  try { S._keys = (await V2.myKeys()).filter(k => !k.revoked_at); if (S.view === 'overview') renderRadar(); } catch (e) {}
+}
+function quietPhones() {
+  const now = Date.now(), autoRecent = S.data.tx.filter(t => /applepay|push|sms/.test(t.source || '') && t.ts > now - 30 * 864e5).length;
+  if (autoRecent < 6) return [];   // not enough automatic payments yet to know what "normal" is
+  return (S._keys || []).filter(k => k.last_used_at).map(k => ({ k, days: Math.floor((now - new Date(k.last_used_at).getTime()) / 864e5) })).filter(x => x.days >= 3);
+}
+function keyHealth(k) {
+  if (!k.last_used_at) return ['⚪', 'not used yet'];
+  const d = Math.floor((Date.now() - new Date(k.last_used_at).getTime()) / 864e5);
+  return d < 2 ? ['🟢', 'working · last payment ' + (d ? 'yesterday' : 'today')] : d < 4 ? ['🟡', 'quiet for ' + d + ' days'] : ['🔴', 'nothing for ' + d + ' days · check the automation'];
+}
+
+// ---------- A7 Loans and taksit: payoff date and what paying more saves ----------
+function payoff(balance, monthly, ratePct) {
+  if (!(balance > 0) || !(monthly > 0)) return null;
+  const r = (Number(ratePct) || 0) / 100 / 12;
+  if (r > 0 && monthly <= balance * r) return { never: true };
+  const n = r > 0 ? Math.ceil(-Math.log(1 - r * balance / monthly) / Math.log(1 + r)) : Math.ceil(balance / monthly);
+  const interest = Math.max(0, n * monthly - balance);
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n);
+  return { months: n, date: d, interest };
+}
+function openLoan(a) {
+  const base = payoff(a.amount, a.monthly, a.rate);
+  const paint = () => {
+    const extra = Number($('lnExtra').value) || 0, p = payoff(a.amount, a.monthly + extra, a.rate);
+    $('lnOut').innerHTML = !p || p.never ? 'The payment doesn\'t cover the interest.' : extra && base && !base.never
+      ? `Paid off <b>${MONTHS_LONG[p.date.getMonth()]} ${p.date.getFullYear()}</b> — <b style="color:var(--good)">${base.months - p.months} month${base.months - p.months === 1 ? '' : 's'} sooner</b>${base.interest - p.interest >= 1 ? `, ${m(base.interest - p.interest, false)} less interest` : ''}.`
+      : `Paid off <b>${MONTHS_LONG[p.date.getMonth()]} ${p.date.getFullYear()}</b> · ${p.months} payment${p.months === 1 ? '' : 's'} left${p.interest >= 1 ? ` · ${m(p.interest, false)} interest to go` : ''}.`;
+    $('lnExtraV').textContent = extra ? '+' + m(extra, false) + ' a month' : 'as now';
+  };
+  openSheet(`<div class="navbar"><button id="lnDone">Done</button><div class="nt">${esc(a.name)}</div><button id="lnEdit">Edit</button></div>
+    <div class="amounthead"><div class="a num rnd">${m(a.amount, false)}</div><div class="meta">left to pay · ${m(a.monthly, false)} a month${a.rate ? ' · ' + a.rate + '% a year' : ' · no interest'}</div></div>
+    <div class="form" style="margin:6px 16px 0;padding:14px"><div style="font-size:17px;line-height:1.45" id="lnOut"></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><span style="color:var(--text-2);font-size:14px">Pay more</span><input type="range" id="lnExtra" min="0" max="${Math.max(50, Math.round(a.monthly * 2 / 10) * 10)}" step="10" value="0" style="flex:1"><b id="lnExtraV" style="min-width:100px;text-align:right;font-size:14px"></b></div></div>
+    <div class="gfoot">Update the amount left now and then (or when the bank sends it) so the date stays right.</div>`);
+  $('lnDone').onclick = closeSheet; $('lnEdit').onclick = () => { closeSheet(); setTimeout(() => openAccount(a), 260); };
+  $('lnExtra').oninput = paint; paint();
+}
+
+// ---------- A8 Subscriptions: what repeats, what it costs a year, what went up ----------
+const SUB_CATS = ['Subscriptions'];
+function subscriptionList() {
+  return findBills().filter(b => SUB_CATS.includes(b.cat) || /stream|music|apple|google|icloud|netflix|spotify|youtube|software|ai /i.test((b.last.sub || '') + ' ' + b.label))
+    .map(b => ({ b, yearly: (b.amount || b.last.amount) * 12 })).sort((x, y) => y.yearly - x.yearly);
+}
+function renderSubscriptions() {
+  const host = $('subsList'); if (!host) return;
+  const list = subscriptionList(), bs = (window.V2 && V2.getSetting) ? (V2.getSetting('cancelBy') || {}) : {};
+  if (!list.length) { host.innerHTML = emptyState('🔁', 'Subscriptions show up here once they have charged two months in a row (Netflix, Spotify, iCloud…).', '', ''); return; }
+  const year = list.reduce((s2, x) => s2 + x.yearly, 0);
+  host.innerHTML = `<div class="rep-big"><b class="num rnd">${m(year, false)}</b><span style="color:var(--text-2)">a year · ${m(year / 12, false)} a month · ${list.length} subscription${list.length === 1 ? '' : 's'}</span></div>
+    <div class="list">${list.map(({ b, yearly }) => `<div class="cell" data-subx="${esc(b.key)}"><div class="ic" style="background:var(--fill)">${(LOOK[b.cat] || ['🔁'])[0]}</div>
+      <div class="mid"><div class="t1"><span>${esc(b.label)}</span>${b.change > 0 ? `<em class="flag" style="background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)">+${m(b.change, false)}</em>` : ''}</div>
+      <div class="t2">${m(b.amount || b.last.amount, false)} a month · next ${new Date(b.next).getDate()} ${MONTHS[new Date(b.next).getMonth()]}${bs[b.key] ? ' · ⏰ cancel by ' + new Date(bs[b.key]).getDate() + ' ' + MONTHS[new Date(bs[b.key]).getMonth()] : ''}</div></div>
+      <div class="end num">${m(yearly, false)}<small style="display:block;color:var(--text-2);font-size:12px;font-weight:400">a year</small></div></div>`).join('')}</div>
+    <div class="note">Tap one to set a reminder to cancel it before it renews.</div>`;
+}
+function openSubCancel(key) {
+  const x = subscriptionList().find(s2 => s2.b.key === key); if (!x) return;
+  const b = x.b, all = (V2.getSetting('cancelBy') || {}), cur = all[key];
+  const day = new Date(b.next - 2 * 864e5);
+  openSheet(`<div class="navbar"><button id="scDone">Done</button><div class="nt">${esc(b.label)}</div><span></span></div>
+    <div class="amounthead"><div class="a num rnd">${m(x.yearly, false)}</div><div class="meta">a year · ${m(b.amount || b.last.amount, false)} a month${b.change > 0 ? ` · went up by ${m(b.change, false)}` : ''}</div></div>
+    <div class="ys-btns">${cur ? `<button class="press" id="scOff">Remove the reminder (${new Date(cur).getDate()} ${MONTHS[new Date(cur).getMonth()]})</button>`
+      : `<button class="pri press" id="scOn">Remind me to cancel by ${day.getDate()} ${MONTHS[day.getMonth()]}</button>`}
+      <button class="press" id="scShop">Payments to ${esc(b.label)}</button></div>
+    <div class="gfoot">The reminder shows on Home two days before the next charge. Cancel it in the service itself (for Apple subscriptions: Settings → your name → Subscriptions).</div>`);
+  const save = async (v) => { const o = Object.assign({}, V2.getSetting('cancelBy') || {}); if (v) o[key] = v; else delete o[key];
+    try { await V2.setSetting('cancelBy', o); closeSheet(); render(); toast(v ? '⏰ Reminder set' : 'Reminder removed'); } catch (e) { toast(e); } };
+  $('scDone').onclick = closeSheet;
+  if ($('scOn')) $('scOn').onclick = () => save(day.getTime());
+  if ($('scOff')) $('scOff').onclick = () => save(0);
+  $('scShop').onclick = () => { closeSheet(); setTimeout(() => openShop(key, b.label), 260); };
+}
+
+// ---------- A9 Trips: a date range, its currency, its totals ----------
+const trips = () => ((window.V2 && V2.getSetting && V2.getSetting('trips')) || []);
+function tripTx(tr) {
+  const a = new Date(tr.from + 'T00:00').getTime(), z = new Date(tr.to + 'T23:59:59').getTime(), tag = 'trip-' + tr.id;
+  return S.data.tx.filter(t => !t.virt && t.type === 'expense' && ((t.tags || []).includes(tag) || (t.ts >= a && t.ts <= z && (t.cat === 'Travel' || (tr.cur && String(t.orig || '').includes(tr.cur)) || (tr.all && isSpend(t))))));
+}
+function tripTotals(tr) {
+  const l = tripTx(tr), az = l.reduce((s2, t) => s2 + t.amount, 0);
+  const loc = l.filter(t => tr.cur && String(t.orig || '').includes(tr.cur)).reduce((s2, t) => s2 + (parseFloat(t.orig) || 0), 0);
+  const days = Math.max(1, Math.round((new Date(tr.to) - new Date(tr.from)) / 864e5) + 1);
+  return { l, az, loc, days };
+}
+function renderTrips() {
+  const host = $('tripList'); if (!host) return;
+  const list = trips().slice().sort((a, b) => b.from.localeCompare(a.from));
+  if (!list.length) { host.innerHTML = emptyState('✈️', 'Planning a trip? Add it with its dates and currency — everything you pay there is totalled in ₼ and in the local money.', 'Add a trip', 'openTrip()'); return; }
+  host.innerHTML = `<div class="list">${list.map(tr => { const x = tripTotals(tr), now = new Date().toISOString().slice(0, 10), on = tr.from <= now && now <= tr.to;
+    return `<div class="cell" data-trip="${tr.id}"><div class="ic" style="background:var(--fill)">${on ? '🧳' : '✈️'}</div><div class="mid"><div class="t1"><span>${esc(tr.name)}</span>${on ? '<em class="flag one">Now</em>' : ''}</div>
+      <div class="t2">${tr.from.slice(8)}.${tr.from.slice(5, 7)} – ${tr.to.slice(8)}.${tr.to.slice(5, 7)} · ${x.l.length} payment${x.l.length === 1 ? '' : 's'}${x.loc ? ' · ' + x.loc.toFixed(0) + ' ' + esc(tr.cur) : ''}</div></div>
+      <div class="end num">${m(x.az, false)}</div></div>`; }).join('')}</div>`;
+}
+function activeTrip() { const now = new Date().toISOString().slice(0, 10); return trips().find(tr => tr.from <= now && now <= tr.to); }
+function openTrip(id) {
+  const tr = id ? trips().find(x => x.id === id) : null;
+  if (tr && !S._tripEdit) {
+    const x = tripTotals(tr), byCat = {}; x.l.forEach(t => byCat[t.cat] = (byCat[t.cat] || 0) + t.amount);
+    openSheet(`<div class="navbar"><button id="tpDone">Done</button><div class="nt">${esc(tr.name)}</div><button id="tpEdit">Edit</button></div>
+      <div class="amounthead"><div class="a num rnd">${m(x.az, false)}</div><div class="meta">${x.loc ? x.loc.toFixed(2) + ' ' + esc(tr.cur) + ' · ' : ''}${m(x.az / x.days, false)} a day · ${x.days} day${x.days === 1 ? '' : 's'}</div></div>
+      <div class="shp-facts">${Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div>${(LOOK[c] || ['🏷️'])[0]} ${esc(c)} <b style="float:right" class="num">${m(v, false)}</b></div>`).join('') || '<div>No payments yet</div>'}</div>
+      <div class="ghead">Payments</div><div class="group" style="margin:0 16px 10px">${x.l.slice().sort((a, b) => b.ts - a.ts).map(t => txCell(t, true)).join('') || ''}</div>
+      <div class="gfoot">Counted: payments in ${esc(tr.cur || 'the trip currency')}, Travel payments in those dates${tr.all ? ', and everything else you spent then' : ''}, and anything tagged #trip-${tr.id}.</div>`);
+    $('tpDone').onclick = closeSheet; $('tpEdit').onclick = () => { closeSheet(); S._tripEdit = 1; setTimeout(() => { openTrip(id); S._tripEdit = 0; }, 260); };
+    return;
+  }
+  const t0 = tr || { name: '', from: new Date().toISOString().slice(0, 10), to: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), cur: '', all: false };
+  openSheet(`<div class="navbar"><button id="tpCancel">Cancel</button><div class="nt">${tr ? 'Edit trip' : 'New trip'}</div><button id="tpSave">Save</button></div>
+    <div class="form" style="margin-top:14px">
+      <label class="fr"><span>Name</span><input id="tpName" value="${esc(t0.name)}" placeholder="Tbilisi"></label>
+      <label class="fr"><span>From</span><input id="tpFrom" type="date" value="${t0.from}"></label>
+      <label class="fr"><span>To</span><input id="tpTo" type="date" value="${t0.to}"></label>
+      <label class="fr"><span>Local money</span><select id="tpCur" style="color:var(--text);font-weight:600">${['', 'USD', 'EUR', 'TRY', 'GEL', 'RUB', 'GBP', 'AED', 'KZT', 'UAH'].map(c => `<option value="${c}" ${c === t0.cur ? 'selected' : ''}>${c || 'Manat only'}</option>`).join('')}</select></label>
+      <label class="fr toggle"><span>Count everything in these days<small>Also groceries and cafés back home</small></span><input type="checkbox" class="switch" id="tpAll" ${t0.all ? 'checked' : ''}></label>
+    </div>${tr ? '<div class="form" style="margin-top:22px"><div class="fr danger" id="tpDel">Delete trip</div></div>' : ''}`);
+  const save = async (del) => {
+    const nt = { id: tr ? tr.id : Date.now().toString(36), name: $('tpName').value.trim() || 'Trip', from: $('tpFrom').value, to: $('tpTo').value, cur: $('tpCur').value, all: $('tpAll').checked };
+    if (!del && nt.to < nt.from) return toast('The trip ends before it starts');
+    const list = trips().filter(x => x.id !== nt.id).concat(del ? [] : [nt]);
+    try { await V2.setSetting('trips', list); closeSheet(); render(); toast(del ? 'Deleted' : '✈️ Saved'); } catch (e) { toast(e); }
+  };
+  $('tpCancel').onclick = closeSheet; $('tpSave').onclick = () => save(false); if ($('tpDel')) $('tpDel').onclick = () => save(true);
+}
+
+// ---------- A10 Your data: export everything, delete everything ----------
+async function exportAll() {
+  try { const n = await call('apiExportAll'); toast('Saved a backup · ' + (n.transactions || 0) + ' payments'); } catch (e) { toast(e); }
+}
+function openDeleteAll() {
+  openSheet(`<div class="navbar"><button id="daCancel">Cancel</button><div class="nt">Delete all data</div><span></span></div>
+    <div class="hp-hero"><p>This removes every payment, budget, rule, goal, receipt and setting of your family — on every phone. The family, its members and sign-ins stay, so you can start fresh. It can't be undone.</p></div>
+    <div class="ys-btns"><button class="press" id="daExp">First, save a backup</button>
+      <input class="st-in" id="daWord" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters">
+      <button class="press" id="daGo" style="background:var(--crit);color:#fff">Delete everything</button></div>`);
+  $('daCancel').onclick = closeSheet; $('daExp').onclick = exportAll;
+  $('daGo').onclick = async () => { try { await call('apiDeleteAll', $('daWord').value); closeSheet(); toast('Everything was deleted'); setTimeout(() => location.reload(), 900); } catch (e) { toast(e); } };
+}
+
+// ---------- B2 the first automatic payment: celebrate it ----------
+function watchFirstAuto() {
+  const has = S.data.tx.some(t => /applepay|push|sms/.test(t.source || ''));
+  if (S._hadAuto === false && has) { setTimeout(() => { confettiBurst(); toast('🎉 Your first automatic payment arrived'); }, 500); }
+  S._hadAuto = has;
+}
+
 const HOWTO = [
   { id: 'install', ic: '📲', t: 'Put Budget on your Home Screen', k: 'install home screen app icon safari',
     why: 'It then opens full screen in an instant, works offline, and can send you reports and use Face ID.',
@@ -5879,6 +6124,15 @@ const HOWTO = [
       'In that action tap <b>Show More</b> → <b>Headers</b> → <b>Add new header</b>. Key: <b>x-budget-key</b> <button class="chip2" data-copytxt="x-budget-key">Copy</button> · Text: paste your key.',
       'Add <b>Get Dictionary Value</b> → Key: <b>say</b>. Then add <b>Speak Text</b> (it uses the Dictionary Value).',
       'Name the shortcut <b>Budget left</b> and tap Done. Now: “Hey Siri, budget left”. It works from the Action Button, Back Tap or a Home Screen widget too.'] },
+  { id: 'privacy', ic: '🔒', t: 'How your data is kept', k: 'privacy data security where stored delete export backup trackers ads',
+    steps: ['Your payments live in your family\'s own database (Supabase, EU servers), behind your sign-in. Only members of your family can read them — the database itself refuses anyone else.', 'No ads, no ad trackers, no selling or sharing of data. Bank passwords are never asked for: payments arrive from your own phone\'s notifications.', 'Settings → <b>Export everything</b> saves a full backup file you keep.', 'Settings → <b>Delete all data</b> removes every payment, budget and setting on every phone. Your sign-in stays so you can start again.'] },
+  { id: 'trips', ic: '✈️', t: 'Trips: totals in ₼ and the local money', k: 'trip travel holiday vacation currency abroad',
+    steps: ['Plan → <b>Trips</b> → <b>+ Add</b>: name, dates and the local money (e.g. GEL for Tbilisi).', 'Payments in that currency and Travel payments in those dates count to the trip. Turn on "Count everything in these days" to include all spending.', 'Tag anything else with the trip\'s tag to add it.', 'Tap the trip for the total, per day, by category, and in the local money.'],
+    go: () => openTrip(), goT: 'Add a trip' },
+  { id: 'loans', ic: '📉', t: 'Loans and taksit: when it\'s paid off', k: 'loan credit taksit debt payoff interest extra payment mortgage',
+    steps: ['Plan → <b>Net worth</b> → <b>+ Add</b> → <b>I owe it</b>.', 'Enter what\'s left, the monthly payment and the interest (0 for taksit).', 'Tap it to see the payoff date, the interest still to pay, and slide <b>Pay more</b> to see how much sooner you\'d finish.'] },
+  { id: 'subscriptions', ic: '🔁', t: 'Subscriptions and cancel reminders', k: 'subscriptions netflix spotify cancel renew price rise yearly',
+    steps: ['Spending → Explore → <b>Subscriptions</b> lists what charges every month, with the yearly cost.', 'A price rise shows in orange.', 'Tap one → <b>Remind me to cancel</b>: Home reminds you two days before it renews.'] },
   { id: 'tags', ic: '#️⃣', t: 'Tags: #birthday, #guests, #car-repair', k: 'tags tag hashtag birthday guests event project across categories',
     steps: ['Open a payment and type tags in <b>Tags</b>, e.g. <i>#birthday #guests</i> — or just write <i>#birthday</i> in the note, or when you add it ("cake 25 #birthday").', 'A tag goes across categories: cake from Groceries, a gift from Shopping and a café bill all count to #birthday.', 'See every tag and what it cost: Spending → Explore → <b>Tags</b>. Search <i>#birthday</i> to list them.', 'A shop rule can add tags by itself (Settings → Shop rules).'] },
   { id: 'rules', ic: '🧠', t: 'Shop rules and learning', k: 'rules learn learned category shop always automatic amount range rename tag one-off',
@@ -6235,6 +6489,7 @@ const PAGES = [
     ['tags', '#️⃣', 'Tags', '#birthday, #guests… what each really cost', ['tagCard']],
     ['prices', '🏷️', 'Prices', 'What got pricier at your shops', ['pwMini']],
     ['cards', '💳', 'Card balances', 'From your bank messages', ['cardsCard']],
+    ['subscriptions', '🔁', 'Subscriptions', 'What repeats, and what it costs a year', ['subsCard']],
   ]],
   ['Over time', [
     ['trends', '📈', 'Trends', '12 months, 6 months, month by month', ['m12Card', 'm6Card', 'monthTblCard']],
