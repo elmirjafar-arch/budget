@@ -137,6 +137,12 @@ function isAtm_(text) {
   return /(\batm\b|bankomat|na[ğg]d\s*pul|cash\s*withdrawal|pul\s*[çc][ıi]xar)/i.test(text);
 }
 
+// ƏDV (VAT) refunds: the state pays back part of the VAT on receipts to the "ƏDV" card. Not income, not spending —
+// so a refund, or a top-up of the ƏDV card, is left out. Paying with that card still counts as spending.
+function isVat_(text) {
+  return /(^|[^\p{L}])(ədv|edv|vat)($|[^\p{L}])|əlavə dəyər vergisi|elave deyer vergisi/iu.test(String(text || ''));
+}
+
 function isPromo_(text) {
   const t = String(text || '');
   // bank adverts: offers, loans "up to", cards to order, campaigns
@@ -264,6 +270,7 @@ function buildTx_(d, ownCards) {
     if (isReminder_(raw)) return null; // "minimum payment due 15.11" — nothing was paid yet
     const p = parseSms_(raw);
     if (!p) return null;
+    if (isVat_(raw) && p.type !== 'expense') return null; // an ƏDV refund isn't income
     amount = p.amount;
     currency = p.currency;
     type = p.type;
@@ -297,10 +304,11 @@ function skipReason_(d) {
   if (isApproval_(t)) return 'an approval request, not a payment yet';
   if (isReminder_(t)) return 'a reminder, nothing paid yet';
   if (isPromo_(t)) return 'looks like an advert';
+  if (isVat_(t)) { const p = parseSms_(t); if (p && p.type !== 'expense') return 'an ƏDV (VAT) refund, not counted'; }
   return 'no amount found';
 }
 
-const SILENT_REASONS = ['the message was empty', 'a confirmation code, not a payment', 'the payment failed', 'an approval request, not a payment yet', 'a reminder, nothing paid yet', 'looks like an advert'];
+const SILENT_REASONS = ['the message was empty', 'a confirmation code, not a payment', 'the payment failed', 'an approval request, not a payment yet', 'a reminder, nothing paid yet', 'looks like an advert', 'an ƏDV (VAT) refund, not counted'];
 
 const NUM_RE = /^\d+(?:[.,]\d+)?$/;
 
@@ -607,5 +615,5 @@ function itemType_(name, own) {
 }
 
 export {
-  CURRENCY_MAP, DEDUPE_MINUTES, AUTO_SOURCES, REIMB_CAT, LEND_WORDS, PEOPLE, personOf_, ONEOFF_WORDS, SKIP_WORD, merchantKeyword_, clean_, norm_, escape_, money_, snippet_, detectCurrency_, parseAmount_, parseCash_, isAutoNotice_, niceName_, hasSender_, cardsIn_, isCashIn_, isTransferWord_, isAtm_, isPromo_, isFailed_, isApproval_, isReminder_, isOtp_, parseSms_, buildTx_, skipReason_, SILENT_REASONS, NUM_RE, toNum_, near_, parseReceipt_, UNIT_RE, solveColumns_, joinName_, parseItem_, itemKey_, titleCase_, recLine_, mergeReceiptText_, receiptNewLines_, ITEM_TYPES, ITEM_TYPE_RE_, itemType_
+  CURRENCY_MAP, DEDUPE_MINUTES, AUTO_SOURCES, REIMB_CAT, LEND_WORDS, PEOPLE, personOf_, ONEOFF_WORDS, SKIP_WORD, merchantKeyword_, clean_, norm_, escape_, money_, snippet_, detectCurrency_, parseAmount_, parseCash_, isAutoNotice_, niceName_, hasSender_, cardsIn_, isCashIn_, isTransferWord_, isAtm_, isPromo_, isVat_, isFailed_, isApproval_, isReminder_, isOtp_, parseSms_, buildTx_, skipReason_, SILENT_REASONS, NUM_RE, toNum_, near_, parseReceipt_, UNIT_RE, solveColumns_, joinName_, parseItem_, itemKey_, titleCase_, recLine_, mergeReceiptText_, receiptNewLines_, ITEM_TYPES, ITEM_TYPE_RE_, itemType_
 };

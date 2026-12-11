@@ -19,3 +19,14 @@ const REAL = [
 for (const [t, amt, type] of REAL) { const r = push(t); assert.ok(r, 'real payment dropped: ' + t.slice(0, 30)); assert.equal(r.amount, amt); assert.equal(r.type, type); }
 assert.equal(push(REAL[2][0]).merchant, 'ADY', 'the shop of a web payment keeps its name');
 console.log('PROMO: ok —', ADS.length, 'adverts skipped,', REAL.length, 'real payments kept');
+
+// ƏDV (VAT) refunds are neither income nor spending; paying with the ƏDV card still is
+{
+  const R = await import('../readers.js');
+  const B = R.buildTx_ || (R.default && R.default.buildTx_);
+  const vat = ['💸 Transfer: +0.08₼\nCard: EDV **4365\nBalance: 12.51₼', 'EDV\n💸 For 1 receipt (s), 0.08 AZN was refunded to your “ƏDV” card.'];
+  for (const t of vat) if (B({ source: 'push', text: t }, [])) { console.error('VAT refund recorded:', t); process.exit(1); }
+  const pay = B({ source: 'push', text: 'Ödəniş\nKart: EDV **4365\nMəbləğ: 5.20 AZN\nBravo\nBalans: 7.31 AZN' }, []);
+  if (!pay || pay.type !== 'expense') { console.error('paying with the ƏDV card should count', pay); process.exit(1); }
+  console.log('VAT: ok — 2 refunds skipped, ƏDV card payment kept');
+}
