@@ -2,7 +2,9 @@
 // Bank messages, typed cash and shop receipts are read here exactly as in the Google Sheets version.
 /* eslint-disable */
 
-const CURRENCY_MAP = { '₼': 'AZN', '$': 'USD', '€': 'EUR' };
+const CURRENCY_MAP = { '₼': 'AZN', '$': 'USD', '€': 'EUR', '£': 'GBP', '₺': 'TRY', 'TL': 'TRY', '₽': 'RUB', 'РУБ': 'RUB', 'RUR': 'RUB', '₸': 'KZT', '₾': 'GEL', '₴': 'UAH' };
+// currencies a bank message may use, as written (code or sign); the CBAR rate turns them into manat
+const CUR_RE_ = '(AZN|USD|EUR|RUB|RUR|TRY|GBP|GEL|KZT|UAH|AED|CHF|CAD|JPY|CNY|TL|руб|₼|\\$|€|£|₺|₽|₸|₾|₴)';
 
 const DEDUPE_MINUTES = 15; // an Apple Pay tap + its SMS within this window = one payment
 
@@ -64,9 +66,9 @@ function snippet_(t) {
 }
 
 function detectCurrency_(s) {
-  const m = String(s).match(/(AZN|USD|EUR|RUB|TRY|GBP|₼|\$|€)/i);
+  const m = String(s).match(new RegExp(CUR_RE_, 'i'));
   if (!m) return '';
-  return CURRENCY_MAP[m[1]] || m[1].toUpperCase();
+  return CURRENCY_MAP[m[1].toUpperCase()] || CURRENCY_MAP[m[1]] || m[1].toUpperCase();
 }
 
 function parseAmount_(v) {
@@ -186,7 +188,7 @@ function parseSms_(text) {
   if (!text) return null;
   const t = text.replace(/ /g, ' ');
   const NUM = '(?<![\\d.,])(\\d+(?:[.,]\\d{3})*(?:[.,]\\d{1,2})?)';
-  const CUR = '(AZN|USD|EUR|RUB|TRY|GBP|₼|\\$|€)';
+  const CUR = CUR_RE_;
   const found = [];
   let m;
   const after = new RegExp(NUM + '\\s?' + CUR, 'gi');   // 12.50 AZN
@@ -204,19 +206,25 @@ function parseSms_(text) {
   const sign = (t.slice(Math.max(0, hit.index - 2), hit.index).match(/[+\-−]/) || [''])[0];
   const income = sign === '+' ? true
     : (sign === '-' || sign === '−') ? false
-    : /(m[əe]daxil|daxil ol|al[ıi]nd[ıi]|g[əe]ldi|siz[əe] k[öo][çc]|kart[ıi]n[ıi]za|refund|qaytar|incoming|credited|received|you got|sent you|deposited|transfer from|hesab[ıi]n[ıi]za|cashback|зачислен|поступлен|пополнен|получен|перевод от|возврат)/iu.test(t);
+    : /(m[əe]daxil|daxil ol|al[ıi]nd[ıi]|g[əe]ldi|siz[əe] k[öo][çc]|kart[ıi]n[ıi]za|refund|qaytar|incoming|credited|received|you got|sent you|deposited|transfer from|hesab[ıi]n[ıi]za|cashback|зачислен|поступлен|пополнен|получен|перевод от|возврат|gutschrift|eingang|iade|yat[ıi]r[ıi]ld[ıi]|hesab[ıi]n[ıi]za ge[çc]ti)/iu.test(t);
   const merchantMatch = t.match(/(?:merchant|obyekt|yer|terminal|[üu]nvan|ma[ğg]aza|xidm[əe]t|service|al[ıi]c[ıi])\s*[:\-]\s*([^\n,;.]+)/i);
   const cardMatch = t.match(/(?:\*+|x{2,}|•+)\s?(\d{4})/i);
 
   // No "Obyekt:" style label (common in push notifications): take the words right after the amount.
   let merchantGuess = '';
-  if (!merchantMatch) {
-    const afterAmt = t.slice(hit.index).replace(/^[^A-Za-z\u00C0-\u024F\u0259\u018F]*(AZN|USD|EUR|RUB|TRY|GBP|₼|\$|€)?[\s,.:;-]*/i, '');
-    const seg = afterAmt.split(/[\n;]|\.(?=\s|$)|\s(?:balans|qal[ıi]q|balance|m[öo]vcud|available|limit|kart|card|tarix|date)\b/i)[0]
+  // "… at STARBUCKS", "bei REWE Markt", "transaction with X on card …" — a capitalised name after a preposition
+  const prep = !merchantMatch && t.match(/(?:^|\s)(?:at|bei|chez|with|в)\s+([A-ZÀ-ÖØ-ÞƏÜÖĞIŞÇА-Я0-9][^\n,;]*?)(?=\s+(?:on|card|karte|kart|карта|ending|using|via)\b|[,;\n]|\.(?:\s|$)|$)/);
+  if (prep && /[\p{L}]{2,}/u.test(prep[1]) && prep[1].length <= 40) merchantGuess = prep[1].trim();
+  if (!merchantMatch && !merchantGuess) {
+    const afterAmt = t.slice(hit.index).replace(new RegExp('^[^A-Za-z\\u00C0-\\u024F\\u0259\\u018F]*' + CUR_RE_ + '?[\\s,.:;-]*', 'i'), '');
+    let seg = afterAmt.split(/[\n;]|\.(?=\s|$)|,\s*(?:kart|card|karte|карта)|\s(?:balans|qal[ıi]q|balance|m[öo]vcud|available|limit|kart|card|karte|карта|tarix|date|i[şs]lem\p{L}*)(?![\p{L}])/iu)[0]
       .replace(/(?:kart|card)?\s*:?\s*(?:\*+|x{2,}|•+)\s?\d{4}/gi, ' ').replace(/\s+/g, ' ')
       .replace(/^(?:at|in|merchant|obyekt|yer)\b\s*[:\-]?\s*/i, '').replace(/[,\s]+$/, '').trim()
       .replace(/^(?:abb|birbank|kapital ?bank|pa[şs]a ?bank|leobank|xalq ?bank|unibank|rabit[əe]bank)\s+(?=\S)/i, '')
       .replace(/^(?:https?:\/\/)?(?:www\.)?([\w-]+(?:\*[\w-]+)?)\.[a-z]{2,6}(?:\/\S*)?$/i, (m0, n) => n.length <= 3 ? n.toUpperCase() : n);   // a web shop by its name: www.ady.az → ADY, Netflix.com → Netflix
+    // "… məbləğində ödəniş edildi: BAKU METRO" — the name after the last colon; "from SPOTIFY", "tutarında MIGROS" — drop the lead word
+    if (seg.includes(':')) { const aft = seg.slice(seg.lastIndexOf(':') + 1).trim(); if (/[\p{L}]{2,}/u.test(aft)) seg = aft; }   // "Azercell 55:2247035" keeps Azercell
+    seg = seg.replace(/^(?:from|to|at|bei|in|tutar[ıi]nda|m[əe]bl[əe][ğg]ind[əe]|на сумму)\s+/i, '').replace(/^(?:https?:\/\/)?(?:www\.)?([\w-]+)\.[a-z]{2,6}$/i, (m0, n) => n.length <= 3 ? n.toUpperCase() : n);
     if (/[\p{L}]{2,}/u.test(seg) && seg.length <= 40 && !/^(ödəniş|odenis|payment|purchase|alış|alis|m[əe]daxil|m[əe]xaric|refund|qaytarma|ödənildi|odenildi|uğurla|ugurla|icra|paid|successful|credited|debited|deposited|to your|from your|to card|from card|on card)/i.test(seg)) merchantGuess = seg;
   }
 
