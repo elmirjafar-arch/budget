@@ -48,25 +48,16 @@
           "value": "no-cache"
         }
       ]
-    },
-    {
-      "source": "/logo/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=604800, immutable"
-        }
-      ]
     }
   ],
   "rewrites": [
     {
       "source": "/logo/g/:dom",
-      "destination": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://:dom&size=128"
+      "destination": "/api/logo?s=g&d=:dom"
     },
     {
       "source": "/logo/d/:dom",
-      "destination": "https://icons.duckduckgo.com/ip3/:dom.ico"
+      "destination": "/api/logo?s=d&d=:dom"
     }
   ]
 }
