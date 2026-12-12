@@ -66,4 +66,31 @@ select pg_temp.as_user(null);
 select pg_temp.check((select count(*) from transactions) = 0 and (select count(*) from households) = 0, 'signed-out sees nothing');
 reset role;
 select pg_temp.check((select count(*) from transactions where merchant = 'injected') = 0, 'injected payment was refused');
+-- E5/E8: account deletion, feedback, crash reports, public role cannot call family actions
+select pg_temp.as_user(null);
+select pg_temp.must_fail(format('select public.delete_household_data(%L)', current_setting('t.hid_a')), 'signed-out cannot call delete-all-data');
+insert into feedback(kind, message, context) values ('crash', 'TypeError: x is undefined', '{"v":"test"}');
+select pg_temp.check(true, 'signed-out can send an anonymous crash report');
+select pg_temp.must_fail($q$insert into feedback(kind, message) values ('feedback', 'spam')$q$, 'signed-out cannot send feedback');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+insert into feedback(kind, message, user_id) values ('feedback', 'Love it', auth.uid());
+select pg_temp.must_fail('select count(*) from feedback', 'nobody can read feedback back through the app');
+select pg_temp.must_fail($q$insert into feedback(kind, message, user_id) values ('crash', 'x', auth.uid())$q$, 'crash reports cannot carry a user id');
+select pg_temp.must_fail($q$insert into feedback(kind, message, user_id) values ('feedback', 'as Elmir', '00000000-0000-0000-0000-00000000000a')$q$, 'cannot send feedback as someone else');
+-- Parvin deletes her account: the shared family stays with Elmir
+select public.delete_my_account();
+reset role;
+select pg_temp.check(not exists (select 1 from auth.users where email = 'pari@x'), 'Parvin''s sign-in is gone');
+select pg_temp.check((select count(*) from members where household_id = current_setting('t.hid_a')::uuid) = 1, 'Elmir''s family keeps one member');
+select pg_temp.check((select count(*) from transactions where merchant = 'Bravo') = 1, 'shared family payments stay with Elmir');
+select pg_temp.check(not exists (select 1 from ingest_keys where label = 'Pari iPhone'), 'Parvin''s phone key is gone');
+select pg_temp.check(not exists (select 1 from feedback where kind = 'feedback'), 'Parvin''s feedback is gone');
+-- Elmir, now the only member, deletes his account: the whole family goes
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.delete_my_account();
+reset role;
+select pg_temp.check(not exists (select 1 from households where id = current_setting('t.hid_a')::uuid), 'a family with no one left is deleted');
+select pg_temp.check(not exists (select 1 from transactions where merchant = 'Bravo'), 'its payments are deleted');
+select pg_temp.check(exists (select 1 from transactions where merchant = 'Secret shop'), 'other families are untouched');
+select pg_temp.check((select count(*) from feedback where kind = 'crash') = 1, 'anonymous crash reports stay');
 \echo ALL RLS TESTS PASSED

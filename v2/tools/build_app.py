@@ -21,7 +21,8 @@ theme = '<button class="circle press" id="themeBtn"'
 assert theme in out
 out = out.replace(theme, '<button class="circle press" id="famCard" aria-label="Family, phones and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></button>\n    ' + theme, 1)
 out = out.replace('<base target="_top">\n', '')
-head = """<meta name="apple-mobile-web-app-capable" content="yes">
+head = """<meta name="app-version" content="%VER%">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Budget">
@@ -31,7 +32,10 @@ head = """<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/png" href="../../icon-192.png">
 <link rel="modulepreload" href="backend.js">
 <title>Budget</title>"""
-out = out.replace('<title>Budget</title>', head, 1)
+import datetime, subprocess
+try: sha = subprocess.run(['git', '-C', here, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
+except Exception: sha = ''
+out = out.replace('<title>Budget</title>', head.replace('%VER%', datetime.datetime.now(datetime.timezone.utc).strftime('%Y.%m.%d') + ('-' + sha if sha else '')), 1)
 out = out.replace('</body>', """<script type="module" src="ui.js"></script>
 <script>setTimeout(() => { if (!window.V2) document.getElementById('loading').innerHTML = 'Could not start the app<br><small>Check the internet connection, then open it again</small>'; }, 15000);</script>
 <script>

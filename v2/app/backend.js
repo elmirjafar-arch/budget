@@ -41,6 +41,28 @@ function merge(table, rows) {
 }
 const live = (t) => D[t].filter(r => !r.deleted_at);
 
+// ---------------- crash reports (E8) ----------------
+// What went wrong in the app, sent without any user or family id. No payment data: only the error,
+// where in the code it happened, the screen, the app version, language and phone type. At most 5 a session.
+export function appContext() {
+  let lang = 'en'; try { lang = localStorage.getItem('v2-lang') || 'en'; } catch (e) {}
+  const ua = navigator.userAgent || '';
+  return { v: (document.querySelector('meta[name="app-version"]') || {}).content || '', lang, screen: window.__view || 'overview',
+    device: /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'other',
+    os: (ua.match(/OS (\d+)[_.](\d+)/) || ua.match(/Android (\d+)/) || []).slice(1).join('.'), standalone: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches) };
+}
+const sentCrash = new Set();
+export function reportCrash(err, where) {
+  try {
+    if (DEMO || sentCrash.size >= 5 || !navigator.onLine) return;
+    try { if (localStorage.getItem('v2-crash-off') === '1') return; } catch (e) {}
+    const msg = String((err && err.message) || err || 'error').replace(/\d{4,}/g, '#').slice(0, 300);   // long numbers out: no card or phone numbers
+    const stack = String((err && err.stack) || '').split('\n').slice(0, 6).map(l => l.replace(/https?:\/\/[^ )]+\//g, '').replace(/\d{4,}(?![:\d]*\))/g, '#')).join('\n').slice(0, 1200);
+    const key = msg + '|' + stack.split('\n')[1]; if (sentCrash.has(key)) return; sentCrash.add(key);
+    realSb.from('feedback').insert({ kind: 'crash', message: msg, context: Object.assign(appContext(), { where: where || '', stack }) }).then(() => {}, () => {});
+  } catch (e) {}
+}
+
 // ---------------- the sample family ----------------
 // A visitor can look around an invented family before signing up. Everything runs on the phone:
 // the data comes from demo.json (dates moved to "now"), and every change stays in memory — nothing is saved or sent.
@@ -760,6 +782,26 @@ const API = {
     const { error } = await sb.rpc('delete_household_data', { p_household: D.hid });
     if (error) throw error.message;
     try { localStorage.removeItem(STORE); localStorage.removeItem('v2-cache'); } catch (e) {}
+    return true;
+  },
+  // ---- E5: delete my account (sign-in, my phone keys; my family too if I am its only member) ----
+  async apiDeleteAccount(confirmWord) {
+    if (DEMO) throw DEMO_MSG;
+    if (String(confirmWord || '').trim().toUpperCase() !== 'DELETE') throw 'Type DELETE to confirm';
+    const { error } = await sb.rpc('delete_my_account');
+    if (error) throw error.message;
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+    try { ['v2-db', 'v2-cache', 'v2-outbox', 'v2-auth', 'v2-welcomed', 'v2-onboard'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    return true;
+  },
+  // ---- E8: feedback (with who sent it, so we can answer) ----
+  async apiFeedback(message, withDetails, email) {
+    const m = String(message || '').trim(); if (!m) throw 'Type a message first';
+    if (DEMO) return true;
+    const row = { kind: 'feedback', message: m.slice(0, 4000), user_id: D.uid, email: (String(email || '').trim().slice(0, 190)) || null,
+      context: withDetails ? appContext() : {} };
+    const { error } = await sb.from('feedback').insert(row);
+    if (error) throw error.message;
     return true;
   },
   // ---- Export: a CSV file to download ----

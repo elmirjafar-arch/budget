@@ -120,6 +120,21 @@ const srv = http.createServer((q, s) => {
   }
   const chip = await page.$('#reviewChip:not([hidden])');
   if (chip) { await page.click('.tab[data-v="overview"]'); await page.click('#reviewChip'); await page.waitForTimeout(500); assert(await page.$('#v-review:not([hidden])'), 'review opens from the Home chip'); }
+  // E8 feedback + crash reports, E5 delete my account (last: it removes this family)
+  const q = (x) => require('child_process').execSync(`psql -h /tmp -p 5433 -U postgres budget_test -tAc "${x}"`).toString().trim();
+  await call('apiFeedback', 'Love it, but the map is slow', true, 'me@test.az');
+  const fb = q("select kind||'|'||(user_id is not null)::text||'|'||email||'|'||coalesce(context->>'lang', (context#>>'{}')::jsonb->>'lang') from feedback where message like 'Love it%'");
+  assert(fb === 'feedback|true|me@test.az|en', 'feedback arrives, linked to the sender: ' + fb);
+  await page.evaluate(() => window.V2.reportCrash(new Error('boom on card 4169123412341234'), 'test'));
+  await page.evaluate(() => window.V2.reportCrash(new Error('boom on card 4169123412341234'), 'test'));
+  await page.waitForTimeout(800);
+  const cr = q("select count(*)||'|'||max(message)||'|'||bool_and(user_id is null and email is null) from feedback where kind='crash' and message like 'boom%'");
+  assert(cr === '1|boom on card #|true', 'one anonymous crash report, card number masked: ' + cr);
+  const hid = await page.evaluate(() => window.V2.family().hid);
+  await call('apiDeleteAccount', 'DELETE');
+  const left = q(`select (select count(*) from households where id='${hid}')||'|'||(select count(*) from feedback where message like 'Love it%')||'|'||(select count(*) from feedback where kind='crash' and message like 'boom%')`);
+  assert(left === '0|0|1', 'account deleted: family gone, feedback gone, anonymous crash report stays: ' + left);
+  assert(!(await page.evaluate(() => localStorage.getItem('v2-db'))), 'phone copy cleared after deleting the account');
   assert(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); srv.close();
   console.log('\nAPP: all checks passed');

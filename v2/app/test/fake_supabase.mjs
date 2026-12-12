@@ -85,17 +85,18 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'POST') {
       const b = await body(req); const rows = [].concat(b);
-      const upsert = /merge-duplicates/.test(req.headers.prefer || '');
+      const upsert = /merge-duplicates/.test(req.headers.prefer || ''), minimal = !/return=representation/.test(req.headers.prefer || '');
       const out = await asUser(sub, async (t) => {
         const got = [];
         for (const r of rows) {
           const ks = Object.keys(r); const vals = ks.map(k => pgVal(r[k]));
           let q = `insert into ${table} (${ks.map(ident).join(', ')}) values (${ks.map((_, i) => '$' + (i + 1)).join(', ')})`;
           if (upsert && ks.includes('id')) q += ` on conflict (id) do update set ${ks.filter(k => k !== 'id').map(k => ident(k) + ' = excluded.' + ident(k)).join(', ') || 'id = excluded.id'}`;
-          got.push(...await t.unsafe(q + ' returning *', vals));
+          if (minimal) await t.unsafe(q, vals); else got.push(...await t.unsafe(q + ' returning *', vals));
         }
         return got;
       });
+      if (minimal) return send(res, 201);
       return one(out);
     }
     send(res, 405, { message: 'method' });
