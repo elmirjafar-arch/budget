@@ -850,7 +850,8 @@ svg.g { width: 1.1em; height: 1.1em; vertical-align: -.2em; flex: none; display:
 .ic > svg.g { width: 52%; height: 52%; vertical-align: 0; }
 .isl-ic svg.g, .isl-ic svg.g * { stroke: #fff; }
 .rd .ri svg.g, .st-row .ic svg.g { width: 55%; height: 55%; vertical-align: 0; }
-.br > .br-e svg.g { width: 22px; height: 22px; vertical-align: 0; display: block; }
+.br > .br-e { right: auto; width: 28px; height: 28px; display: grid; place-items: center; }
+.br > .br-e svg.g { width: 22px; height: 22px; vertical-align: 0; display: block; margin: 0; }
 /* the sample family (D2) */
 .setup button.link#wDemo { background: color-mix(in srgb, var(--accent) 12%, transparent); padding: 14px; border-radius: var(--r-lg); margin-top: 10px; font-size: var(--fs-lg); }
 #demoBar { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); top: max(8px, env(safe-area-inset-top)); width: min(92vw, 420px); box-sizing: border-box;
