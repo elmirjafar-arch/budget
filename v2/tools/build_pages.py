@@ -47,7 +47,7 @@ for page in C['en'].PAGES:
 function show(x){document.documentElement.lang=x;document.querySelectorAll('article').forEach(function(a){a.hidden=a.dataset.l!==x});document.querySelectorAll('nav.lg a').forEach(function(a){a.classList.toggle('on',a.dataset.l===x)});var h=document.querySelector('article:not([hidden]) h1');document.title=h.textContent+' · %s'}
 document.querySelectorAll('nav.lg a').forEach(function(a){a.onclick=function(e){e.preventDefault();show(a.dataset.l);history.replaceState(null,'','?lang='+a.dataset.l)}});show(l)})();
 </script></body></html>
-""" % (html.escape(C['en'].PAGES[page][0]), APP, html.escape(C['en'].PAGES[page][1][0][1][0].replace('{APP}', APP))[:160], CSS, APP,
+""" % (html.escape(C['en'].PAGES[page][0]), APP, html.escape(C['en'].PAGES[page][1][0][1][0].replace('{APP}', APP).replace('{DEV}', DEV))[:160], CSS, APP,
        ''.join('<a href="?lang=%s" data-l="%s">%s</a>' % (l, l, NAMES[l]) for l in ('en', 'az', 'ru')), '\n'.join(blocks), APP)
     d = os.path.join(root, page); os.makedirs(d, exist_ok=True)
     open(os.path.join(d, 'index.html'), 'w').write(doc); print(page, len(doc))
