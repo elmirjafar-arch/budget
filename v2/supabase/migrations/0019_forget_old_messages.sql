@@ -13,3 +13,19 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function private.forget_old_messages() from public, anon, authenticated;
 select cron.schedule('forget-old-messages', '10 23 * * *', $$select private.forget_old_messages()$$);
+
+-- Places are each person's choice (Settings → Privacy → Save where I pay). When it is off, a location arriving with
+-- their payment is dropped by the database itself, whatever sent it.
+create or replace function private.drop_place_if_off() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.lat is not null and (tg_op = 'INSERT' or old.lat is null)
+     and exists (select 1 from households h where h.id = new.household_id
+                 and coalesce((h.settings -> 'placesOff' ->> coalesce(new.paid_by, ''))::boolean, false)) then
+    new.lat := null; new.lng := null;
+  end if;
+  return new;
+end $$;
+drop trigger if exists drop_place_if_off on public.transactions;
+create trigger drop_place_if_off before insert or update of lat, lng on public.transactions
+  for each row execute function private.drop_place_if_off();
