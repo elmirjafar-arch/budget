@@ -205,6 +205,22 @@ export async function setChallenges(list) {
   if (error) throw (/fetch|network/i.test(error.message) ? 'You\'re offline — try again in a moment' : error.message);
   D.household = Object.assign({}, D.household, data && data.id ? data : {}, { settings: s }); save(); return s.challenges;
 }
+// places of payments: each person decides for their own payments (Settings → Privacy)
+export function placesOn() { const off = getSetting('placesOff') || {}; return !off[D.person]; }
+export async function setPlacesOn(on) {
+  if (DEMO) throw DEMO_MSG;
+  const off = Object.assign({}, getSetting('placesOff') || {}); if (on) delete off[D.person]; else off[D.person] = true;
+  return setSetting('placesOff', off);
+}
+export function myPlacesCount() { return D.transactions.filter(t => t.paid_by === D.person && t.lat != null && !t.deleted_at).length; }
+export async function forgetMyPlaces() {
+  if (DEMO) throw DEMO_MSG;
+  const { error } = await sb.from('transactions').update({ lat: null, lng: null }).eq('household_id', D.hid).eq('paid_by', D.person).not('lat', 'is', null);
+  if (error) throw error.message;
+  D.transactions.forEach(t => { if (t.paid_by === D.person) { t.lat = null; t.lng = null; } }); save();
+  try { localStorage.removeItem('v2-cache'); } catch (e) {}
+  return true;
+}
 // the family's shared shortcut links (iCloud), so a new phone can install them in a tap
 export function familyShortcuts() { return ((D.household && D.household.settings && D.household.settings.shortcuts) || []).filter(x => x && x.link); }
 export async function setFamilyShortcuts(list) {

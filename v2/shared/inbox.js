@@ -109,6 +109,11 @@ async function txView(db, id) {
   return t;
 }
 
+async function placesOff(db, hid, person) {
+  const [h] = await db`select settings->'placesOff' as off from households where id = ${hid}`;
+  return !!(h && h.off && h.off[person || '']);
+}
+
 async function addPayment(ctx, data, src) {
   const { db, k, hid, now, opts } = ctx;
   if (SKIP_WORD.test(String(data.note || '')))
@@ -126,8 +131,9 @@ async function addPayment(ctx, data, src) {
   }
   tx.ts = now;
   // where it happened (the Apple Pay shortcut can send the phone's location): lat/lng, or "40.40, 49.86"
+  // …unless this person turned places off in Settings → Privacy: then it is dropped here and never stored
   const loc = readLocation(data);
-  if (loc) { tx.lat = loc.lat; tx.lng = loc.lng; }
+  if (loc && !(await placesOff(db, hid, k.person))) { tx.lat = loc.lat; tx.lng = loc.lng; }
   // another currency → ₼ at the central bank (CBAR) rate of the day, original kept
   if (tx.currency && tx.currency !== 'AZN' && opts.rate) {
     const rate = await opts.rate(tx.currency, now).catch(() => 0);

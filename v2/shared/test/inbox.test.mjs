@@ -57,6 +57,12 @@ let [locRow] = await sql`select lat, lng from transactions where household_id = 
 ok(locRow && Math.abs(locRow.lat - 40.3777) < 1e-6 && Math.abs(locRow.lng - 49.892) < 1e-6, 'payment location saved');
 at(1); r = await send({ key: A.key, source: 'push', text: 'Ödəniş: -9.40 AZN COFFEE MOFFIE kart *1111' });
 ok(r.result === 'merged', 'bank push merges into the located Apple Pay payment');
+// places turned off in Settings → Privacy: the location is dropped, the payment still recorded
+await sql`update households set settings = settings || '{"placesOff":{"Elmir":true}}'::jsonb where id = ${A.hid}`;
+at(30); r = await send({ key: A.key, source: 'applepay', amount: '4,20 ₼', merchant: 'Kofe Evi', card: 'Birbank_0035', lat: '40.3777', lng: '49.8920' });
+[locRow] = await sql`select lat, lng from transactions where household_id = ${A.hid} and merchant ilike 'kofe evi%'`;
+ok(r.result === 'added' && locRow && locRow.lat == null && locRow.lng == null, 'places off: payment recorded without a place');
+await sql`update households set settings = settings - 'placesOff' where id = ${A.hid}`;
 // moving money between own cards
 at(30); await send({ key: A.key, source: 'push', text: 'Köçürmə: -50.00 AZN kart *1111' });
 at(1); r = await send({ key: A.key, source: 'push', text: 'Mədaxil: +50.00 AZN köçürmə kart *2222' });

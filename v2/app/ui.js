@@ -174,6 +174,7 @@ function shareHowSheet() {
     <b>2.</b> Tap the share button → <b>Copy iCloud Link</b>.<br>
     <b>3.</b> Here: <b>＋ Add a shortcut link</b>, paste it and name it.<br><br>
     On the other phone: Family & shortcuts → <b>Set up shortcuts on this phone</b> → tap <b>Install</b> next to each one. The app copies that phone's key first, so when Shortcuts asks the question they just paste.<br><br>
+    <b>Location is a choice.</b> If your Apple Pay shortcut has <i>Get Current Location</i>, share two versions: <b>Apple Pay</b> without that step (the one most people install) and <b>Apple Pay + map</b> with it. Without location the payment is recorded the same way, it just has no place on the map.<br><br>
     If Setup won't save the question (a known iPhone bug in some iOS 18 versions), share it anyway: on the other phone, open the shortcut once and replace the key in <i>Get contents of URL</i> with theirs.</div>`);
   $('shDone').onclick = openFamily;
 }
