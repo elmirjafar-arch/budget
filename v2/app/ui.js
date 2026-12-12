@@ -125,7 +125,9 @@ async function openFamily() {
 
     <div class="ghead">Your phone's shortcuts</div>
     <div class="form">${keys.filter(k => !k.revoked_at).map(k => `<div class="fr"><span>🔑 ${esc(k.label)}<small style="display:block;color:var(--text-2);font-size:12px">${k.last_used_at ? 'last used ' + new Date(k.last_used_at).toLocaleString() : 'not used yet'}</small></span><button data-revoke="${k.id}" style="margin-left:auto;color:var(--bad);background:none;border:0;font-size:15px">Turn off</button></div>`).join('')}
-      <div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up shortcuts on this phone</div></div>
+      ${ANDROID ? '' : `<div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up shortcuts on this iPhone</div>`}
+      <div class="fr" id="fmAndroid" style="color:var(--accent);cursor:pointer">＋ Set up ${ANDROID ? 'this' : 'an'} Android phone</div>
+      ${ANDROID ? `<div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up an iPhone</div>` : ''}</div>
     <div class="gfoot">Each phone has its own key. A lost phone's key can be turned off here without touching the others.</div>
 
     <div class="ghead">Family shortcuts</div>
@@ -150,6 +152,10 @@ async function openFamily() {
     const label = prompt('Name this phone', 'iPhone'); if (!label) return;
     try { const key = await V2.newShortcutKey(label.trim()); keySheet(key); } catch (x) { toast(x); }
   };
+  $('fmAndroid').onclick = async () => {
+    const label = prompt('Name this phone', 'Android'); if (!label) return;
+    try { const key = await V2.newShortcutKey(label.trim()); androidSheet(key); } catch (x) { toast(x); }
+  };
   $('fmScAdd').onclick = async () => {
     const link = prompt('Paste the iCloud link of the shortcut (https://www.icloud.com/shortcuts/…)'); if (!link) return;
     const name = prompt('What is it called?', 'Apple Pay'); if (!name) return;
@@ -165,6 +171,63 @@ async function openFamily() {
   };
   $('fmImport').onclick = () => importSheet(old);
 }
+// Android: the free MacroDroid app passes the bank apps' notifications to our /android/ address, with this phone's key
+const ANDROID = /Android/i.test(navigator.userAgent);
+const BRIDGE = location.origin + '/android/';
+const AN_TEXT = {
+  en: { h: 'Automatic payments on Android', p: 'A free app, <b>MacroDroid</b>, passes your bank\'s notifications to your budget. Set it up once, in about five minutes.',
+    addr: 'Address', key: 'Your key · shown only now', copy: 'Copy', copied: '✓ Copied', play: 'Open Google Play',
+    steps: ['Install <b>MacroDroid</b> from Google Play.{PLAY}', 'Open MacroDroid → <b>Add Macro</b>. Name it <i>Budget</i>.',
+      '<b>Triggers ＋</b> → search <b>Notification</b> → <b>Notification Received</b>. Pick the apps you pay with: your bank apps and Google Wallet. Content: <b>Any</b>. Allow notification access when Android asks.',
+      '<b>Actions ＋</b> → search <b>HTTP Request</b>. Method <b>POST</b>. URL: paste the <b>Address</b>.',
+      '<b>Content body</b>: type <b>text/plain</b>. Tap the magic text button <b>…</b> → <b>Notification title</b>, new line, then <b>Notification text</b>.',
+      '<b>Header params ＋</b>: name <code>x-budget-key</code> {HDR}, value: paste <b>your key</b>. Save the action, then the macro <b>✓</b>.',
+      'Keep it awake: Android <b>Settings → Apps → MacroDroid → Battery → Unrestricted</b>. On Xiaomi also turn on <b>Autostart</b>.',
+      'Test it: pay something small. Within seconds it is in <b>To review</b>, and this phone shows “last used” in Family &amp; shortcuts.'],
+    note: 'Only the apps you picked are read. One-time codes and passwords are never sent. Messages that aren\'t payments are ignored.' },
+  az: { h: 'Android-də avtomatik ödənişlər', p: 'Pulsuz <b>MacroDroid</b> tətbiqi bankınızın bildirişlərini büdcənizə ötürür. Bir dəfə, təxminən beş dəqiqəyə qurulur.',
+    addr: 'Ünvan', key: 'Açarınız · yalnız indi göstərilir', copy: 'Kopyala', copied: '✓ Kopyalandı', play: 'Google Play-i aç',
+    steps: ['Google Play-dən <b>MacroDroid</b> quraşdırın.{PLAY}', 'MacroDroid-i açın → <b>Add Macro</b>. Adını <i>Budget</i> qoyun.',
+      '<b>Triggers ＋</b> → <b>Notification</b> axtarın → <b>Notification Received</b>. Ödəniş etdiyiniz tətbiqləri seçin: bank tətbiqləri və Google Wallet. Content: <b>Any</b>. Android soruşanda bildirişlərə girişə icazə verin.',
+      '<b>Actions ＋</b> → <b>HTTP Request</b> axtarın. Method <b>POST</b>. URL: <b>Ünvanı</b> yapışdırın.',
+      '<b>Content body</b>: növ <b>text/plain</b>. Magic text düyməsinə <b>…</b> toxunun → <b>Notification title</b>, yeni sətir, sonra <b>Notification text</b>.',
+      '<b>Header params ＋</b>: ad <code>x-budget-key</code> {HDR}, dəyər: <b>açarınızı</b> yapışdırın. Əməliyyatı, sonra makronu saxlayın <b>✓</b>.',
+      'Oyaq qalsın: Android <b>Ayarlar → Tətbiqlər → MacroDroid → Batareya → Məhdudiyyətsiz</b>. Xiaomi-də <b>Autostart</b>-ı da açın.',
+      'Yoxlayın: kiçik bir ödəniş edin. Bir neçə saniyəyə <b>Yoxlanılacaq</b> bölməsində olacaq, bu telefon da Ailə və qısayollar bölməsində “son istifadə” göstərəcək.'],
+    note: 'Yalnız seçdiyiniz tətbiqlər oxunur. Birdəfəlik kodlar və parollar heç vaxt göndərilmir. Ödəniş olmayan mesajlar nəzərə alınmır.' },
+  ru: { h: 'Автоматические платежи на Android', p: 'Бесплатное приложение <b>MacroDroid</b> передаёт уведомления банка в ваш бюджет. Настраивается один раз, минут за пять.',
+    addr: 'Адрес', key: 'Ваш ключ · показан только сейчас', copy: 'Копировать', copied: '✓ Скопировано', play: 'Открыть Google Play',
+    steps: ['Установите <b>MacroDroid</b> из Google Play.{PLAY}', 'Откройте MacroDroid → <b>Add Macro</b>. Назовите <i>Budget</i>.',
+      '<b>Triggers ＋</b> → найдите <b>Notification</b> → <b>Notification Received</b>. Выберите приложения, которыми платите: банковские и Google Wallet. Content: <b>Any</b>. Разрешите доступ к уведомлениям, когда Android спросит.',
+      '<b>Actions ＋</b> → найдите <b>HTTP Request</b>. Method <b>POST</b>. URL: вставьте <b>Адрес</b>.',
+      '<b>Content body</b>: тип <b>text/plain</b>. Нажмите кнопку magic text <b>…</b> → <b>Notification title</b>, новая строка, затем <b>Notification text</b>.',
+      '<b>Header params ＋</b>: имя <code>x-budget-key</code> {HDR}, значение: вставьте <b>ваш ключ</b>. Сохраните действие, затем макрос <b>✓</b>.',
+      'Не давайте ему засыпать: Android <b>Настройки → Приложения → MacroDroid → Батарея → Без ограничений</b>. На Xiaomi также включите <b>Автозапуск</b>.',
+      'Проверьте: оплатите что-нибудь небольшое. Через несколько секунд платёж будет в <b>На проверку</b>, а у этого телефона в «Семья и быстрые команды» появится время последнего использования.'],
+    note: 'Читаются только выбранные приложения. Одноразовые коды и пароли никогда не отправляются. Сообщения, не являющиеся платежами, игнорируются.' },
+};
+function androidSheet(key) {
+  let lang = 'en'; try { lang = localStorage.getItem('v2-lang') || 'en'; } catch (e) {}
+  const T = AN_TEXT[lang] || AN_TEXT.en;
+  const copy = (id) => `<button class="an-copy press" data-copy="${id}">${T.copy}</button>`;
+  const v = { u: BRIDGE, k: key, h: 'x-budget-key' };
+  const play = `<br><a class="an-link" href="https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid" target="_blank" rel="noopener">${T.play}</a>`;
+  window.openSheet(`<div class="navbar"><span></span><div class="nt">Android phone</div><button id="anDone">Done</button></div>
+    <div data-notr>
+    <div class="hp-hero"><span class="hp-ic">🤖</span><h3>${T.h}</h3><p>${T.p}</p></div>
+    <div class="an-card">
+      <div class="an-row"><div><small>${T.addr}</small><code>${esc(BRIDGE)}</code></div>${copy('u')}</div>
+      <div class="an-row"><div><small>${T.key}</small><code>${esc(key)}</code></div>${copy('k')}</div>
+    </div>
+    <ol class="hp-steps">${T.steps.map(x => `<li>${x.replace('{PLAY}', play).replace('{HDR}', copy('h'))}</li>`).join('')}</ol>
+    <div class="note" style="padding:2px 20px 28px;line-height:1.5">${T.note}</div></div>`);
+  $('anDone').onclick = openFamily;
+  $('sheetBody').onclick = (ev) => {
+    const b = ev.target.closest('[data-copy]'); if (!b) return;
+    navigator.clipboard.writeText(v[b.dataset.copy]).then(() => { b.textContent = T.copied; setTimeout(() => { b.textContent = T.copy; }, 1600); }, () => toast('Select the text and copy it'));
+  };
+}
+window.openAndroidSetup = androidSheet;
 // how to share one of your shortcuts so the others get it without your key inside
 function shareHowSheet() {
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Share a shortcut</div><button id="shDone">Done</button></div>
@@ -184,7 +247,7 @@ function invitedSheet(who, code) {
     <div id="ivCode" style="font-size:34px;font-weight:700;letter-spacing:4px;margin:10px 0" class="num">${esc(code)}</div>
     <button id="ivShare" style="padding:12px 20px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:16px">Send to ${esc(who)}</button></div>`);
   $('ivDone').onclick = openFamily;
-  const text = `Join our family budget 💸\n1. Open ${location.origin + location.pathname} (on iPhone: Share → Add to Home Screen)\n2. Create your account\n3. Choose “Someone invited me” and type the code ${code}`;
+  const text = `Join our family budget 💸\n1. Open ${location.origin + location.pathname} (iPhone: Share → Add to Home Screen · Android: ⋮ → Install app)\n2. Create your account\n3. Choose “Someone invited me” and type the code ${code}`;
   $('ivShare').onclick = () => navigator.share ? navigator.share({ text }).catch(() => {}) : navigator.clipboard.writeText(text).then(() => toast('Copied'));
 }
 function keySheet(key) {

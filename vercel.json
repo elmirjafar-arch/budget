@@ -58,6 +58,14 @@
     {
       "source": "/logo/d/:dom",
       "destination": "/api/logo?s=d&d=:dom"
+    },
+    {
+      "source": "/android",
+      "destination": "/api/android"
+    },
+    {
+      "source": "/android/",
+      "destination": "/api/android"
     }
   ]
 }
