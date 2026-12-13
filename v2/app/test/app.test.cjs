@@ -95,7 +95,7 @@ const srv = http.createServer((q, s) => {
 
   // family screen + invite + phone key
   await page.evaluate(() => window.load());
-  await page.click('#famCard');
+  await page.click('#nhAv');
   await page.waitForSelector('#fmInvite');
   await page.click('#fmInvite');
   await page.waitForSelector('#ivShare');
@@ -127,13 +127,23 @@ const srv = http.createServer((q, s) => {
   await page.waitForTimeout(800);
   await page.screenshot({ path: '/tmp/v2_overview.png' });
   for (const v of ['overview', 'trends', 'groceries', 'tx', 'plan']) {
-    if (v === 'groceries') { await page.click('#shopsLink'); await page.waitForTimeout(700); assert(await page.$('#v-groceries:not([hidden])'), 'Groceries & prices opens from Spending'); await page.click('#grocBack'); await page.waitForTimeout(500); assert(await page.$('#v-trends:not([hidden])'), 'back from Groceries goes to Spending'); await page.click('#shopsLink'); await page.waitForTimeout(500); }
+    if (v === 'groceries') { await page.click('#shopsLink'); await page.waitForTimeout(700); assert(await page.$('#v-groceries:not([hidden])'), 'Groceries & prices opens from Spending'); await page.click('#nhBack'); await page.waitForTimeout(500); assert(await page.$('#v-trends:not([hidden])'), 'back from Groceries goes to Spending'); await page.click('#shopsLink'); await page.waitForTimeout(500); }
     else { await page.click('.tab[data-v="' + v + '"]'); await page.waitForTimeout(700); }
     await page.screenshot({ path: '/tmp/v2_tab_' + v + '.png', fullPage: v === 'overview' || v === 'trends' });
   }
   await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(700);
   { const n = await page.$$eval('#dnBub .bb', l => l.length); assert(n >= 3, 'Spending: categories shown as bubbles (' + n + ')');
     await page.click('#dnBub .bb'); await page.waitForTimeout(500); assert(await page.evaluate(() => !!S.dn), 'Spending: tapping the biggest bubble opens that category'); await page.evaluate(() => { S.dn = ''; render(); }); }
+  // the calm headers
+  await page.click('.tab[data-v="tx"]'); await page.waitForTimeout(600);
+  { const all = await page.$$eval('#txList .cell', l => l.length); await page.click('[data-nhk="income"]'); await page.waitForTimeout(500);
+    const inc = await page.$$eval('#txList .end.in', l => l.length), cells = await page.$$eval('#txList .cell', l => l.length);
+    assert(cells > 0 && cells < all && inc === cells, 'Payments: “Income” chip shows only income (' + cells + ' of ' + all + ')'); await page.click('[data-nhk="all"]'); await page.waitForTimeout(400); }
+  await page.click('#nhSearch'); await page.waitForTimeout(300); assert(await page.isVisible('#fQ'), 'Payments: the search button shows search and filters'); await page.click('#nhSearch');
+  await page.click('#nhPer'); await page.waitForTimeout(400); await page.click('[data-pr="year"]'); await page.waitForTimeout(400);
+  assert(await page.evaluate(() => S.range === 'year'), 'the period sheet changes the period'); await page.click('[data-pr="month"]'); await page.waitForTimeout(300); await page.evaluate(() => closeSheet()); await page.waitForTimeout(300);
+  await page.click('.tab[data-v="plan"]'); await page.waitForTimeout(600);
+  assert(await page.isVisible('#ptBud') && await page.isVisible('.pt-week') && (await page.$$('.pt-tools button')).length === 6, 'Plan: budget ring, this week, six tools');
   await page.click('.tab[data-v="overview"]'); await page.waitForTimeout(500);
   await page.click('#trustBtn'); await page.waitForTimeout(500);
   assert((await page.textContent('#sheetBody')).includes('Who can see your money'), 'Home: the trust line opens the privacy promises');
