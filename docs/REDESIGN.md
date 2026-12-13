@@ -31,8 +31,8 @@ Design board (mock-ups, comment there): https://claude.ai/artifact/DyhEVKpkx8ohL
 
 Recommendation given: **C** for families in Azerbaijan (nobody in budgeting looks like it), **A** for a wider market;
 mixing is fine (e.g. C's colours with A's big headlines and tile grid). Dark mode must exist for whichever is chosen.
-All fonts named have Latin Extended (ə ğ ı ö ş ç ü) and Cyrillic should be checked before choosing (Fraunces and
-Unbounded have no Cyrillic → Russian would fall back; prefer fonts with Cyrillic or pick per-language fallbacks).
+Before choosing a font, check it covers Azerbaijani (ə ğ ı ö ş ç ü) **and Cyrillic** for Russian (Google Fonts lists
+the supported scripts per family); if not, pick a matching fallback per language.
 
 ## How to build it
 
