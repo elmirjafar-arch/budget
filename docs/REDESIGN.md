@@ -8,6 +8,14 @@ fonts self-hosted in `v2/app/fonts/` (OFL). Fonts missing a letter are swapped p
 no ə/Ə or Cyrillic → **Geologica** (az, ru); Manrope has no capital Ə → **Onest** (az); DM Sans → **Onest** (ru);
 Fraunces → **Literata** (ru). When a look wins: keep its tokens, delete the others and the switcher.
 
+Round 2 (Elmir: "Midnight has character but looks like apps I've seen a lot — needs its own design"): three looks of
+the app's own, listed first in the switcher with a "New" tag. **Xalça** (`?look=xalca`, dark only): a carpet at night,
+the Home card is a small rug (woven bands, a slowly turning göl medallion), octagon category tiles, Playfair Display.
+**Çek** (`?look=cek`, light + dark): the app is built on receipts, so it looks like one: paper slips with torn edges,
+JetBrains Mono digits, a marker stroke under the total, a rubber stamp for the status, a barcode. **Od** (`?look=od`,
+dark only): land of fire, charcoal with an ember glow breathing from below, tall Oswald numbers filled with flame.
+All three fonts cover ə/Ə and Cyrillic.
+
 Earlier status: direction not chosen yet. Elmir agreed the current look "really looks like an iPhone settings page — no
 character, no signature element". Next step: he picks A, B, C or a mix on the design board; then build.
 

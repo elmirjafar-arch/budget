@@ -1,5 +1,5 @@
 Fonts used by the redesign looks (redesign-looks branch). All are licensed under the SIL Open Font License 1.1.
-Files from Fontsource (npm @fontsource-variable/*): Bricolage Grotesque, Inter, Unbounded, DM Sans, Fraunces, Manrope, Geologica, Onest, Literata.
+Files from Fontsource (npm @fontsource-variable/*): Bricolage Grotesque, Inter, Unbounded, DM Sans, Fraunces, Manrope, Geologica, Onest, Literata, Playfair Display, JetBrains Mono, Oswald.
 
 Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts) DMSans-Italic[opsz,wght].ttf: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)

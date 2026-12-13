@@ -148,6 +148,11 @@ const srv = http.createServer((q, s) => {
   await page.evaluate(() => openSettings()); await page.waitForSelector('#stLook');
   await page.selectOption('#stLook', 'bold'); await page.waitForTimeout(300);
   assert(await lookOf() === 'bold|light|bold', 'looks: Settings → Look switches to Bold colour, back to light');
+  for (const [id, th] of [['xalca', 'dark'], ['cek', 'light'], ['od', 'dark']]) {
+    await page.selectOption('#stLook', id); await page.waitForTimeout(300);
+    assert(await lookOf() === `${id}|${th}|${id}`, `looks: the new ${id} look switches on (${th}): ` + await lookOf());
+    if (id === 'cek') assert(/conic/.test(await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.hero')); return c.maskImage || c.webkitMaskImage; })), 'looks: Çek gives the Home card torn receipt edges');
+  }
   await page.selectOption('#stLook', 'classic'); await page.evaluate(() => closeSheet());
   assert(await lookOf() === 'classic|light|classic', 'looks: back to Classic');
 
