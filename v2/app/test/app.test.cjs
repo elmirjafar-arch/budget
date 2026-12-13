@@ -121,6 +121,9 @@ const srv = http.createServer((q, s) => {
     else { await page.click('.tab[data-v="' + v + '"]'); await page.waitForTimeout(700); }
     await page.screenshot({ path: '/tmp/v2_tab_' + v + '.png', fullPage: v === 'overview' || v === 'trends' });
   }
+  await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(700);
+  { const n = await page.$$eval('#dnBub .bb', l => l.length); assert(n >= 3, 'Spending: categories shown as bubbles (' + n + ')');
+    await page.click('#dnBub .bb'); await page.waitForTimeout(500); assert(await page.evaluate(() => !!S.dn), 'Spending: tapping the biggest bubble opens that category'); await page.evaluate(() => { S.dn = ''; render(); }); }
   await page.click('.tab[data-v="overview"]'); await page.waitForTimeout(500);
   await page.click('#trustBtn'); await page.waitForTimeout(500);
   assert((await page.textContent('#sheetBody')).includes('Who can see your money'), 'Home: the trust line opens the privacy promises');
