@@ -116,8 +116,9 @@ const srv = http.createServer((q, s) => {
   await page.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: '/tmp/v2_overview.png' });
-  for (const v of ['overview', 'trends', 'tx', 'groceries', 'plan']) {
-    await page.click('.tab[data-v="' + v + '"]'); await page.waitForTimeout(700);
+  for (const v of ['overview', 'trends', 'groceries', 'tx', 'plan']) {
+    if (v === 'groceries') { await page.click('#shopsLink'); await page.waitForTimeout(700); assert(await page.$('#v-groceries:not([hidden])'), 'Groceries & prices opens from Spending'); await page.click('#grocBack'); await page.waitForTimeout(500); assert(await page.$('#v-trends:not([hidden])'), 'back from Groceries goes to Spending'); await page.click('#shopsLink'); await page.waitForTimeout(500); }
+    else { await page.click('.tab[data-v="' + v + '"]'); await page.waitForTimeout(700); }
     await page.screenshot({ path: '/tmp/v2_tab_' + v + '.png', fullPage: v === 'overview' || v === 'trends' });
   }
   const chip = await page.$('#reviewChip:not([hidden])');
