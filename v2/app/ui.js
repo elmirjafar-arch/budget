@@ -22,13 +22,13 @@ const ROW = (cat, _bg, t, s, a) => `<div class="wa-row">${catIc(cat)}<div><b>${t
 // each slide shows a small piece of the real app, animated, instead of a picture
 const WELCOME_ = () => [
   ['Every payment, on its own', 'Apple Pay and bank messages land here the moment you pay. No bank login.',
-    `<div class="wa wa-pay"><div class="wa-note"><i>${MARK(22)}</i><div><b>Apple Pay · Bazarstore</b><small>₼23.40 · Groceries</small></div><span>now</span></div>
-     <div class="wa-card">${ROW('Groceries', '', 'Bazarstore', 'Groceries · just now', '−₼23.40')}${ROW('Transport', '', 'Bolt', 'Transport · 9:12', '−₼4.80')}${ROW('Cafes & restaurants', '', 'Gloria Jean\'s', 'Cafes · yesterday', '−₼6.50')}</div></div>`],
+    `<div class="wa wa-pay"><div class="wa-note"><i>${MARK(22)}</i><div><b>Apple Pay · Nar Market</b><small>₼21.60 · Groceries</small></div><span>now</span></div>
+     <div class="wa-card">${ROW('Groceries', '', 'Nar Market', 'Groceries · just now', '−₼21.60')}${ROW('Transport', '', 'Yol Taksi', 'Transport · 9:12', '−₼5.20')}${ROW('Cafes & restaurants', '', 'Dəmlik Kofe', 'Cafes · yesterday', '−₼5.90')}</div></div>`],
   ['One budget for the family', 'Everyone adds from their own phone. You see who paid, for what, live.',
     `<div class="wa wa-fam"><div class="wa-av"><span style="--c:#ff9f0a">L</span><span style="--c:#0a84ff">A</span></div>
-     <div class="wa-card">${ROW('Kids', '', 'Kids · Leyla', 'Toy store · 10:40', '−₼18.00')}${ROW('Car', '', 'Fuel · Ali', 'SOCAR · 8:05', '−₼40.00')}${ROW('Groceries', '', 'Groceries · Leyla', 'Araz · yesterday', '−₼31.20')}</div></div>`],
+     <div class="wa-card">${ROW('Kids', '', 'Kids · Leyla', 'Oyuncaq Diyarı · 10:40', '−₼24.00')}${ROW('Car', '', 'Fuel · Ali', 'Yanacaq 24 · 8:05', '−₼45.00')}${ROW('Groceries', '', 'Groceries · Leyla', 'Səbət · yesterday', '−₼28.70')}</div></div>`],
   ['Every receipt, every item', 'Paste an e-kassa receipt. See what each item costs and what got pricier.',
-    `<div class="wa wa-rc"><div class="wa-card wa-paper"><div class="wa-rch"><b>Bazarstore</b><small>e-kassa · 7 Dec</small></div>
+    `<div class="wa wa-rc"><div class="wa-card wa-paper"><div class="wa-rch"><b>Nar Market</b><small>e-kassa · 7 Dec</small></div>
      <div class="wa-it"><span>Süd 2.5% 1L</span><em class="num">₼2.45</em></div><div class="wa-it up"><span>Yumurta 10 əd.</span><em class="num">₼3.90 <u>▲ ₼0.40</u></em></div>
      <div class="wa-it"><span>Pendir</span><em class="num">₼7.80</em></div><div class="wa-it"><span>Çörək</span><em class="num">₼0.70</em></div><div class="wa-tot"><span>Total</span><em class="num">₼14.85</em></div></div></div>`],
   ['Plan, not just track', 'Budgets close like rings. Bills show before they\'re due. Goals fill like jars.',

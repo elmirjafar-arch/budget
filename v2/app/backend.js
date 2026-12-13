@@ -88,8 +88,8 @@ async function loadDemo() {
 export function demoArrive() {
   if (!DEMO) return;
   const cat = D.categories.find(c => c.name === 'Transport'), sub = cat && D.subcategories.find(x => x.category_id === cat.id && /taxi/i.test(x.name));
-  const r = { id: crypto.randomUUID(), household_id: 'demo', ts: nowIso(), amount: '6.40', type: 'expense', merchant: 'Bolt', category_id: cat ? cat.id : null, subcategory_id: sub ? sub.id : null,
-    category_set_by: 'rule', card: '*2286', source: 'applepay', paid_by: 'Leyla', one_off: false, reviewed: true, tags: [], seq: String(Date.now()), updated_at: nowIso() };
+  const r = { id: crypto.randomUUID(), household_id: 'demo', ts: nowIso(), amount: '5.60', type: 'expense', merchant: 'Yol Taksi', category_id: cat ? cat.id : null, subcategory_id: sub ? sub.id : null,
+    category_set_by: 'rule', card: '*6620', source: 'applepay', paid_by: 'Leyla', one_off: false, reviewed: true, tags: [], seq: String(Date.now()), updated_at: nowIso() };
   D.transactions.push(r); changeCb('transactions', r);
 }
 // the few database calls the screens make, answered from the copy on the phone
