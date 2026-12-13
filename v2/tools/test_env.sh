@@ -4,11 +4,14 @@
 #   sh tools/test_env.sh setup   once: npm install, Chromium, the supabase-js bundle
 #   sh tools/test_env.sh db      start Postgres, rebuild the test database (all migrations + RLS tests), start the fake server
 #   sh tools/test_env.sh all     db, then every test
-# Needs PostgreSQL 16 on the PATH (macOS: brew install postgresql@16 && brew link postgresql@16 --force).
+# Needs PostgreSQL 16: Ubuntu / WSL / cloud: sudo apt-get install -y postgresql (this script finds its binaries);
+# macOS: brew install postgresql@16. Works when run as root too (cloud containers): Postgres then runs as user postgres.
 set -e
 cd "$(dirname "$0")/.."
 export PGHOST=${PGHOST:-/tmp} PGPORT=${PGPORT:-5433}
-PGDIR=.cache/pg
+PGDIR=$(pwd)/.cache/pg
+command -v pg_ctl >/dev/null 2>&1 || for d in /usr/lib/postgresql/*/bin; do [ -x "$d/pg_ctl" ] && PATH="$d:$PATH"; done
+asdb() { if [ "$(id -u)" = 0 ]; then su postgres -c "PATH=$PATH $*"; else sh -c "$*"; fi; }
 setup() {
   npm install
   npx playwright install chromium
@@ -18,8 +21,9 @@ setup() {
 }
 db() {
   if ! psql -h "$PGHOST" -p "$PGPORT" -U postgres -c 'select 1' >/dev/null 2>&1; then
-    if [ ! -d "$PGDIR" ]; then mkdir -p .cache && initdb -D "$PGDIR" -U postgres --auth=trust >/dev/null; fi
-    pg_ctl -D "$PGDIR" -o "-p $PGPORT -k $PGHOST" -l .cache/pg.log start >/dev/null; sleep 2
+    if [ "$(id -u)" = 0 ]; then PGDIR=/tmp/budget-pg; fi   # Postgres won't run as root: keep its files where user postgres can write
+    if [ ! -d "$PGDIR" ]; then mkdir -p "$PGDIR"; [ "$(id -u)" = 0 ] && chown postgres "$PGDIR"; asdb "initdb -D $PGDIR -U postgres --auth=trust" >/dev/null; fi
+    asdb "pg_ctl -D $PGDIR -o '-p $PGPORT -k $PGHOST' -l $PGDIR.log start" >/dev/null; sleep 2
   fi
   pkill -f "node app/test/fake_supabase" 2>/dev/null || true   # it holds connections: the test database can't be dropped while it runs
   sh supabase/tests/run.sh

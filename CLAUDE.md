@@ -46,12 +46,25 @@ node tools/shot.cjs --lang az --eval "openAdd()" --out /tmp/add.png   # screensh
 python3 tools/i18n_add.py new.json   # add az/ru for new English strings; --missing lists gaps
 ```
 
-Needs PostgreSQL 16 on the PATH (`brew install postgresql@16 && brew link postgresql@16 --force`), Node 20+, Python 3.
 Expected results: `ALL RLS TESTS PASSED`, `INBOX: 25 checks passed`, `APP: all checks passed`.
 `app/test/flow.test.cjs` is old and currently fails before any change (a selector it uses is gone) — not a regression.
 
-To look at the app on Elmir's phone before pushing: `cd .. && python3 -m http.server 8000`, then open
-`http://<mac's-LAN-IP>:8000/v2/app/` on the iPhone (same Wi-Fi). Sample family: tap "Look around with a sample family".
+## Where this runs
+
+Elmir uses **Windows** and **Claude Code on his phone** (cloud sessions). Everything here is Linux shell + Python + Node.
+
+- **Cloud session (Claude Code on the web / phone)**: Linux, usually as root. Before the first test run:
+  `apt-get update && apt-get install -y postgresql python3` if Postgres is missing, then `sh tools/test_env.sh setup`.
+  `test_env.sh` finds the Postgres binaries and runs Postgres as user `postgres` when you are root. The cloud network may
+  block `*.supabase.co` and other sites: the tests don't need them (fake Supabase + bundled supabase-js).
+- **Windows PC**: use **WSL2 (Ubuntu)** — `wsl --install`, then inside Ubuntu: `sudo apt-get install -y postgresql
+  python3 nodejs npm git`, clone the repo there, and run Claude Code inside WSL. Plain Windows shells can't run the scripts.
+- **macOS**: `brew install postgresql@16 && brew link postgresql@16 --force`.
+
+**Let Elmir see a change on his phone before it goes live**: push a branch (not `main`). Vercel builds a preview for
+every branch and posts its address on the commit/PR (`budce-git-<branch>-elmir7.vercel.app`). Previews are protected by
+Vercel sign-in, so he opens it in a phone browser where he is signed in to Vercel. Merge to `main` only after he says OK.
+Screenshots (`tools/shot.cjs`) are the quick check you can do yourself; send them to him.
 
 ## Rules — follow every time
 
