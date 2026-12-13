@@ -44,3 +44,7 @@ Apple also requires **Sign in with Apple** if Google sign-in stays in the iPhone
 4. Edge functions use `Access-Control-Allow-Origin: *`.
 5. Possible later: encrypt notes and raw text with a family key (developer couldn't read them) if users ask.
 6. A local lawyer should review the privacy policy and terms (Azerbaijan personal-data law + GDPR) before launch.
+
+
+## Onboarding answers (Dec 2026)
+The five questions before sign-up (goal, who, rough monthly spending, fixed costs, saving goal) are kept only on the phone (localStorage `v2-ob`). When the person creates a family they become ordinary budgets, bills and a goal, and the stored answers are deleted. Nothing new is collected beyond what budgets, bills and goals already hold, so the public privacy page needs no change.

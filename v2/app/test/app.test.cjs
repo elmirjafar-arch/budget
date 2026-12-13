@@ -33,7 +33,17 @@ const srv = http.createServer((q, s) => {
   await page.goto('http://localhost:8123/budget/v2/app/');
   await page.waitForSelector('#wGo', { timeout: 15000 });
   assert(true, 'first visit shows the welcome walkthrough');
-  await page.click('#wIn'); await page.waitForSelector('#lIn', { timeout: 5000 });
+  // onboarding questions before the account
+  await page.click('#wGo'); await page.click('#wGo'); await page.click('#wGo'); await page.click('#wGo'); await page.waitForTimeout(400);
+  await page.evaluate(() => obStart(0)); await page.click('.ob-opt[data-v="save"]'); await page.waitForTimeout(400);
+  await page.click('.ob-opt[data-v="kids"]'); await page.waitForTimeout(400);
+  await page.click('[data-sp="3000"]'); assert((await page.textContent('#obSp')).includes('3,000'), 'onboarding: quick guess sets the monthly spending'); await page.click('#obNext');
+  await page.fill('[data-fx="kg"]', '800'); assert((await page.textContent('#obFxSum')).includes('800'), 'onboarding: fixed costs add up live'); await page.click('#obNext');
+  await page.click('.ob-opt[data-v="trip"]'); await page.fill('#obGAmt', '1200'); await page.click('#obNext');
+  assert((await page.textContent('.ob')).includes('Monthly limits'), 'onboarding: “Your plan” shows limits');
+  await page.click('#obGo'); await page.waitForSelector('#sGo', { timeout: 5000 }); assert(true, 'onboarding leads to creating the account');
+  await page.evaluate(() => localStorage.removeItem('v2-ob'));   // applied separately below, so the rest of the test starts from an empty family
+  await page.click('#sBack'); await page.waitForSelector('#lIn', { timeout: 5000 });
   assert(true, 'sign-in screen shows');
   await page.click('#lNew');
   await page.fill('#sEmail', 'elmir@test.local'); await page.fill('#sPass', 'secret123'); await page.click('#sGo');
@@ -116,10 +126,20 @@ const srv = http.createServer((q, s) => {
   await page.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: '/tmp/v2_overview.png' });
-  for (const v of ['overview', 'trends', 'tx', 'groceries', 'plan']) {
-    await page.click('.tab[data-v="' + v + '"]'); await page.waitForTimeout(700);
+  for (const v of ['overview', 'trends', 'groceries', 'tx', 'plan']) {
+    if (v === 'groceries') { await page.click('#shopsLink'); await page.waitForTimeout(700); assert(await page.$('#v-groceries:not([hidden])'), 'Groceries & prices opens from Spending'); await page.click('#grocBack'); await page.waitForTimeout(500); assert(await page.$('#v-trends:not([hidden])'), 'back from Groceries goes to Spending'); await page.click('#shopsLink'); await page.waitForTimeout(500); }
+    else { await page.click('.tab[data-v="' + v + '"]'); await page.waitForTimeout(700); }
     await page.screenshot({ path: '/tmp/v2_tab_' + v + '.png', fullPage: v === 'overview' || v === 'trends' });
   }
+  await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(700);
+  { const n = await page.$$eval('#dnBub .bb', l => l.length); assert(n >= 3, 'Spending: categories shown as bubbles (' + n + ')');
+    await page.click('#dnBub .bb'); await page.waitForTimeout(500); assert(await page.evaluate(() => !!S.dn), 'Spending: tapping the biggest bubble opens that category'); await page.evaluate(() => { S.dn = ''; render(); }); }
+  await page.click('.tab[data-v="overview"]'); await page.waitForTimeout(500);
+  await page.click('#trustBtn'); await page.waitForTimeout(500);
+  assert((await page.textContent('#sheetBody')).includes('Who can see your money'), 'Home: the trust line opens the privacy promises');
+  await page.evaluate(() => closeSheet()); await page.waitForTimeout(400);
+  await page.click('#addCardBtn'); await page.waitForTimeout(500);
+  assert(await page.$('#sheet.on'), 'Home: “Add a card” opens the card picker'); await page.evaluate(() => closeSheet()); await page.waitForTimeout(400);
   const chip = await page.$('#reviewChip:not([hidden])');
   if (chip) { await page.click('.tab[data-v="overview"]'); await page.click('#reviewChip'); await page.waitForTimeout(500); assert(await page.$('#v-review:not([hidden])'), 'review opens from the Home chip'); }
   // the Add screen: keypad amount, a category picked by hand, yesterday, saved with that category
@@ -129,12 +149,18 @@ const srv = http.createServer((q, s) => {
   await page.evaluate(() => { const b = [...document.querySelectorAll('#aCatWrap [data-cat]')].find(x => x.dataset.cat === 'Groceries'); b.click(); });
   await page.click('[data-p="when"]'); await page.click('[data-when="1"]');
   assert(/7\.40/.test(await page.textContent('#aSave')) && /Groceries/.test(await page.textContent('#aSave')), 'add screen: the button says the amount and the category');
+  assert(await page.textContent('#aGhost') === '', 'add screen: no grey digits left once 7.40 is typed in full');
+  { const lv = await page.$('#aLive:not([hidden])'); if (lv) assert(/left/.test(await lv.textContent()), 'add screen: the budget answers live under the amount'); }
   await page.click('#aSave'); await page.waitForTimeout(1500);
   const added = await page.evaluate(() => { const t = S.data.tx.filter(x => x.amount === 7.4).pop(); return t && { cat: t.cat, what: t.what, days: Math.round((Date.now() - t.ts) / 864e5) }; });
   assert(added && added.cat === 'Groceries' && /parking/i.test(added.what) && added.days === 1, 'add screen: saved as Groceries, yesterday: ' + JSON.stringify(added));
 
   // E8 feedback + crash reports, E5 delete my account (last: it removes this family)
   const q = (x) => require('child_process').execSync(`psql -h ${process.env.PGHOST || '/tmp'} -p ${process.env.PGPORT || 5433} -U postgres budget_test -tAc "${x}"`).toString().trim();
+  // the onboarding answers become budgets, a bill and a goal when a family is created
+  await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
+  { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });
+    assert(r.g > 0 && r.k === 800 && r.goal && r.bill && !r.left, 'onboarding plan applied: budgets, kindergarten bill, trip goal: ' + JSON.stringify(r)); }
   await call('apiFeedback', 'Love it, but the map is slow', true, 'me@test.az');
   const fb = q("select kind||'|'||(user_id is not null)::text||'|'||email||'|'||coalesce(context->>'lang', (context#>>'{}')::jsonb->>'lang') from feedback where message like 'Love it%'");
   assert(fb === 'feedback|true|me@test.az|en', 'feedback arrives, linked to the sender: ' + fb);
