@@ -120,6 +120,17 @@ const srv = http.createServer((q, s) => {
   }
   const chip = await page.$('#reviewChip:not([hidden])');
   if (chip) { await page.click('.tab[data-v="overview"]'); await page.click('#reviewChip'); await page.waitForTimeout(500); assert(await page.$('#v-review:not([hidden])'), 'review opens from the Home chip'); }
+  // the Add screen: keypad amount, a category picked by hand, yesterday, saved with that category
+  await page.evaluate(() => { closeSheet && closeSheet(); openAdd(); }); await page.waitForTimeout(600);
+  for (const k of ['7', '.', '4', '0']) await page.click(`#aPad [data-k="${k}"]`);
+  await page.fill('#aWhat', 'parking zone'); await page.dispatchEvent('#aWhat', 'input');
+  await page.evaluate(() => { const b = [...document.querySelectorAll('#aCatWrap [data-cat]')].find(x => x.dataset.cat === 'Groceries'); b.click(); });
+  await page.click('[data-p="when"]'); await page.click('[data-when="1"]');
+  assert(/7\.40/.test(await page.textContent('#aSave')) && /Groceries/.test(await page.textContent('#aSave')), 'add screen: the button says the amount and the category');
+  await page.click('#aSave'); await page.waitForTimeout(1500);
+  const added = await page.evaluate(() => { const t = S.data.tx.filter(x => x.amount === 7.4).pop(); return t && { cat: t.cat, what: t.what, days: Math.round((Date.now() - t.ts) / 864e5) }; });
+  assert(added && added.cat === 'Groceries' && /parking/i.test(added.what) && added.days === 1, 'add screen: saved as Groceries, yesterday: ' + JSON.stringify(added));
+
   // E8 feedback + crash reports, E5 delete my account (last: it removes this family)
   const q = (x) => require('child_process').execSync(`psql -h /tmp -p 5433 -U postgres budget_test -tAc "${x}"`).toString().trim();
   await call('apiFeedback', 'Love it, but the map is slow', true, 'me@test.az');

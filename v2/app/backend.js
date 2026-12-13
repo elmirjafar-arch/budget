@@ -314,6 +314,12 @@ function rulesNow() {
   return compileRules(live('rules').map(r => ({ keyword: r.keyword, category: (cats.get(r.category_id) || {}).name, subcategory: (subs.get(r.subcategory_id) || {}).name || 'General',
     display_name: r.display_name, kind: (cats.get(r.category_id) || {}).kind, sort: Number(r.sort), tags: r.tags || [], one_off: r.one_off, min_amount: r.min_amount, max_amount: r.max_amount })).filter(r => r.category));
 }
+// what the family's rules would file this under, as you type it (for the Add screen)
+export function ruleCat(text) {
+  const t = String(text || '').trim(); if (t.length < 2) return null;
+  try { const c = classify({ type: 'expense', what: t, merchant: t, amount: 0 }, rulesNow()); return c && !NO_CAT.includes(c.category) && c.category !== 'Uncategorized' ? { cat: c.category, sub: c.subcategory } : null; }
+  catch (e) { return null; }
+}
 // the category the shop rules give each payment (payments a person categorised keep theirs); saves what changed
 async function recategorize(only) {
   const rules = rulesNow();
@@ -423,6 +429,12 @@ const API = {
     const [row] = await put('transactions', { ts: when.toISOString(), amount: tx.amount, type: tx.type, merchant: tx.merchant || null, what: tx.what || null, note: tx.note || null,
       card: tx.card || null, source: tx.source, raw: tx.raw || null, paid_by: byPerson(opts.by), created_by: D.uid });
     await recategorize([row.id]);
+    // a category picked by hand when adding: it wins over the rules
+    const cat = String(opts.cat || '').trim();
+    if (cat && tx.type === 'expense') {
+      const c = await ensureCategory(cat);
+      await patch('transactions', row.id, Object.assign({}, await idsFor(c.name, String(opts.sub || '').trim()), { category_set_by: 'person' }));
+    }
     return rec(byId('transactions').get(row.id));
   },
 
