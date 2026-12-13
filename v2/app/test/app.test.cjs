@@ -136,6 +136,8 @@ const srv = http.createServer((q, s) => {
   await page.evaluate(() => { const b = [...document.querySelectorAll('#aCatWrap [data-cat]')].find(x => x.dataset.cat === 'Groceries'); b.click(); });
   await page.click('[data-p="when"]'); await page.click('[data-when="1"]');
   assert(/7\.40/.test(await page.textContent('#aSave')) && /Groceries/.test(await page.textContent('#aSave')), 'add screen: the button says the amount and the category');
+  assert(await page.textContent('#aGhost') === '', 'add screen: no grey digits left once 7.40 is typed in full');
+  { const lv = await page.$('#aLive:not([hidden])'); if (lv) assert(/left/.test(await lv.textContent()), 'add screen: the budget answers live under the amount'); }
   await page.click('#aSave'); await page.waitForTimeout(1500);
   const added = await page.evaluate(() => { const t = S.data.tx.filter(x => x.amount === 7.4).pop(); return t && { cat: t.cat, what: t.what, days: Math.round((Date.now() - t.ts) / 864e5) }; });
   assert(added && added.cat === 'Groceries' && /parking/i.test(added.what) && added.days === 1, 'add screen: saved as Groceries, yesterday: ' + JSON.stringify(added));
