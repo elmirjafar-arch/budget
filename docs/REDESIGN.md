@@ -1,6 +1,8 @@
 # Redesign + onboarding brief
 
-Status: **direction not chosen yet**. Elmir agreed the current look "really looks like an iPhone settings page — no
+Status: **built and live (Dec 2026)** — glass, ink and lime (accent lime), Inter / Inter Tight self-hosted; board: https://claude.ai/artifact/6CJ5FevrhESZSRDsF7z4om. Onboarding (5 questions + Your plan) is built in `ui.js` (`onboard`, `planScreen`, `applyPlan`). Older notes below.
+
+Previous status: direction not chosen yet. Elmir agreed the current look "really looks like an iPhone settings page — no
 character, no signature element". Next step: he picks A, B, C or a mix on the design board; then build.
 
 Design board (mock-ups, comment there): https://claude.ai/artifact/DyhEVKpkx8ohLtScjmsrqH

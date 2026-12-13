@@ -33,7 +33,17 @@ const srv = http.createServer((q, s) => {
   await page.goto('http://localhost:8123/budget/v2/app/');
   await page.waitForSelector('#wGo', { timeout: 15000 });
   assert(true, 'first visit shows the welcome walkthrough');
-  await page.click('#wIn'); await page.waitForSelector('#lIn', { timeout: 5000 });
+  // onboarding questions before the account
+  await page.click('#wGo'); await page.click('#wGo'); await page.click('#wGo'); await page.click('#wGo'); await page.waitForTimeout(400);
+  await page.evaluate(() => obStart(0)); await page.click('.ob-opt[data-v="save"]'); await page.waitForTimeout(400);
+  await page.click('.ob-opt[data-v="kids"]'); await page.waitForTimeout(400);
+  await page.click('[data-sp="3000"]'); assert((await page.textContent('#obSp')).includes('3,000'), 'onboarding: quick guess sets the monthly spending'); await page.click('#obNext');
+  await page.fill('[data-fx="kg"]', '800'); assert((await page.textContent('#obFxSum')).includes('800'), 'onboarding: fixed costs add up live'); await page.click('#obNext');
+  await page.click('.ob-opt[data-v="trip"]'); await page.fill('#obGAmt', '1200'); await page.click('#obNext');
+  assert((await page.textContent('.ob')).includes('Monthly limits'), 'onboarding: “Your plan” shows limits');
+  await page.click('#obGo'); await page.waitForSelector('#sGo', { timeout: 5000 }); assert(true, 'onboarding leads to creating the account');
+  await page.evaluate(() => localStorage.removeItem('v2-ob'));   // applied separately below, so the rest of the test starts from an empty family
+  await page.click('#sBack'); await page.waitForSelector('#lIn', { timeout: 5000 });
   assert(true, 'sign-in screen shows');
   await page.click('#lNew');
   await page.fill('#sEmail', 'elmir@test.local'); await page.fill('#sPass', 'secret123'); await page.click('#sGo');
@@ -147,6 +157,10 @@ const srv = http.createServer((q, s) => {
 
   // E8 feedback + crash reports, E5 delete my account (last: it removes this family)
   const q = (x) => require('child_process').execSync(`psql -h ${process.env.PGHOST || '/tmp'} -p ${process.env.PGPORT || 5433} -U postgres budget_test -tAc "${x}"`).toString().trim();
+  // the onboarding answers become budgets, a bill and a goal when a family is created
+  await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
+  { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });
+    assert(r.g > 0 && r.k === 800 && r.goal && r.bill && !r.left, 'onboarding plan applied: budgets, kindergarten bill, trip goal: ' + JSON.stringify(r)); }
   await call('apiFeedback', 'Love it, but the map is slow', true, 'me@test.az');
   const fb = q("select kind||'|'||(user_id is not null)::text||'|'||email||'|'||coalesce(context->>'lang', (context#>>'{}')::jsonb->>'lang') from feedback where message like 'Love it%'");
   assert(fb === 'feedback|true|me@test.az|en', 'feedback arrives, linked to the sender: ' + fb);

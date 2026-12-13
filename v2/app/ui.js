@@ -42,15 +42,95 @@ function welcomeScreen() {
   const WELCOME = WELCOME_();
   screen(`<div class="wel">${BRAND}<div class="wel-track" id="wTrack">${WELCOME.map(([t, d, art], i) => `<div class="wel-sl${i ? '' : ' on'}"><div class="wel-art">${art}</div><h2>${t}</h2><p>${d}</p></div>`).join('')}</div>
     <div class="wel-foot"><div class="wel-dots" id="wDots">${WELCOME.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
-    <button id="wGo">Next</button><button class="link" id="wIn">I already have an account</button></div></div>`);
+    <button id="wGo">Next</button><button class="link" id="wIn">I already have an account</button><div class="wel-trust">No bank login · Only your family sees it · Data in the EU</div></div></div>`);
   const tr = $('wTrack'), dots = [...$('wDots').children], go = $('wGo'), sl = [...tr.children];
   const at = () => Math.round(tr.scrollLeft / tr.clientWidth);
   const paint = () => { const i = at(); dots.forEach((d, j) => d.classList.toggle('on', j === i)); sl.forEach((d, j) => d.classList.toggle('on', j === i)); go.textContent = i === WELCOME.length - 1 ? 'Create an account' : 'Next'; };
   tr.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
   const done = () => { try { localStorage.setItem('v2-welcomed', '1'); } catch (e) {} };
-  go.onclick = () => { const i = at(); if (i < WELCOME.length - 1) tr.scrollTo({ left: (i + 1) * tr.clientWidth, behavior: 'smooth' }); else { done(); signUpScreen(); } };
+  go.onclick = () => { const i = at(); if (i < WELCOME.length - 1) tr.scrollTo({ left: (i + 1) * tr.clientWidth, behavior: 'smooth' }); else { done(); onboard(0); } };
   $('wIn').onclick = () => { done(); loginScreen(); };
   if (window.startDemo) { const d = document.createElement('button'); d.className = 'link'; d.id = 'wDemo'; d.textContent = 'Look around with a sample family'; $('wIn').before(d); d.onclick = () => window.startDemo(); }
+}
+
+// ---------- onboarding: five quick questions before the account (kept on this phone, applied when the family is made) ----------
+const OB_KEY = 'v2-ob';
+const obGet = () => { try { return JSON.parse(localStorage.getItem(OB_KEY)) || {}; } catch (e) { return {}; } };
+const obSet = (o) => { try { localStorage.setItem(OB_KEY, JSON.stringify(o)); } catch (e) {} };
+const AZN = (v) => '₼' + Math.round(v).toLocaleString('en-US');
+const OB_FIXED = [['rent', 'Rent or mortgage', 'Rent', 'Fixed'], ['kg', 'Kindergarten', 'Childcare', 'Fixed'], ['car', 'Car loan or leasing', 'Debt repayment', 'Repayment'], ['loan', 'Loan or taksit', 'Debt repayment', 'Repayment'], ['net', 'Internet & phone', 'Phone & internet', 'Fixed']];
+const OB_GOALS = [['rainy', '☔', 'Rainy-day fund'], ['car', '🚗', 'A car'], ['trip', '✈️', 'Summer trip'], ['home', '🏡', 'A home'], ['none', '—', 'Not now']];
+function planOf(o) {
+  const B = Number(o.spend) || 2400;
+  const fixed = OB_FIXED.filter(f => o.fixed && Number(o.fixed[f[0]]) > 0).map(f => ({ key: f[0], name: f[1], cat: f[2], type: f[3], amount: Number(o.fixed[f[0]]) }));
+  const F = fixed.reduce((a, f) => a + f.amount, 0);
+  const g = o.goal && o.goal !== 'none' && Number(o.goalAmt) > 0 ? { name: (OB_GOALS.find(x => x[0] === o.goal) || [, , 'Goal'])[2], amount: Number(o.goalAmt), months: Number(o.goalMonths) || 12 } : null;
+  const S = g ? Math.round(g.amount / g.months) : 0;
+  const flex = Math.max(0, B - F - S);
+  const shares = [['Groceries', .45], ['Cafes & restaurants', .15], ['Transport', .13], [o.who === 'kids' ? 'Kids' : 'Shopping', .13]];
+  return { B, fixed, F, goal: g, S, flex, perDay: flex / 30.4, limits: shares.map(([cat, k]) => ({ cat, amount: Math.round(flex * k / 10) * 10 })) };
+}
+function obHead(i, n) {
+  return `<div class="ob-top"><button class="ob-back" id="obBack" aria-label="Back">‹</button><div class="ob-prog">${Array.from({ length: n }, (_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><button class="link ob-skip" id="obSkip">Skip</button></div>`;
+}
+function onboard(i) {
+  const o = obGet(), N = 5, go = (k) => k < N ? onboard(k) : planScreen(), save = () => obSet(o);
+  const choice = (key, opts, sub) => `<div class="ob-ch">${opts.map(([v, e, t, d]) => `<button class="ob-opt ${o[key] === v ? 'on' : ''}" data-v="${v}"><span class="ob-e">${e}</span><span class="ob-t"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span></button>`).join('')}</div>`;
+  let body = '';
+  if (i === 0) body = `<div class="ob-k"><span>1 / 5</span> · <span>it takes a minute</span></div><h2>What do you want most from it?</h2>` + choice('want', [['see', '👀', 'See where money goes', 'Every payment, sorted on its own'], ['less', '📉', 'Spend less', 'Warnings before, not after'], ['save', '🎯', 'Save for something', 'A car, a trip, a rainy-day fund'], ['loan', '🏦', 'Pay off a loan or taksit', 'A plan and the date it ends'], ['share', '👫', 'Share money with my partner', 'One budget, both phones']]);
+  if (i === 1) body = `<div class="ob-k">2 / 5</div><h2>Who's in this budget?</h2>` + choice('who', [['me', '🙂', 'Just me'], ['two', '👫', 'Me and my partner'], ['kids', '👨‍👩‍👧', 'Family with kids'], ['more', '🏠', 'Others too']]);
+  if (i === 2) { const v = Number(o.spend) || 2400;
+    body = `<div class="ob-k">3 / 5</div><h2>About how much does your family spend a month?</h2>
+      <div class="ob-big num" id="obSp">${AZN(v)}</div><div class="ob-sub" id="obSpD"></div>
+      <input type="range" class="ob-ruler" id="obRange" min="500" max="6000" step="50" value="${v}" aria-label="Monthly spending">
+      <div class="ob-chips">${[1500, 2000, 3000, 4000].map(x => `<button class="ob-chip" data-sp="${x}">${AZN(x)}</button>`).join('')}</div>
+      <p class="ob-note">A rough number is fine: after a month the app knows the real one.</p><button id="obNext">Continue</button>`; }
+  if (i === 3) body = `<div class="ob-k">4 / 5</div><h2>What do you pay every month?</h2><p>Tick what you have and type about how much.</p>
+      <div class="ob-fixed">${OB_FIXED.map(([k, t]) => `<label class="ob-fx"><span>${t}</span><input type="number" inputmode="decimal" min="0" placeholder="₼" data-fx="${k}" value="${o.fixed && o.fixed[k] ? o.fixed[k] : ''}"></label>`).join('')}</div>
+      <div class="ob-sub" id="obFxSum"></div><button id="obNext">Continue</button>`;
+  if (i === 4) body = `<div class="ob-k">5 / 5</div><h2>Saving for something?</h2>` + choice('goal', OB_GOALS.map(([v, e, t]) => [v, e, t]))
+      + `<div class="ob-goal" id="obGoal" ${o.goal && o.goal !== 'none' ? '' : 'hidden'}><label class="ob-fx"><span>How much</span><input type="number" inputmode="decimal" min="0" placeholder="₼" id="obGAmt" value="${o.goalAmt || ''}"></label>
+        <label class="ob-fx"><span>By when</span><select id="obGMo">${[[6, 'In 6 months'], [12, 'In a year'], [24, 'In 2 years']].map(([m, t]) => `<option value="${m}" ${Number(o.goalMonths || 12) === m ? 'selected' : ''}>${t}</option>`).join('')}</select></label><div class="ob-sub" id="obGS"></div></div>
+      <button id="obNext">See my plan</button>`;
+  screen(`<div class="ob">${obHead(i, N)}${body}</div>`);
+  $('obBack').onclick = () => i ? onboard(i - 1) : welcomeScreen();
+  $('obSkip').onclick = () => { save(); signUpScreen(); };
+  document.querySelectorAll('.ob-opt').forEach(b => b.onclick = () => { const key = i === 0 ? 'want' : i === 1 ? 'who' : 'goal'; o[key] = b.dataset.v; save();
+    document.querySelectorAll('.ob-opt').forEach(x => x.classList.toggle('on', x === b));
+    if (i < 4) setTimeout(() => go(i + 1), 180); else { $('obGoal').hidden = o.goal === 'none'; if (o.goal === 'none') setTimeout(() => go(5), 180); } });
+  if (i === 2) { const paint = () => { const v = Number($('obRange').value); o.spend = v; save(); $('obSp').textContent = AZN(v); $('obSpD').innerHTML = `<span>≈ ${AZN(v / 30.4)}</span><span>a day</span>`; };
+    $('obRange').oninput = paint; document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { $('obRange').value = b.dataset.sp; paint(); }); paint(); }
+  if (i === 3) { const paint = () => { o.fixed = {}; document.querySelectorAll('[data-fx]').forEach(x => { if (Number(x.value) > 0) o.fixed[x.dataset.fx] = Number(x.value); }); save();
+      const F = Object.values(o.fixed).reduce((a, b) => a + b, 0); $('obFxSum').innerHTML = F ? `<span>${AZN(F)}</span><span>a month is already spoken for</span>` : ''; };
+    document.querySelectorAll('[data-fx]').forEach(x => x.oninput = paint); paint(); }
+  if (i === 4) { const paint = () => { o.goalAmt = Number($('obGAmt').value) || 0; o.goalMonths = Number($('obGMo').value); save(); $('obGS').innerHTML = o.goalAmt ? `<span>≈ ${AZN(o.goalAmt / o.goalMonths)}</span><span>a month</span>` : ''; };
+    $('obGAmt').oninput = paint; $('obGMo').onchange = paint; paint(); }
+  if ($('obNext')) $('obNext').onclick = () => go(i + 1);
+}
+function planScreen() {
+  const o = obGet(), P = planOf(o); o.done = true; obSet(o);
+  screen(`<div class="ob">${obHead(4, 5)}<div class="ob-k">Your plan</div>
+    <div class="ob-big num">${AZN(P.perDay)}</div><div class="ob-sub">safe to spend a day</div>
+    <div class="ob-chips"><span class="ob-chip"><span>${AZN(P.B)}</span><span>budget</span></span>${P.F ? `<span class="ob-chip"><span>${AZN(P.F)}</span><span>fixed</span></span>` : ''}${P.S ? `<span class="ob-chip"><span>${AZN(P.S)}</span><span>to savings</span></span>` : ''}</div>
+    <div class="ob-card"><b>Monthly limits</b>${P.limits.map(l => `<div class="ob-lim"><span>${l.cat}</span><b class="num">${AZN(l.amount)}</b></div>`).join('')}
+      ${P.goal ? `<div class="ob-lim"><span>🎯 ${esc(P.goal.name)}</span><b class="num"><span>${AZN(P.S)}</span><small>a month</small></b></div>` : ''}</div>
+    <p class="ob-note">Split the way families usually spend. Change any limit later in Plan.</p>
+    <button id="obGo">Looks good — create my account</button></div>`);
+  $('obBack').onclick = () => onboard(4); $('obSkip').onclick = () => signUpScreen(); $('obGo').onclick = () => signUpScreen();
+}
+window.obStart = onboard; window.obPlan = planScreen; window.obApply = () => applyPlan();   // used by tests and screenshots
+// after “I'm the first one”: turn the answers into budgets, bills and a goal (never blocks starting the family)
+async function applyPlan() {
+  const o = obGet(); if (!o.done) return;
+  try {
+    const P = planOf(o), by = {};
+    P.limits.forEach(l => { by[l.cat] = { cat: l.cat, amount: l.amount, type: 'Flexible' }; });
+    P.fixed.forEach(f => { by[f.cat] = { cat: f.cat, amount: ((by[f.cat] && by[f.cat].type !== 'Flexible') ? by[f.cat].amount : 0) + f.amount, type: f.type }; });
+    await V2.call('apiSaveBudget', [Object.values(by)]);
+    if (P.goal) await V2.call('apiSaveGoal', [{ name: P.goal.name, kind: 'Goal', amount: P.goal.amount, due: Date.now() + P.goal.months * 30.4 * 864e5 }]);
+    if (P.fixed.length) await V2.setBillSettings(P.fixed.map((f, k) => ({ id: String(Date.now() + k), name: f.name, amount: f.amount, day: 1, cat: f.cat, match: '' })));
+    localStorage.removeItem(OB_KEY);
+  } catch (e) { console.warn('plan not applied', e); }
 }
 const GOOGLE_BTN = `<button id="gIn" class="gbtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="or"><span>or with email</span></div>`;
 function loginScreen(msg) {
@@ -99,7 +179,7 @@ function familyScreen(mode) {
       <label>Your name</label><input id="fPerson" placeholder="e.g. Sam" autocomplete="given-name">
       <button id="fNew">Create the family budget</button>
       <div class="auth-foot"><button class="link" id="fBack">‹ Back</button></div></div>`);
-    $('fNew').onclick = async () => { const n = $('fPerson').value.trim(); if (!n) return toast('Type your name'); try { await V2.createFamily('My family', n); flag('new'); boot(); } catch (x) { toast(x); } };
+    $('fNew').onclick = async () => { const n = $('fPerson').value.trim(); if (!n) return toast('Type your name'); try { await V2.createFamily('My family', n); await applyPlan(); flag('new'); boot(); } catch (x) { toast(x); } };
   } else {
     screen(`<div class="auth">${STEPS(2)}<h2>Join your family</h2><p>Type the code from their message. It works once, for 7 days.</p>
       <label>Invite code</label><input id="fCode" autocapitalize="characters" autocorrect="off" placeholder="8 letters and digits" style="letter-spacing:3px;font-weight:600">
