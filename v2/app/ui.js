@@ -196,6 +196,7 @@ async function openFamily() {
   const keys = await V2.myKeys().catch(() => []);
   const old = V2.oldSheetConfig();
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Family & shortcuts</div><button id="fmDone">Done</button></div>
+    <div class="fm-quick"><button id="fmSpot">🔍<span>Search</span></button><button id="fmRc">🧾<span>Receipt</span></button><button id="fmTheme">🌓<span>Light / dark</span></button><button id="fmSync">↻<span>Refresh</span></button></div>
     <div class="form" style="margin-top:14px"><div class="fr" id="fmSettings" style="cursor:pointer"><span>⚙️ Settings</span><span style="margin-left:auto;color:var(--text-2);font-size:14px">cards, categories, shop rules</span></div>
       <div class="fr" id="fmHelp" style="cursor:pointer"><span>❓ Help & FAQ</span><span style="margin-left:auto;color:var(--text-2);font-size:14px">how-tos, tour</span></div></div>
     <div class="ghead">Family</div>
@@ -221,6 +222,7 @@ async function openFamily() {
 
     <div class="form" style="margin-top:22px"><div class="fr danger" id="fmOut">Sign out</div></div>`);
   $('fmDone').onclick = window.closeSheet;
+  [['fmSpot', 'spotBtn'], ['fmRc', 'rcBtn'], ['fmTheme', 'themeBtn'], ['fmSync', 'reload']].forEach(([a, b]) => { $(a).onclick = () => { if (b !== 'themeBtn') window.closeSheet(); setTimeout(() => $(b).click(), b === 'themeBtn' ? 0 : 280); }; });
   $('fmSettings').onclick = () => window.openSettings();
   $('fmHelp').onclick = () => window.openHelp();
   $('fmOut').onclick = () => V2.signOut();
