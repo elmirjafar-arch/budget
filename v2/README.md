@@ -11,12 +11,12 @@ Built next to the current app (the files one folder up keep working unchanged).
 
 ## Tests
 ```
-npm install
-sh supabase/tests/run.sh                                   # database + family access rules (local Postgres)
-PGHOST=/tmp PGPORT=5433 node shared/test/inbox.test.mjs     # the inbox end to end
-GS=../expense_tracker.gs DATA=<your export folder> node shared/test/same_as_sheets.test.mjs
+sh tools/test_env.sh setup     # once: npm install, Chromium, offline supabase-js bundle
+sh tools/test_env.sh all       # local Postgres, database + family access rules, shared tests, the app in a browser
+GS=../expense_tracker.gs DATA=<your export folder> node shared/test/same_as_sheets.test.mjs   # optional, private data
 ```
-Your own exported data is only read from a folder outside this repo; it is never committed.
+Your own exported data is only read from a folder outside this repo; it is never committed. The app test uses the
+invented demo family in `app/test/fixtures/` unless `DATA=` points elsewhere.
 
 ## After changing the Apps Script
 ```
@@ -24,10 +24,6 @@ node tools/extract_readers.cjs path/to/expense_tracker.gs && node tools/gen_seed
 ```
 
 ## The app (`v2/app/`)
-Same screens as the current app (built from `App.html` by `tools/build_app.py`), with a new data layer:
-`backend.js` keeps the family's data on the phone, syncs with the database and receives new payments live;
-`ui.js` adds sign-in, family invites, the phone's shortcut key and the history import.
-Open it at `https://elmirjafar-arch.github.io/budget/v2/app/`.
-
-Test in a browser against the local database: `node app/test/fake_supabase.mjs 8124 &` then
-`REPO=.. DATA=<export folder> SB=<supabase-js esm bundle> node app/test/app.test.cjs`.
+Built from `app/src/App.html` by `tools/build_app.py`. `backend.js` keeps the family's data on the phone, syncs with
+the database and receives new payments live; `ui.js` adds sign-in, family invites, phone keys and the Android guide.
+Live at https://budceaz.vercel.app. See `../CLAUDE.md` for how everything fits together and the working rules.

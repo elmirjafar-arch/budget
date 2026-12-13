@@ -1,0 +1,46 @@
+# Privacy & security — decisions and facts
+
+Full review (audit, how to manage users' expectations, App Store / Google Play answers):
+https://claude.ai/artifact/DR4gASeM9tbvpF8YPnCneV. Public pages: `/privacy/`, `/terms/`, `/support/`, `/delete-account/`
+(source `v2/site/content_{en,az,ru}.py`, build `v2/tools/build_pages.py`). Change the page in the same commit as any
+feature that changes what is collected or who sees it.
+
+## What is true today (the public promises)
+
+- Families are isolated by row-level security on every table (tested in `supabase/tests/rls_test.sql`).
+- Data in Supabase, Frankfurt (EU); HTTPS only; security headers on every page (`vercel.json`).
+- No ads, no trackers, no analytics, nothing sold. Third parties: Supabase, Vercel, jsDelivr (supabase-js, tesseract,
+  leaflet), OpenStreetMap tiles, Google / DuckDuckGo icon services **through our `/logo/` proxy** (they never see users).
+- The developer can technically read the database (to run the service) and says so honestly; never claim "even we
+  can't see it" unless end-to-end encryption is built.
+- Shortcut keys: 192-bit random, stored only as SHA-256.
+- **Places**: only if the person installs the Apple Pay + map shortcut; *Save where I pay* off → the database trigger
+  `drop_place_if_off` drops it; *Forget my places* erases saved ones.
+- **Raw bank message text** deleted 90 days after the payment (nightly `forget-old-messages`); ignored messages and
+  crash reports too.
+- **Android bridge** (`api/android.js`) never forwards one-time codes or passwords.
+- **Crash reports**: no user, family or payment data; long numbers masked; max 5 a session; can be switched off.
+- **Feedback**: linked to the account so it can be answered; table is write-only from the app.
+- **Delete my account**: in Settings → Your data, and `/delete-account/` (Google Play needs the web route). If the
+  person is the family's only member the whole family is deleted; otherwise shared records stay with the family.
+
+## Store answers (summary — the review doc has the tables)
+
+Apple privacy label: Tracking **No**. Collected, linked, for App Functionality: email, name, other financial info,
+payment info (card last 4), precise location (optional), customer support (feedback), other user content (notes,
+receipts, raw message text), user ID. Crash data: collected, **not** linked.
+
+Google Play Data safety: encrypted in transit **Yes**; deletion **Yes** (in app + web URL); shared **No** (service
+providers don't count). If the Android app ever reads SMS itself, Google's SMS permission rules apply — prefer the
+notification route.
+
+Apple also requires **Sign in with Apple** if Google sign-in stays in the iPhone app (guideline 4.8) — build with E6.
+
+## Open risks / to-dos
+
+1. Self-host the three jsDelivr libraries (supply chain, IP exposure).
+2. Widget accepts the key in the URL query string → move to a header.
+3. Leaked-password protection off in Supabase Auth (Elmir to switch on).
+4. Edge functions use `Access-Control-Allow-Origin: *`.
+5. Possible later: encrypt notes and raw text with a family key (developer couldn't read them) if users ask.
+6. A local lawyer should review the privacy policy and terms (Azerbaijan personal-data law + GDPR) before launch.

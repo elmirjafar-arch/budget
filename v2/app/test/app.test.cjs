@@ -1,8 +1,10 @@
 // End-to-end test of the v2 app in a real browser (Chromium) against the local database through fake_supabase.mjs.
-//   REPO=path/to/budget DATA=folder-with-sheets_full.json SB=path/to/supabase.esm.js node v2/app/test/app.test.cjs
+//   sh v2/tools/test_env.sh && node v2/app/test/app.test.cjs   (defaults: the repo, the invented demo family, .cache/supabase.esm.js)
+//   REPO=… DATA=folder-with-sheets_full.json SB=… override them
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const REPO = process.env.REPO, DATA = process.env.DATA, SB = process.env.SB;
+const REPO = process.env.REPO || path.resolve(__dirname, '../../..'), SB = process.env.SB || path.resolve(__dirname, '../../.cache/supabase.esm.js');
+const DATA_FILE = process.env.DATA ? process.env.DATA + '/sheets_full.json' : path.resolve(__dirname, 'fixtures/demo_sheets_full.json');
 const assert = (c, m) => { if (!c) throw new Error('FAILED: ' + m); console.log('ok ', m); };
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 const srv = http.createServer((q, s) => {
@@ -25,7 +27,7 @@ const srv = http.createServer((q, s) => {
     const resp = await r.fetch({ url: u });
     r.fulfill({ response: resp });
   });
-  const sheets = JSON.parse(fs.readFileSync(DATA + '/sheets_full.json', 'utf8'));
+  const sheets = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
   await page.route('https://script.google.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, result: { version: 'v28', categoriesV2: true, tabs: sheets } }) }));
 
   await page.goto('http://localhost:8123/budget/v2/app/');
@@ -132,7 +134,7 @@ const srv = http.createServer((q, s) => {
   assert(added && added.cat === 'Groceries' && /parking/i.test(added.what) && added.days === 1, 'add screen: saved as Groceries, yesterday: ' + JSON.stringify(added));
 
   // E8 feedback + crash reports, E5 delete my account (last: it removes this family)
-  const q = (x) => require('child_process').execSync(`psql -h /tmp -p 5433 -U postgres budget_test -tAc "${x}"`).toString().trim();
+  const q = (x) => require('child_process').execSync(`psql -h ${process.env.PGHOST || '/tmp'} -p ${process.env.PGPORT || 5433} -U postgres budget_test -tAc "${x}"`).toString().trim();
   await call('apiFeedback', 'Love it, but the map is slow', true, 'me@test.az');
   const fb = q("select kind||'|'||(user_id is not null)::text||'|'||email||'|'||coalesce(context->>'lang', (context#>>'{}')::jsonb->>'lang') from feedback where message like 'Love it%'");
   assert(fb === 'feedback|true|me@test.az|en', 'feedback arrives, linked to the sender: ' + fb);

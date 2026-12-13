@@ -3,9 +3,20 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "setup": "sh tools/test_env.sh setup",
+    "db": "sh tools/test_env.sh db",
+    "test": "sh tools/test_env.sh all",
     "test:db": "sh supabase/tests/run.sh",
     "test:inbox": "node shared/test/inbox.test.mjs",
+    "test:app": "node app/test/app.test.cjs",
+    "build": "python3 tools/build_app.py && python3 tools/build_pages.py",
+    "shot": "node tools/shot.cjs",
     "sync": "sh tools/sync_shared.sh"
   },
-  "devDependencies": { "postgres": "3.4.5" }
+  "devDependencies": {
+    "postgres": "3.4.5",
+    "playwright": "1.63.0",
+    "@supabase/supabase-js": "2.49.1",
+    "esbuild": "0.24.2"
+  }
 }
