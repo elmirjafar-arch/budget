@@ -6,7 +6,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const REPO = process.env.REPO || path.resolve(__dirname, '../../..'), SB = process.env.SB || path.resolve(__dirname, '../../.cache/supabase.esm.js');
 const DATA_FILE = process.env.DATA ? process.env.DATA + '/sheets_full.json' : path.resolve(__dirname, 'fixtures/demo_sheets_full.json');
 const assert = (c, m) => { if (!c) throw new Error('FAILED: ' + m); console.log('ok ', m); };
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, s) => {
   const p = path.join(REPO, decodeURIComponent(q.url.split('?')[0]).replace(/^\/budget\//, '/').replace(/\/$/, '/index.html'));
   fs.readFile(p, (e, b) => { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'text/plain' }); s.end(b); });
@@ -132,6 +132,24 @@ const srv = http.createServer((q, s) => {
   await page.click('#aSave'); await page.waitForTimeout(1500);
   const added = await page.evaluate(() => { const t = S.data.tx.filter(x => x.amount === 7.4).pop(); return t && { cat: t.cat, what: t.what, days: Math.round((Date.now() - t.ts) / 864e5) }; });
   assert(added && added.cat === 'Groceries' && /parking/i.test(added.what) && added.days === 1, 'add screen: saved as Groceries, yesterday: ' + JSON.stringify(added));
+
+  // redesign looks: the pill opens the switcher, a tap changes <html data-look>, the choice survives a reload,
+  // ?look= opens a look and remembers it, Midnight is always dark, Settings → Look switches too
+  const lookOf = () => page.evaluate(() => [document.documentElement.dataset.look, document.documentElement.dataset.theme, localStorage.getItem('v2-look')].join('|'));
+  assert(/^classic\|light\|/.test(await lookOf()), 'looks: Classic by default: ' + await lookOf());
+  await page.evaluate(() => closeSheet()); await page.click('#lkPill'); await page.waitForSelector('#lkSheet.on');
+  await page.click('#lkSheet [data-look-id="warm"]'); await page.waitForTimeout(400);
+  assert(await lookOf() === 'warm|light|warm' && await page.evaluate(() => catLook('Groceries')[1]) === '#3c8a4e', 'looks: a tap on Warm local switches the look and recolours categories');
+  await page.click('#lkDone');
+  await page.reload(); await page.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });
+  assert(await lookOf() === 'warm|light|warm' && /Warm local/.test(await page.textContent('#lkPill')), 'looks: Warm local survives a reload');
+  await page.goto('http://localhost:8123/budget/v2/app/?look=midnight'); await page.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });
+  assert(await lookOf() === 'midnight|dark|midnight', 'looks: ?look=midnight opens Midnight, dark, and remembers it');
+  await page.evaluate(() => openSettings()); await page.waitForSelector('#stLook');
+  await page.selectOption('#stLook', 'bold'); await page.waitForTimeout(300);
+  assert(await lookOf() === 'bold|light|bold', 'looks: Settings → Look switches to Bold colour, back to light');
+  await page.selectOption('#stLook', 'classic'); await page.evaluate(() => closeSheet());
+  assert(await lookOf() === 'classic|light|classic', 'looks: back to Classic');
 
   // E8 feedback + crash reports, E5 delete my account (last: it removes this family)
   const q = (x) => require('child_process').execSync(`psql -h ${process.env.PGHOST || '/tmp'} -p ${process.env.PGPORT || 5433} -U postgres budget_test -tAc "${x}"`).toString().trim();

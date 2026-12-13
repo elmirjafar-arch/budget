@@ -16,7 +16,7 @@ for (let i = 0; i < a.length; i++) {
   else { opt[k] = /^\d+$/.test(v) ? Number(v) : v; i++; }
 }
 if (!opt.steps.some(s => s.out)) opt.steps.push({ out: '/tmp/shot.png' });
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, s) => {
   let p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html';
   fs.readFile(p, (e, b) => { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); s.end(b); });

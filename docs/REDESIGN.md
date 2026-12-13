@@ -1,6 +1,14 @@
 # Redesign + onboarding brief
 
-Status: **direction not chosen yet**. Elmir agreed the current look "really looks like an iPhone settings page — no
+Status: **five looks built on branch `redesign-looks`** (not merged) so Elmir can compare them on his phone with real
+data: Classic (today), Midnight (A), Bold colour (B), Warm local (C), Mix (C's colours + A's headlines and 2-column
+tiles). Switch with the floating pill (bottom-left), Settings → Look, or a link `?look=classic|midnight|bold|warm|mix`.
+Code: `<style id="looks">` and the `LOOKS` block in `App.html` (`applyLook()`, per-look category palettes `LK_PAL`);
+fonts self-hosted in `v2/app/fonts/` (OFL). Fonts missing a letter are swapped per language: Bricolage Grotesque has
+no ə/Ə or Cyrillic → **Geologica** (az, ru); Manrope has no capital Ə → **Onest** (az); DM Sans → **Onest** (ru);
+Fraunces → **Literata** (ru). When a look wins: keep its tokens, delete the others and the switcher.
+
+Earlier status: direction not chosen yet. Elmir agreed the current look "really looks like an iPhone settings page — no
 character, no signature element". Next step: he picks A, B, C or a mix on the design board; then build.
 
 Design board (mock-ups, comment there): https://claude.ai/artifact/DyhEVKpkx8ohLtScjmsrqH
