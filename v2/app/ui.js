@@ -21,8 +21,8 @@ const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return
 const ROW = (cat, _bg, t, s, a) => `<div class="wa-row">${catIc(cat)}<div><b>${t}</b><small>${s}</small></div><em class="num">${a}</em></div>`;
 // each slide shows a small piece of the real app, animated, instead of a picture
 const WELCOME_ = () => [
-  ['Every payment, on its own', 'Apple Pay and bank messages land here the moment you pay. No bank login.',
-    `<div class="wa wa-pay"><div class="wa-note"><i>${MARK(22)}</i><div><b>Apple Pay · Bazarstore</b><small>₼23.40 · Groceries</small></div><span>now</span></div>
+  ['Every payment, on its own', 'Your bank\'s notifications land here the moment you pay. No bank login.',
+    `<div class="wa wa-pay"><div class="wa-note"><i>${MARK(22)}</i><div><b>ABB · Bazarstore</b><small>₼23.40 · Groceries</small></div><span>now</span></div>
      <div class="wa-card">${ROW('Groceries', '', 'Bazarstore', 'Groceries · just now', '−₼23.40')}${ROW('Transport', '', 'Bolt', 'Transport · 9:12', '−₼4.80')}${ROW('Cafes & restaurants', '', 'Gloria Jean\'s', 'Cafes · yesterday', '−₼6.50')}</div></div>`],
   ['One budget for the family', 'Everyone adds from their own phone. You see who paid, for what, live.',
     `<div class="wa wa-fam"><div class="wa-av"><span style="--c:#ff9f0a">L</span><span style="--c:#0a84ff">A</span></div>
@@ -206,7 +206,7 @@ async function openFamily() {
 
     <div class="ghead">Your phone's shortcuts</div>
     <div class="form">${keys.filter(k => !k.revoked_at).map(k => `<div class="fr"><span>🔑 ${esc(k.label)}<small style="display:block;color:var(--text-2);font-size:12px">${k.last_used_at ? 'last used ' + new Date(k.last_used_at).toLocaleString() : 'not used yet'}</small></span><button data-revoke="${k.id}" style="margin-left:auto;color:var(--bad);background:none;border:0;font-size:15px">Turn off</button></div>`).join('')}
-      ${ANDROID ? '' : `<div class="fr" id="fmNotify" style="color:var(--accent);cursor:pointer">＋ Bank notifications on this iPhone (easiest)</div><div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up shortcuts on this iPhone</div>`}
+      ${ANDROID ? '' : `<div class="fr" id="fmNotify" style="color:var(--accent);cursor:pointer">＋ Bank notifications on this iPhone (easiest)</div><div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Other shortcuts (cash, receipts)</div>`}
       <div class="fr" id="fmAndroid" style="color:var(--accent);cursor:pointer">＋ Set up ${ANDROID ? 'this' : 'an'} Android phone</div>
       ${ANDROID ? `<div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up an iPhone</div>` : ''}</div>
     <div class="gfoot">Each phone has its own key. A lost phone's key can be turned off here without touching the others.</div>
@@ -325,7 +325,7 @@ const IN_TEXT = {
       'Add the action <b>Get Contents of URL</b>. URL: paste the <b>Address</b>.',
       'Tap <b>▸</b> next to it: Method <b>POST</b>, Request Body <b>JSON</b>. Add three <b>Text</b> fields:<br><code>key</code> → paste <b>your key</b><br><code>title</code> → the <b>Shortcut Input → Title</b> variable<br><code>text</code> → the <b>Shortcut Input → Body</b> variable',
       'Done. Test it: pay something small. It shows in <b>To review</b> within seconds.'],
-    note: 'Only the apps you choose are read. One-time codes and passwords are never recorded. The Apple Pay shortcut is optional with this.' },
+    note: 'Only the apps you choose are read. One-time codes and passwords are never recorded.' },
   az: { h: 'Bu iPhone-da bank bildirişləri', p: 'Bir avtomatlaşdırma, bir addım. Banklarınızdan gələn hər ödəniş bildirişi öz-özünə qeyd olunur.',
     addr: 'Ünvan', key: 'Açarınız · yalnız indi göstərilir', copy: 'Kopyala', copied: '✓ Kopyalandı',
     steps: ['<b>Shortcuts</b> → <b>Automation</b> → <b>＋</b> → <b>Notification</b> açın.',
@@ -333,7 +333,7 @@ const IN_TEXT = {
       '<b>Get Contents of URL</b> əməliyyatını əlavə edin. URL: <b>Ünvanı</b> yapışdırın.',
       'Yanındakı <b>▸</b>-ə toxunun: Method <b>POST</b>, Request Body <b>JSON</b>. Üç <b>Text</b> sahəsi əlavə edin:<br><code>key</code> → <b>açarınızı</b> yapışdırın<br><code>title</code> → <b>Shortcut Input → Title</b> dəyişəni<br><code>text</code> → <b>Shortcut Input → Body</b> dəyişəni',
       'Hazırdır. Yoxlayın: kiçik bir ödəniş edin. Bir neçə saniyəyə <b>Yoxlanılacaq</b> bölməsində görünəcək.'],
-    note: 'Yalnız seçdiyiniz tətbiqlər oxunur. Birdəfəlik kodlar və parollar heç vaxt qeyd olunmur. Bununla Apple Pay qısayolu isteğe bağlıdır.' },
+    note: 'Yalnız seçdiyiniz tətbiqlər oxunur. Birdəfəlik kodlar və parollar heç vaxt qeyd olunmur. ' },
   ru: { h: 'Уведомления банков на этом iPhone', p: 'Одна автоматизация, один шаг. Каждое уведомление о платеже от ваших банков записывается само.',
     addr: 'Адрес', key: 'Ваш ключ · показан только сейчас', copy: 'Копировать', copied: '✓ Скопировано',
     steps: ['Откройте <b>Команды</b> → <b>Автоматизация</b> → <b>＋</b> → <b>Уведомление</b>.',
@@ -341,7 +341,7 @@ const IN_TEXT = {
       'Добавьте действие <b>Получить содержимое URL</b>. URL: вставьте <b>Адрес</b>.',
       'Нажмите <b>▸</b> рядом: Метод <b>POST</b>, Тело запроса <b>JSON</b>. Добавьте три поля <b>Текст</b>:<br><code>key</code> → вставьте <b>ваш ключ</b><br><code>title</code> → переменная <b>Входные данные → Заголовок</b><br><code>text</code> → переменная <b>Входные данные → Текст</b>',
       'Готово. Проверьте: оплатите что-нибудь небольшое. Через несколько секунд платёж появится в <b>На проверку</b>.'],
-    note: 'Читаются только выбранные приложения. Одноразовые коды и пароли никогда не записываются. Команда Apple Pay при этом не обязательна.' },
+    note: 'Читаются только выбранные приложения. Одноразовые коды и пароли никогда не записываются.' },
 };
 function iphoneNotifySheet(key) {
   let lang = 'en'; try { lang = localStorage.getItem('v2-lang') || 'en'; } catch (e) {}

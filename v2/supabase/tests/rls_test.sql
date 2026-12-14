@@ -55,6 +55,12 @@ select pg_temp.check(not exists (select 1 from transactions where merchant in ('
 select pg_temp.check((select count(*) from members) = 2, 'Parvin sees 2 members');
 select pg_temp.check((select person from members where user_id = auth.uid()) = 'Parvin', 'Parvin labelled from the invite');
 select pg_temp.must_fail(format('select public.join_household(%L)', :'code'), 'an invite code works only once');
+-- 0020: location is never stored, whatever sends it
+insert into transactions(household_id, amount, merchant, lat, lng) values (:'hid_a', 3, 'Kofe Evi', 40.3777, 49.892);
+select pg_temp.check((select lat is null and lng is null from transactions where merchant = 'Kofe Evi'), 'a payment sent with a location is stored without it');
+update transactions set lat = 40.1, lng = 49.1 where merchant = 'Kofe Evi';
+select pg_temp.check((select lat is null and lng is null from transactions where merchant = 'Kofe Evi'), 'a location cannot be added later either');
+delete from transactions where merchant = 'Kofe Evi';
 
 -- personal shortcut key: shown once, stored as a hash
 select public.new_ingest_key(:'hid_a', 'Pari iPhone') as k \gset
