@@ -16,7 +16,7 @@ export function cleanNotification(raw) {
 export function isCode(t) { return CODE.test(t) && !/(-|\+)\s?\d+[.,]\d{2}\s?(azn|₼|usd|eur|rub|try|gel)/i.test(t); }
 
 export default async function handler(req) {
-  if (req.method === 'GET') return text('Budget · notification bridge is working (Android and iPhone). Send notifications here with POST.');
+  if (req.method === 'GET') return text('Budget · Android bridge is working. Send notifications here with POST.');
   if (req.method !== 'POST') return text('POST only', 405);
   const url = new URL(req.url);
   let body = await req.text(), key = req.headers.get('x-budget-key') || url.searchParams.get('key') || '';
@@ -26,7 +26,7 @@ export default async function handler(req) {
   if (!t) return text('⏭ Nothing to record · the notification was empty');
   if (isCode(t)) return text('⏭ Not sent · looks like a one-time code');
   try {
-    const r = await fetch(INBOX, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: key.trim(), source: 'push', text: t, device: url.searchParams.get('from') === 'iphone' ? 'iphone' : 'android' }) });
+    const r = await fetch(INBOX, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: key.trim(), source: 'push', text: t, device: 'android' }) });
     const j = await r.json().catch(() => ({}));
     return text(j.message || (j.ok ? '✓ Sent' : '❌ Not recorded'), j.ok === false && /key/i.test(j.error || '') ? 401 : 200);
   } catch (e) { return text('❌ Not recorded · the budget server did not answer, try again', 502); }

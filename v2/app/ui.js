@@ -21,8 +21,8 @@ const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return
 const ROW = (cat, _bg, t, s, a) => `<div class="wa-row">${catIc(cat)}<div><b>${t}</b><small>${s}</small></div><em class="num">${a}</em></div>`;
 // each slide shows a small piece of the real app, animated, instead of a picture
 const WELCOME_ = () => [
-  ['Every payment, on its own', 'Your bank\'s notifications land here the moment you pay. No bank login.',
-    `<div class="wa wa-pay"><div class="wa-note"><i>${MARK(22)}</i><div><b>ABB · Bazarstore</b><small>₼23.40 · Groceries</small></div><span>now</span></div>
+  ['Every payment, on its own', 'Apple Pay and bank messages land here the moment you pay. No bank login.',
+    `<div class="wa wa-pay"><div class="wa-note"><i>${MARK(22)}</i><div><b>Apple Pay · Bazarstore</b><small>₼23.40 · Groceries</small></div><span>now</span></div>
      <div class="wa-card">${ROW('Groceries', '', 'Bazarstore', 'Groceries · just now', '−₼23.40')}${ROW('Transport', '', 'Bolt', 'Transport · 9:12', '−₼4.80')}${ROW('Cafes & restaurants', '', 'Gloria Jean\'s', 'Cafes · yesterday', '−₼6.50')}</div></div>`],
   ['One budget for the family', 'Everyone adds from their own phone. You see who paid, for what, live.',
     `<div class="wa wa-fam"><div class="wa-av"><span style="--c:#ff9f0a">L</span><span style="--c:#0a84ff">A</span></div>
@@ -206,7 +206,7 @@ async function openFamily() {
 
     <div class="ghead">Your phone's shortcuts</div>
     <div class="form">${keys.filter(k => !k.revoked_at).map(k => `<div class="fr"><span>🔑 ${esc(k.label)}<small style="display:block;color:var(--text-2);font-size:12px">${k.last_used_at ? 'last used ' + new Date(k.last_used_at).toLocaleString() : 'not used yet'}</small></span><button data-revoke="${k.id}" style="margin-left:auto;color:var(--bad);background:none;border:0;font-size:15px">Turn off</button></div>`).join('')}
-      ${ANDROID ? '' : `<div class="fr" id="fmNotify" style="color:var(--accent);cursor:pointer">＋ Bank notifications on this iPhone (easiest)</div><div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Other shortcuts (cash, receipts)</div>`}
+      ${ANDROID ? '' : `<div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up shortcuts on this iPhone</div>`}
       <div class="fr" id="fmAndroid" style="color:var(--accent);cursor:pointer">＋ Set up ${ANDROID ? 'this' : 'an'} Android phone</div>
       ${ANDROID ? `<div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up an iPhone</div>` : ''}</div>
     <div class="gfoot">Each phone has its own key. A lost phone's key can be turned off here without touching the others.</div>
@@ -233,10 +233,6 @@ async function openFamily() {
   $('fmKey').onclick = async () => {
     const label = prompt('Name this phone', 'iPhone'); if (!label) return;
     try { const key = await V2.newShortcutKey(label.trim()); keySheet(key); } catch (x) { toast(x); }
-  };
-  if ($('fmNotify')) $('fmNotify').onclick = async () => {
-    const label = prompt('Name this phone', 'iPhone'); if (!label) return;
-    try { const key = await V2.newShortcutKey(label.trim()); iphoneNotifySheet(key); } catch (x) { toast(x); }
   };
   $('fmAndroid').onclick = async () => {
     const label = prompt('Name this phone', 'Android'); if (!label) return;
@@ -314,50 +310,6 @@ function androidSheet(key) {
   };
 }
 window.openAndroidSetup = androidSheet;
-
-// iPhone: one automation, one step — every bank notification goes to the budget (no typing, no location)
-const NOTIFY = location.origin + '/notify/';
-const IN_TEXT = {
-  en: { h: 'Bank notifications on this iPhone', p: 'One automation with one step. Every payment notification from your banks is recorded by itself.',
-    addr: 'Address', key: 'Your key · shown only now', copy: 'Copy', copied: '✓ Copied',
-    steps: ['Open <b>Shortcuts</b> → <b>Automation</b> → <b>＋</b> → <b>Notification</b>.',
-      'Tap <b>App</b> and choose your bank apps: ABB, Birbank, Leobank, PASHA Bank… Choose <b>Run Immediately</b> and turn off <b>Notify When Run</b>. Tap <b>Next</b> → <b>New Blank Automation</b>.',
-      'Add the action <b>Get Contents of URL</b>. URL: paste the <b>Address</b>.',
-      'Tap <b>▸</b> next to it: Method <b>POST</b>, Request Body <b>JSON</b>. Add three <b>Text</b> fields:<br><code>key</code> → paste <b>your key</b><br><code>title</code> → the <b>Shortcut Input → Title</b> variable<br><code>text</code> → the <b>Shortcut Input → Body</b> variable',
-      'Done. Test it: pay something small. It shows in <b>To review</b> within seconds.'],
-    note: 'Only the apps you choose are read. One-time codes and passwords are never recorded.' },
-  az: { h: 'Bu iPhone-da bank bildirişləri', p: 'Bir avtomatlaşdırma, bir addım. Banklarınızdan gələn hər ödəniş bildirişi öz-özünə qeyd olunur.',
-    addr: 'Ünvan', key: 'Açarınız · yalnız indi göstərilir', copy: 'Kopyala', copied: '✓ Kopyalandı',
-    steps: ['<b>Shortcuts</b> → <b>Automation</b> → <b>＋</b> → <b>Notification</b> açın.',
-      '<b>App</b>-a toxunun və bank tətbiqlərinizi seçin: ABB, Birbank, Leobank, PASHA Bank… <b>Run Immediately</b> seçin, <b>Notify When Run</b>-u söndürün. <b>Next</b> → <b>New Blank Automation</b>.',
-      '<b>Get Contents of URL</b> əməliyyatını əlavə edin. URL: <b>Ünvanı</b> yapışdırın.',
-      'Yanındakı <b>▸</b>-ə toxunun: Method <b>POST</b>, Request Body <b>JSON</b>. Üç <b>Text</b> sahəsi əlavə edin:<br><code>key</code> → <b>açarınızı</b> yapışdırın<br><code>title</code> → <b>Shortcut Input → Title</b> dəyişəni<br><code>text</code> → <b>Shortcut Input → Body</b> dəyişəni',
-      'Hazırdır. Yoxlayın: kiçik bir ödəniş edin. Bir neçə saniyəyə <b>Yoxlanılacaq</b> bölməsində görünəcək.'],
-    note: 'Yalnız seçdiyiniz tətbiqlər oxunur. Birdəfəlik kodlar və parollar heç vaxt qeyd olunmur. ' },
-  ru: { h: 'Уведомления банков на этом iPhone', p: 'Одна автоматизация, один шаг. Каждое уведомление о платеже от ваших банков записывается само.',
-    addr: 'Адрес', key: 'Ваш ключ · показан только сейчас', copy: 'Копировать', copied: '✓ Скопировано',
-    steps: ['Откройте <b>Команды</b> → <b>Автоматизация</b> → <b>＋</b> → <b>Уведомление</b>.',
-      'Нажмите <b>Приложение</b> и выберите банковские приложения: ABB, Birbank, Leobank, PASHA Bank… Выберите <b>Запускать сразу</b> и выключите <b>Уведомлять при запуске</b>. <b>Далее</b> → <b>Новая пустая автоматизация</b>.',
-      'Добавьте действие <b>Получить содержимое URL</b>. URL: вставьте <b>Адрес</b>.',
-      'Нажмите <b>▸</b> рядом: Метод <b>POST</b>, Тело запроса <b>JSON</b>. Добавьте три поля <b>Текст</b>:<br><code>key</code> → вставьте <b>ваш ключ</b><br><code>title</code> → переменная <b>Входные данные → Заголовок</b><br><code>text</code> → переменная <b>Входные данные → Текст</b>',
-      'Готово. Проверьте: оплатите что-нибудь небольшое. Через несколько секунд платёж появится в <b>На проверку</b>.'],
-    note: 'Читаются только выбранные приложения. Одноразовые коды и пароли никогда не записываются.' },
-};
-function iphoneNotifySheet(key) {
-  let lang = 'en'; try { lang = localStorage.getItem('v2-lang') || 'en'; } catch (e) {}
-  const T = IN_TEXT[lang] || IN_TEXT.en, v = { u: NOTIFY, k: key };
-  const copy = (id) => `<button class="an-copy press" data-copy="${id}">${T.copy}</button>`;
-  window.openSheet(`<div class="navbar"><span></span><div class="nt">iPhone</div><button id="inDone">Done</button></div>
-    <div data-notr><div class="hp-hero"><span class="hp-ic">🔔</span><h3>${T.h}</h3><p>${T.p}</p></div>
-    <div class="an-card"><div class="an-row"><div><small>${T.addr}</small><code>${esc(NOTIFY)}</code></div>${copy('u')}</div>
-      <div class="an-row"><div><small>${T.key}</small><code>${esc(key)}</code></div>${copy('k')}</div></div>
-    <ol class="hp-steps">${T.steps.map(x => `<li>${x}</li>`).join('')}</ol>
-    <div class="note" style="padding:2px 20px 28px;line-height:1.5">${T.note}</div></div>`);
-  $('inDone').onclick = openFamily;
-  $('sheetBody').onclick = (ev) => { const b = ev.target.closest('[data-copy]'); if (!b) return;
-    navigator.clipboard.writeText(v[b.dataset.copy]).then(() => { b.textContent = T.copied; setTimeout(() => { b.textContent = T.copy; }, 1600); }, () => toast('Select the text and copy it')); };
-}
-window.openIphoneNotify = iphoneNotifySheet;
 // how to share one of your shortcuts so the others get it without your key inside
 function shareHowSheet() {
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Share a shortcut</div><button id="shDone">Done</button></div>
@@ -367,7 +319,7 @@ function shareHowSheet() {
     <b>2.</b> Tap the share button → <b>Copy iCloud Link</b>.<br>
     <b>3.</b> Here: <b>＋ Add a shortcut link</b>, paste it and name it.<br><br>
     On the other phone: Family & shortcuts → <b>Set up shortcuts on this phone</b> → tap <b>Install</b> next to each one. The app copies that phone's key first, so when Shortcuts asks the question they just paste.<br><br>
-    <b>No location.</b> The app does not use where you pay. If an older Apple Pay shortcut has <i>Get Current Location</i>, delete that step; anything it sends is ignored.<br><br>
+    <b>No location.</b> The app does not use where you pay. If an older Apple Pay shortcut has <i>Get Current Location</i>, you can delete that step; anything it sends is ignored.<br><br>
     If Setup won't save the question (a known iPhone bug in some iOS 18 versions), share it anyway: on the other phone, open the shortcut once and replace the key in <i>Get contents of URL</i> with theirs.</div>`);
   $('shDone').onclick = openFamily;
 }

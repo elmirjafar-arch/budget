@@ -66,14 +66,6 @@
     {
       "source": "/android/",
       "destination": "/api/android"
-    },
-    {
-      "source": "/notify",
-      "destination": "/api/android?from=iphone"
-    },
-    {
-      "source": "/notify/",
-      "destination": "/api/android?from=iphone"
     }
   ]
 }
