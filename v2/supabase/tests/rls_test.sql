@@ -66,6 +66,21 @@ delete from transactions where merchant = 'Kofe Evi';
 select public.new_ingest_key(:'hid_a', 'Pari iPhone') as k \gset
 select pg_temp.check((select count(*) from ingest_keys) = 1, 'Parvin sees only her own key');
 select pg_temp.check(not exists (select 1 from ingest_keys where key_hash = :'k'), 'key itself is not stored');
+-- 0021: receipt screenshots come in only with a valid key, and only the family sees them
+select pg_temp.as_user(null);
+select pg_temp.check((public.add_receipt_shot(:'k', repeat('A', 200)) ->> 'ok')::boolean, 'a phone key can leave a receipt screenshot');
+select pg_temp.check(not (public.add_receipt_shot('bk_wrong', repeat('A', 200)) ->> 'ok')::boolean, 'a wrong key cannot');
+select pg_temp.must_fail(format('insert into receipt_shots(household_id, img) values (%L, %L)', :'hid_a', repeat('A', 200)), 'nobody can put a screenshot in directly');
+select pg_temp.must_fail('select * from receipt_shots', 'signed-out cannot read screenshots');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select count(*) from receipt_shots) = 1 and (select person from receipt_shots) = 'Parvin', 'the family sees its waiting screenshot, with who sent it');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from receipt_shots) = 0, 'another family cannot see it');
+delete from receipt_shots;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select count(*) from receipt_shots) = 1, 'and cannot delete it');
+delete from receipt_shots;
+select pg_temp.check((select count(*) from receipt_shots) = 0, 'the family deletes it after reading');
 
 -- nobody signed in sees nothing
 select pg_temp.as_user(null);

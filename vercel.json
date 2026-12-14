@@ -74,6 +74,14 @@
     {
       "source": "/notify/",
       "destination": "/api/android?from=iphone"
+    },
+    {
+      "source": "/shot",
+      "destination": "/api/shot"
+    },
+    {
+      "source": "/shot/",
+      "destination": "/api/shot"
     }
   ]
 }

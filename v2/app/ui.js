@@ -206,7 +206,7 @@ async function openFamily() {
 
     <div class="ghead">Your phone's shortcuts</div>
     <div class="form">${keys.filter(k => !k.revoked_at).map(k => `<div class="fr"><span>🔑 ${esc(k.label)}<small style="display:block;color:var(--text-2);font-size:12px">${k.last_used_at ? 'last used ' + new Date(k.last_used_at).toLocaleString() : 'not used yet'}</small></span><button data-revoke="${k.id}" style="margin-left:auto;color:var(--bad);background:none;border:0;font-size:15px">Turn off</button></div>`).join('')}
-      ${ANDROID ? '' : `<div class="fr" id="fmNotify" style="color:var(--accent);cursor:pointer">＋ Bank notifications on this iPhone (easiest)</div><div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Other shortcuts (cash, receipts)</div>`}
+      ${ANDROID ? '' : `<div class="fr" id="fmNotify" style="color:var(--accent);cursor:pointer">＋ Bank notifications on this iPhone (easiest)</div><div class="fr" id="fmShot" style="color:var(--accent);cursor:pointer">＋ Receipts by triple tap</div><div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Other shortcuts (cash, receipts)</div>`}
       <div class="fr" id="fmAndroid" style="color:var(--accent);cursor:pointer">＋ Set up ${ANDROID ? 'this' : 'an'} Android phone</div>
       ${ANDROID ? `<div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up an iPhone</div>` : ''}</div>
     <div class="gfoot">Each phone has its own key. A lost phone's key can be turned off here without touching the others.</div>
@@ -233,6 +233,10 @@ async function openFamily() {
   $('fmKey').onclick = async () => {
     const label = prompt('Name this phone', 'iPhone'); if (!label) return;
     try { const key = await V2.newShortcutKey(label.trim()); keySheet(key); } catch (x) { toast(x); }
+  };
+  if ($('fmShot')) $('fmShot').onclick = async () => {
+    const label = prompt('Name this phone', 'iPhone'); if (!label) return;
+    try { const key = await V2.newShortcutKey(label.trim()); shotSheet(key); } catch (x) { toast(x); }
   };
   if ($('fmNotify')) $('fmNotify').onclick = async () => {
     const label = prompt('Name this phone', 'iPhone'); if (!label) return;
@@ -358,6 +362,56 @@ function iphoneNotifySheet(key) {
     navigator.clipboard.writeText(v[b.dataset.copy]).then(() => { b.textContent = T.copied; setTimeout(() => { b.textContent = T.copy; }, 1600); }, () => toast('Select the text and copy it')); };
 }
 window.openIphoneNotify = iphoneNotifySheet;
+
+// iPhone: Back Tap (triple tap) → screenshot of a receipt → the app reads it later, on the phone
+const SHOT = location.origin + '/shot/';
+const SH_TEXT = {
+  en: { h: 'Receipts by triple tap', p: 'Triple-tap the back of the iPhone on a receipt. The screenshot goes to your budget and the app reads it when you open it. Long receipt: scroll and triple-tap again within 5 minutes — the parts are joined and the overlap removed.',
+    addr: 'Address', key: 'Your key · shown only now', copy: 'Copy', copied: '✓ Copied',
+    steps: ['Open <b>Shortcuts</b> → <b>＋</b>. Name it <b>Budget receipt</b>.',
+      'Add the action <b>Take Screenshot</b>.',
+      'Add <b>Convert Image</b>: to <b>JPEG</b> (keeps it small).',
+      'Add <b>Get Contents of URL</b>. URL: paste the <b>Address</b>. Tap <b>▸</b>: Method <b>POST</b>. <b>Headers</b> ＋: <code>x-budget-key</code> → paste <b>your key</b>. Request Body <b>File</b> → <b>Converted Image</b>.',
+      'Add <b>Show Notification</b> → <b>Contents of URL</b> (so you see “🧾 Screenshot saved”).',
+      'iPhone <b>Settings → Accessibility → Touch → Back Tap → Triple Tap</b> → choose <b>Budget receipt</b>.',
+      'Use: open the receipt, triple-tap. Then open the app and tap <b>Receipt screenshots to read</b> on Home.'],
+    note: 'The screenshots wait only for your family, are read on your phone, and are deleted right after (or after 7 days).' },
+  az: { h: 'Üç toxunuşla çeklər', p: 'Çek ekranda olanda iPhone-un arxasına üç dəfə toxunun. Ekran görüntüsü büdcənizə gedir, tətbiqi açanda oxunur. Uzun çek: aşağı sürüşdürün və 5 dəqiqə ərzində yenə üç dəfə toxunun — hissələr birləşdirilir, təkrarlanan sətirlər çıxarılır.',
+    addr: 'Ünvan', key: 'Açarınız · yalnız indi göstərilir', copy: 'Kopyala', copied: '✓ Kopyalandı',
+    steps: ['<b>Shortcuts</b> → <b>＋</b> açın. Adını <b>Budget receipt</b> qoyun.',
+      '<b>Take Screenshot</b> əməliyyatını əlavə edin.',
+      '<b>Convert Image</b> əlavə edin: <b>JPEG</b> (kiçik qalsın).',
+      '<b>Get Contents of URL</b> əlavə edin. URL: <b>Ünvanı</b> yapışdırın. <b>▸</b>: Method <b>POST</b>. <b>Headers</b> ＋: <code>x-budget-key</code> → <b>açarınızı</b> yapışdırın. Request Body <b>File</b> → <b>Converted Image</b>.',
+      '<b>Show Notification</b> → <b>Contents of URL</b> əlavə edin (“🧾 Screenshot saved” görünsün).',
+      'iPhone <b>Ayarlar → Əlçatımlılıq → Toxunma → Arxaya toxunma → Üç dəfə toxunma</b> → <b>Budget receipt</b> seçin.',
+      'İstifadə: çeki açın, üç dəfə toxunun. Sonra tətbiqi açın və Əsas ekranda <b>Oxunacaq çek görüntüləri</b>-nə toxunun.'],
+    note: 'Ekran görüntüləri yalnız ailəniz üçün gözləyir, telefonunuzda oxunur və dərhal (və ya 7 gündən sonra) silinir.' },
+  ru: { h: 'Чеки тройным касанием', p: 'Когда чек на экране, коснитесь задней панели iPhone три раза. Снимок экрана уходит в бюджет, приложение прочитает его, когда вы его откроете. Длинный чек: прокрутите и коснитесь три раза ещё раз в течение 5 минут — части соединятся, повторы уберутся.',
+    addr: 'Адрес', key: 'Ваш ключ · показан только сейчас', copy: 'Копировать', copied: '✓ Скопировано',
+    steps: ['Откройте <b>Команды</b> → <b>＋</b>. Назовите <b>Budget receipt</b>.',
+      'Добавьте действие <b>Сделать снимок экрана</b>.',
+      'Добавьте <b>Конвертировать изображение</b>: в <b>JPEG</b> (чтобы был небольшим).',
+      'Добавьте <b>Получить содержимое URL</b>. URL: вставьте <b>Адрес</b>. <b>▸</b>: Метод <b>POST</b>. <b>Заголовки</b> ＋: <code>x-budget-key</code> → вставьте <b>ваш ключ</b>. Тело запроса <b>Файл</b> → <b>Конвертированное изображение</b>.',
+      'Добавьте <b>Показать уведомление</b> → <b>Содержимое URL</b> (чтобы видеть «🧾 Screenshot saved»).',
+      'iPhone <b>Настройки → Универсальный доступ → Касание → Касание задней панели → Тройное касание</b> → выберите <b>Budget receipt</b>.',
+      'Как пользоваться: откройте чек, коснитесь три раза. Потом откройте приложение и нажмите на Главной <b>Снимки чеков для чтения</b>.'],
+    note: 'Снимки ждут только вашу семью, читаются на вашем телефоне и удаляются сразу после этого (или через 7 дней).' },
+};
+function shotSheet(key) {
+  let lang = 'en'; try { lang = localStorage.getItem('v2-lang') || 'en'; } catch (e) {}
+  const T = SH_TEXT[lang] || SH_TEXT.en, v = { u: SHOT, k: key };
+  const copy = (id) => `<button class="an-copy press" data-copy="${id}">${T.copy}</button>`;
+  window.openSheet(`<div class="navbar"><span></span><div class="nt">iPhone</div><button id="shDone2">Done</button></div>
+    <div data-notr><div class="hp-hero"><span class="hp-ic">🧾</span><h3>${T.h}</h3><p>${T.p}</p></div>
+    <div class="an-card"><div class="an-row"><div><small>${T.addr}</small><code>${esc(SHOT)}</code></div>${copy('u')}</div>
+      <div class="an-row"><div><small>${T.key}</small><code>${esc(key)}</code></div>${copy('k')}</div></div>
+    <ol class="hp-steps">${T.steps.map(x => `<li>${x}</li>`).join('')}</ol>
+    <div class="note" style="padding:2px 20px 28px;line-height:1.5">${T.note}</div></div>`);
+  $('shDone2').onclick = openFamily;
+  $('sheetBody').onclick = (ev) => { const b = ev.target.closest('[data-copy]'); if (!b) return;
+    navigator.clipboard.writeText(v[b.dataset.copy]).then(() => { b.textContent = T.copied; setTimeout(() => { b.textContent = T.copy; }, 1600); }, () => toast('Select the text and copy it')); };
+}
+window.openShotSetup = shotSheet;
 // how to share one of your shortcuts so the others get it without your key inside
 function shareHowSheet() {
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Share a shortcut</div><button id="shDone">Done</button></div>

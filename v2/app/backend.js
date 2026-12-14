@@ -1011,6 +1011,23 @@ export async function importFromSheet(cfg, progress) {
   return done;
 }
 
+// receipt screenshots sent from the iPhone (Back Tap): they wait in the database until the app reads them here
+export async function receiptShotsWaiting() {
+  if (isDemo() || navigator.onLine === false) return [];
+  try { const { data, error } = await sb.from('receipt_shots').select('id,person,created_at').order('created_at'); return error ? [] : (data || []); } catch (e) { return []; }
+}
+export async function receiptShotImages(ids) { const { data, error } = await sb.from('receipt_shots').select('id,img').in('id', ids); if (error) throw error; return data || []; }
+export async function deleteReceiptShots(ids) { if (!ids.length) return; const { error } = await sb.from('receipt_shots').delete().in('id', ids); if (error) throw error; }
+// screenshots sent within a few minutes of each other by the same person are parts of one long receipt
+export function groupShots(list, gapMin = 5) {
+  const out = []; let cur = null;
+  list.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach(x => {
+    const t = +new Date(x.created_at);
+    if (cur && cur.person === x.person && t - cur.last <= gapMin * 60000) { cur.ids.push(x.id); cur.last = t; }
+    else { cur = { person: x.person, ids: [x.id], first: t, last: t }; out.push(cur); }
+  });
+  return out;
+}
 // several screenshots of one long receipt, top to bottom: join them the way the shortcut does (overlaps removed)
 export function joinReceiptParts(texts) {
   let pend = null, s = null;
