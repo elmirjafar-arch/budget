@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.14-9f67a2a">
+<meta name="app-version" content="2026.12.14-083efb5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Budget">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" id="themeColor" content="#eceef1">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="icon" type="image/png" href="../../icon-192.png">
@@ -1125,9 +1125,9 @@ html, body { font-family: var(--font-ui); letter-spacing: -0.005em; }
 .rnd { font-family: var(--font-num); }
 /* soft colour glows behind the glass */
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(420px 420px at -10% -6%, color-mix(in srgb, var(--lime) 55%, transparent), transparent 70%),
+  background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 0%, transparent) 90px), radial-gradient(420px 420px at -10% -6%, color-mix(in srgb, var(--lime) 55%, transparent), transparent 70%),
               radial-gradient(380px 380px at 115% 32%, #c9d6ff, transparent 70%), var(--bg); }
-:root[data-theme="dark"] body::before { background: radial-gradient(420px 420px at -10% -6%, color-mix(in srgb, var(--lime) 22%, transparent), transparent 70%), radial-gradient(380px 380px at 115% 32%, #2a3350, transparent 70%), var(--bg); }
+:root[data-theme="dark"] body::before { background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 0%, transparent) 90px), radial-gradient(420px 420px at -10% -6%, color-mix(in srgb, var(--lime) 22%, transparent), transparent 70%), radial-gradient(380px 380px at 115% 32%, #2a3350, transparent 70%), var(--bg); }
 @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) body::before { background: radial-gradient(420px 420px at -10% -6%, color-mix(in srgb, var(--lime) 22%, transparent), transparent 70%), radial-gradient(380px 380px at 115% 32%, #2a3350, transparent 70%), var(--bg); } }
 html, body { background: var(--bg); } body { background: transparent; }
 /* glass cards */
@@ -5748,11 +5748,15 @@ $('themeBtn').onclick = () => {
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark';
   try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+  syncThemeColor();
   render();
 };
 // Light by default; the moon button switches to dark and remembers it.
 document.documentElement.dataset.theme = 'light';
 try { const th = localStorage.getItem('theme'); if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th; } catch (e) {}
+// the iPhone status bar (clock, battery) takes this colour in the installed app: keep it the same as the app's background
+function syncThemeColor() { const mt = document.getElementById('themeColor'); if (mt) mt.setAttribute('content', darkMode() ? '#0d0e11' : '#eceef1'); }
+syncThemeColor();
 // R7: the large title shrinks and fades as you scroll, the small one slides into the glass bar; pulling down stretches it a little
 let titleRaf = 0;
 const onScroll = () => {
