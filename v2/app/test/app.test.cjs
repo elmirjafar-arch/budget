@@ -142,6 +142,25 @@ const srv = http.createServer((q, s) => {
   await page.click('#nhSearch'); await page.waitForTimeout(300); assert(await page.isVisible('#fQ'), 'Payments: the search button shows search and filters'); await page.click('#nhSearch');
   await page.click('#nhPer'); await page.waitForTimeout(400); await page.click('[data-pr="year"]'); await page.waitForTimeout(400);
   assert(await page.evaluate(() => S.range === 'year'), 'the period sheet changes the period'); await page.click('[data-pr="month"]'); await page.waitForTimeout(300); await page.evaluate(() => closeSheet()); await page.waitForTimeout(300);
+  await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(500); await page.click('[data-nhr="year"]'); await page.waitForTimeout(600);
+  assert(await page.evaluate(() => S.range === 'year' && /\d{4}/.test(document.querySelector('.nh-s').textContent) && document.querySelector('[data-nhr="year"]').classList.contains('on')), 'Spending: the Year chip switches to the year');
+  await page.click('[data-nhr="month"]'); await page.waitForTimeout(400);
+  // budgets: what you typed survives a visit to subcategories; a category with subcategory limits = their sum
+  await page.evaluate(() => openBudgets()); await page.waitForTimeout(400);
+  { const r = await page.evaluate(async () => {
+      const rows = S.data.budget.filter(b => b.cat !== 'Uncategorized'), i = rows.findIndex(b => b.type === 'Flexible'), j = rows.findIndex((b, k) => k !== i && ['Fixed', 'Flexible'].includes(b.type));
+      const a = document.querySelector(`[data-ba="${i}"]`); a.value = '777'; a.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector(`[data-subbud="${rows[j].cat}"]`).click(); await new Promise(r => setTimeout(r, 300));
+      document.getElementById('sbBack').click(); await new Promise(r => setTimeout(r, 300));
+      return { kept: document.querySelector(`[data-ba="${i}"]`).value, cat: rows[j].cat }; });
+    assert(r.kept === '777', 'Budgets: a typed amount is kept after visiting subcategories');
+    await page.evaluate(() => { S._budDraft = null; closeSheet(); });
+    const sum = await page.evaluate(async (cat) => { openSubBudgets(cat); await new Promise(r => setTimeout(r, 300));
+      const ins = [...document.querySelectorAll('[data-sb]')]; ins.slice(0, 2).forEach((x, k) => { x.value = String(100 + k * 50); });
+      document.getElementById('sbSave').click(); await new Promise(r => setTimeout(r, 1500));
+      return { bud: (S.data.budget.find(b => b.cat === cat) || {}).amount, subs: S.data.subBudget.filter(x => x.cat === cat).reduce((a, x) => a + x.amount, 0) }; }, r.cat);
+    assert(sum.subs > 0 && Math.abs(sum.bud - sum.subs) < 0.01, 'Budgets: the category budget becomes the sum of its subcategories: ' + JSON.stringify(sum));
+    await page.evaluate(() => closeSheet()); }
   await page.click('.tab[data-v="plan"]'); await page.waitForTimeout(600);
   assert(await page.isVisible('#ptBud') && await page.isVisible('.pt-week') && (await page.$$('.pt-tools button')).length === 6, 'Plan: budget ring, this week, six tools');
   await page.click('.tab[data-v="overview"]'); await page.waitForTimeout(500);
