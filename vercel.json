@@ -32,7 +32,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()"
+          "value": "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
         },
         {
           "key": "Strict-Transport-Security",
@@ -66,6 +66,14 @@
     {
       "source": "/android/",
       "destination": "/api/android"
+    },
+    {
+      "source": "/notify",
+      "destination": "/api/android?from=iphone"
+    },
+    {
+      "source": "/notify/",
+      "destination": "/api/android?from=iphone"
     }
   ]
 }

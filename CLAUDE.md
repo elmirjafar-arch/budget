@@ -83,11 +83,11 @@ Screenshots (`tools/shot.cjs`) are the quick check you can do yourself; send the
 6. **Secrets never in the repo or in chat**: Supabase service key, VAPID private key and the cron key live only in the
    database (`private.app_secrets`); the Google Sheets script secret only in Elmir's sheet. The Supabase anon key in
    `backend.js` is public by design.
-7. **Privacy promises are public** (`/privacy/`): no ads, no trackers, no selling, EU storage, places off unless chosen,
+7. **Privacy promises are public** (`/privacy/`): no ads, no trackers, no selling, EU storage, no location collected,
    raw bank text deleted after 90 days, anonymous crash reports. A feature that changes what is collected must update
    the privacy page (all three languages) and `docs/PRIVACY.md` in the same change.
 8. Don't add outside scripts, trackers or analytics. Third parties today: Supabase, Vercel, jsDelivr (supabase-js,
-   tesseract, leaflet — pinned versions), OpenStreetMap tiles, Google/DDG icons via our proxy.
+   tesseract — pinned versions), Google/DDG icons via our proxy. The map and all location features were removed (Dec 2026).
 9. Keep the app working offline and fast on an iPhone; it is a PWA today and will be wrapped as a native app (E6).
 
 ## Production notes

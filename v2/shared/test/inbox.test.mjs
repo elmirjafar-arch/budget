@@ -54,7 +54,7 @@ ok(/Entertainment › Outings/.test(r.message), 'learned shop is automatic next 
 // location from the Apple Pay shortcut is kept for the money map
 at(30); r = await send({ key: A.key, source: 'applepay', amount: '9,40 ₼', merchant: 'Coffee Moffie', card: 'Birbank_0035', lat: '40.3777', lng: '49.8920' });
 let [locRow] = await sql`select lat, lng from transactions where household_id = ${A.hid} and merchant ilike 'coffee%'`;
-ok(locRow && Math.abs(locRow.lat - 40.3777) < 1e-6 && Math.abs(locRow.lng - 49.892) < 1e-6, 'payment location saved');
+ok(r.result === 'added' && locRow && locRow.lat == null && locRow.lng == null, 'a location sent by an old shortcut is not stored (places are not collected)');
 at(1); r = await send({ key: A.key, source: 'push', text: 'Ödəniş: -9.40 AZN COFFEE MOFFIE kart *1111' });
 ok(r.result === 'merged', 'bank push merges into the located Apple Pay payment');
 // places turned off in Settings → Privacy: the location is dropped, the payment still recorded
