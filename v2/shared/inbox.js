@@ -130,10 +130,7 @@ async function addPayment(ctx, data, src) {
     return out;
   }
   tx.ts = now;
-  // where it happened (the Apple Pay shortcut can send the phone's location): lat/lng, or "40.40, 49.86"
-  // …unless this person turned places off in Settings → Privacy: then it is dropped here and never stored
-  const loc = readLocation(data);
-  if (loc && !(await placesOff(db, hid, k.person))) { tx.lat = loc.lat; tx.lng = loc.lng; }
+  // places are not collected any more (Dec 2026): a location sent by an old shortcut is ignored and never stored
   // another currency → ₼ at the central bank (CBAR) rate of the day, original kept
   if (tx.currency && tx.currency !== 'AZN' && opts.rate) {
     const rate = await opts.rate(tx.currency, now).catch(() => 0);

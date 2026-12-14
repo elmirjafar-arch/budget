@@ -48,3 +48,7 @@ Apple also requires **Sign in with Apple** if Google sign-in stays in the iPhone
 
 ## Onboarding answers (Dec 2026)
 The five questions before sign-up (goal, who, rough monthly spending, fixed costs, saving goal) are kept only on the phone (localStorage `v2-ob`). When the person creates a family they become ordinary budgets, bills and a goal, and the stored answers are deleted. Nothing new is collected beyond what budgets, bills and goals already hold, so the public privacy page needs no change.
+
+
+## Location removed (Dec 2026)
+The money map, the “Save where I pay” setting and every location feature are gone. The inbox ignores any lat/lng an old shortcut still sends, the browser permission for location is switched off (Permissions-Policy geolocation=()), and OpenStreetMap / Leaflet are no longer loaded. The privacy page says “Location: not collected” in all three languages. Places stored before this change stay in the `transactions.lat/lng` columns until Elmir approves deleting them.
