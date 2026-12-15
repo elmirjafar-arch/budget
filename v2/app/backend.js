@@ -964,7 +964,10 @@ function report(y, m) {
   const kind = {}; live('categories').forEach(c => kind[c.name] = c.kind);
   const typeOf = (c) => kind[c] || 'Flexible';
   const a = new Date(y, m - 1, 1).getTime(), b = new Date(y, m, 1).getTime(), p0 = new Date(y, m - 4, 1).getTime();
-  const inM = tx.filter(t => t.ts >= a && t.ts < b), prev = tx.filter(t => t.ts >= p0 && t.ts < a);
+  // the month still running is compared with the SAME days of the months before (days 1–today), never with whole months
+  const now = Date.now(), live_ = now >= a && now < b, upTo = now - a;
+  const inWin = (t) => { if (!live_) return true; const d = new Date(t.ts), ms = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); return t.ts - ms < upTo; };
+  const inM = tx.filter(t => t.ts >= a && t.ts < b), prev = tx.filter(t => t.ts >= p0 && t.ts < a && inWin(t));
   const spend = (t) => t.type === 'expense' && ['Fixed', 'Flexible', 'Repayment'].includes(typeOf(t.cat));
   const sum = (l) => r2(l.reduce((s, t) => s + t.amount, 0));
   const byCat = (l) => { const o = {}; l.filter(spend).forEach(t => o[t.cat] = (o[t.cat] || 0) + t.amount); return o; };
@@ -985,7 +988,7 @@ function report(y, m) {
   return { y, m, spent: sum(spent), budget: r2(budgetTotal), income: sum(inM.filter(t => t.type === 'income' && typeOf(t.cat) !== 'Reimbursable')),
     fixed: ofType('Fixed', inM), flexible: ofType('Flexible', inM), saved: ofType('Saving', inM), repaid: ofType('Repayment', inM),
     oneoff: r2(oneoffs.reduce((s, x) => s + x.amount, 0)), oneoffs: oneoffs.slice(0, 6), avg3: r2(sum(prev.filter(spend)) / months), months,
-    changes, overs, top, owed: r2(reimbOut - reimbIn), payments: spent.length };
+    changes, overs, top, owed: r2(reimbOut - reimbIn), payments: spent.length, sameDays: live_ ? new Date().getDate() : 0 };
 }
 export async function call(fn, args) {
   if (!API[fn]) throw 'Not available yet in the new app: ' + fn;
