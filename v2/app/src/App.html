@@ -2881,7 +2881,7 @@ function renderBadge() {
   const b = $('reviewBadge'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n;
   // the red number on the Home Screen icon (needs notifications allowed on iPhone)
   try { const all = n + toSort().length; if (navigator.setAppBadge) { if (all) navigator.setAppBadge(all).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } } catch (e) {}
-  const c = $('reviewChip'); if (c) { c.hidden = !n; $('reviewChipTxt').textContent = n + ' to review'; }
+  const c = $('reviewChip'); if (c) c.hidden = true;   // Home stays calm: the bell's dot shows there is something to check
 }
 
 // ---------- motion ----------
@@ -6179,6 +6179,7 @@ function reviewCell(t) {
 }
 function renderToReview() {
   const card = $('reviewCard'); if (!card) return;
+  card.hidden = true; return;   // not on Home any more: new payments to check wait behind the bell (top right) and in Payments
   const list = toReview();
   if (!list.length) {
     if (S._rvDone && Date.now() - S._rvDone < 5000) { card.hidden = false; $('rvSub').textContent = ''; $('rvList').innerHTML = '<div class="rv-done">All caught up ✓</div>'; $('rvFoot').innerHTML = ''; setTimeout(() => { if (!toReview().length) { S._rvDone = 0; card.hidden = true; } }, 5000 - (Date.now() - S._rvDone)); }
@@ -7226,7 +7227,6 @@ function closePage(instant) {
 
 // ---------- Edit Home: pin, hide and reorder Home's cards (like the Health app's Summary) ----------
 const HOME_CARDS = [
-  ['reviewCard', '👀', 'To review', 'New automatic payments to check · only when there are some'],
   ['chalCard', '🔥', 'Challenges', 'Your savings challenges · only when one is on'],
   ['radarCard', '📡', 'Radar', 'Doubles, price rises, bills due — only when there\'s something'],
   ['brCard', '⭕', 'Budget rings', 'Each category\'s ring closes as the month goes by'],
