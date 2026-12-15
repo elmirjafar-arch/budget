@@ -186,6 +186,19 @@ const srv = http.createServer((q, s) => {
 
   // E8 feedback + crash reports, E5 delete my account (last: it removes this family)
   const q = (x) => require('child_process').execSync(`psql -h ${process.env.PGHOST || '/tmp'} -p ${process.env.PGPORT || 5433} -U postgres budget_test -tAc "${x}"`).toString().trim();
+  // receipt screenshots: parts sent within 5 minutes by one person are one receipt; overlapping lines are kept once
+  { const r = await page.evaluate(async () => {
+      const t0 = Date.parse('2026-12-14T10:00:00Z'), at = (m) => new Date(t0 + m * 60000).toISOString();
+      const g = V2.groupShots([{ id: 'a', person: 'Elmir', created_at: at(0) }, { id: 'b', person: 'Elmir', created_at: at(2) }, { id: 'c', person: 'Elmir', created_at: at(30) }, { id: 'd', person: 'Parvin', created_at: at(31) }]);
+      const top = 'Obyektin adı: Bazarstore\nVÖEN: 1234567891\nMəhsulun adı Say Qiymət Cəmi\nSüd 2.5% 1L 1 2.45 2.45\nYumurta 10 əd 1 3.90 3.90\nPendir 1 7.80 7.80';
+      const bottom = 'Yumurta 10 əd 1 3.90 3.90\nPendir 1 7.80 7.80\nÇörək 1 0.70 0.70\nCəmi 14.85\nNağdsız 14.85';
+      const joined = V2.joinReceiptParts(orderReceiptParts([bottom, top]));
+      const waiting = await V2.receiptShotsWaiting();
+      return { groups: g.map(x => x.ids.join('')), pendir: (joined.match(/Pendir/g) || []).length, cörək: /Çörək/.test(joined), first: joined.split('\n')[0], waitingOk: Array.isArray(waiting) };
+    });
+    assert(JSON.stringify(r.groups) === '["ab","c","d"]', 'receipt screenshots: grouped by person within 5 minutes ' + JSON.stringify(r.groups));
+    assert(r.pendir === 1 && r.cörək && /Obyektin/.test(r.first), 'receipt screenshots: two parts joined top first, overlap kept once');
+    assert(r.waitingOk, 'receipt screenshots: the app can ask for waiting screenshots'); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
   { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });

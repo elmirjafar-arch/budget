@@ -52,3 +52,7 @@ The five questions before sign-up (goal, who, rough monthly spending, fixed cost
 
 ## Location removed (Dec 2026)
 The money map, the “Save where I pay” setting and every location feature are gone. The inbox ignores any lat/lng an old shortcut still sends, the browser permission for location is switched off (Permissions-Policy geolocation=()), and OpenStreetMap / Leaflet are no longer loaded. The privacy page says “Location: not collected” in all three languages. Places stored before this change stay in the `transactions.lat/lng` columns until Elmir approves deleting them.
+
+
+## Receipt screenshots (Dec 2026)
+iPhone Back Tap → screenshot → `/shot/` (Vercel) → `public.add_receipt_shot(key, img)` (migration 0021) stores the picture in `receipt_shots`, readable and deletable only by the family (RLS), never by anon. The app reads it on the phone (Tesseract, Azerbaijani) and deletes it after the receipt is saved or thrown away; a nightly job deletes anything older than 7 days. No outside service reads the receipt.

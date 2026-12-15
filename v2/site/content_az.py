@@ -8,6 +8,7 @@ PAGES = {
    '*Telefonunuzun göndərdiyi mesajlar:* öz iPhone qısayolunuzun ötürdüyü bank bildirişinin və ya Apple Pay qeydinin mətni. Səhv oxunubsa, tətbiq onu yenidən oxuya bilsin deyə 90 gün saxlanılır, sonra avtomatik silinir.',
    '*Yer:* toplanmır. Tətbiq harada olduğunuzu və ya harada ödədiyinizi heç vaxt soruşmur və saxlamır.',
    '*Qəbzlər:* əlavə etdiyiniz qəbzlərdən mağaza, mallar və qiymətlər.',
+   '*Çek ekran görüntüləri:* iPhone-dan göndərsəniz, telefonunuzdakı tətbiq onu oxuyana qədər yalnız ailəniz üçün gözləyir, sonra silinir (ən gec 7 gündən sonra). Mətn bizim və ya başqasının tərəfindən deyil, telefonunuzda oxunur.',
    '*Planlar və ayarlar:* büdcələr, hədəflər, illik xərclər, kreditlər, səyahətlər, arzu siyahısı, qaydalar və tətbiq ayarları.',
    '*Telefon açarları və bildirişlər:* hər telefonun qısayolları üçün açar (yalnız heş kimi saxlanılır) və bildirişləri açsanız, telefonunuzun bildiriş ünvanı.',
    '*Göndərdiyiniz rəy:* mesajınız və həmin qutu işarəlidirsə, tətbiq məlumatları. Sizə cavab verə bilək deyə hesabınıza bağlıdır.',

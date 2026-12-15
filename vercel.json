@@ -66,6 +66,14 @@
     {
       "source": "/android/",
       "destination": "/api/android"
+    },
+    {
+      "source": "/shot",
+      "destination": "/api/shot"
+    },
+    {
+      "source": "/shot/",
+      "destination": "/api/shot"
     }
   ]
 }
