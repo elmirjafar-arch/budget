@@ -199,6 +199,16 @@ const srv = http.createServer((q, s) => {
     assert(JSON.stringify(r.groups) === '["ab","c","d"]', 'receipt screenshots: grouped by person within 5 minutes ' + JSON.stringify(r.groups));
     assert(r.pendir === 1 && r.cörək && /Obyektin/.test(r.first), 'receipt screenshots: two parts joined top first, overlap kept once');
     assert(r.waitingOk, 'receipt screenshots: the app can ask for waiting screenshots'); }
+  // vs last month: only the same days of last month are compared, and the sheet shows where the difference comes from
+  { const r = await page.evaluate(() => {
+      const d = cmpData('last'), [a, b] = mtdWin(1), now = new Date();
+      const then = S.data.tx.filter(t => t.ts >= a && t.ts < b && passFilters(t, true) && isSpend(t)).reduce((x, t) => x + t.amount, 0);
+      const whole = S.data.tx.filter(t => t.ts >= a && t.ts < addMonths(startOfMonth(now), 0).getTime() && passFilters(t, true) && isSpend(t)).reduce((x, t) => x + t.amount, 0);
+      const cut = new Date(b); openCompare('last');
+      return { same: Math.abs(d.then - then) < 0.01, dayOk: cut.getDate() === now.getDate() || cut.getDate() === 1, notWhole: b <= startOfMonth(now).getTime(), sumOk: Math.abs(d.cats.reduce((x, c) => x + c.diff, 0) - (d.now - d.then)) < 1, rows: document.querySelectorAll('#sheetBody .cm-row').length };
+    });
+    assert(r.same && r.dayOk && r.notWhole && r.sumOk && r.rows > 0, 'vs last month: same days only, categories add up to the difference: ' + JSON.stringify(r));
+    await page.evaluate(() => closeSheet()); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
   { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });
