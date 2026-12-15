@@ -208,7 +208,14 @@ const srv = http.createServer((q, s) => {
       return { same: Math.abs(d.then - then) < 0.01, dayOk: cut.getDate() === now.getDate() || cut.getDate() === 1, notWhole: b <= startOfMonth(now).getTime(), sumOk: Math.abs(d.cats.reduce((x, c) => x + c.diff, 0) - (d.now - d.then)) < 1, rows: document.querySelectorAll('#sheetBody .cm-row').length };
     });
     assert(r.same && r.dayOk && r.notWhole && r.sumOk && r.rows > 0, 'vs last month: same days only, categories add up to the difference: ' + JSON.stringify(r));
-    await page.evaluate(() => closeSheet()); }
+    await page.evaluate(() => closeSheet());
+    // a real finger tap (not a script click) on the Spending chip opens it too
+    await page.evaluate(() => showView('trends')); await page.waitForTimeout(600);
+    const chip = await page.$('#dnCmp');
+    if (chip) { await chip.scrollIntoViewIfNeeded(); const bb = await chip.boundingBox(); await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(600);
+      assert(await page.evaluate(() => !!document.querySelector('#sheetBody .cm-seg')), 'vs last month: tapping the Spending chip opens the comparison');
+      await page.evaluate(() => closeSheet()); }
+    await page.evaluate(() => showView('overview')); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
   { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });
