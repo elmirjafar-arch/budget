@@ -228,6 +228,16 @@ const srv = http.createServer((q, s) => {
     await page.evaluate(() => showView('overview')); await page.waitForTimeout(800);
     const r = await page.evaluate(() => ({ range: S.range, cur: +startOfMonth(S.month) === +startOfMonth(new Date()), f: S.cats.length + (S.q ? 1 : 0) }));
     assert(r.range === 'month' && r.cur && !r.f, 'Home: back to this month with no filters: ' + JSON.stringify(r)); }
+  // paid back to a card: the transfer that already came in is re-labelled, not added again
+  { const r = await page.evaluate(async () => {
+      const n0 = S.data.tx.length, card = (myCards()[0] || '*1111');
+      const inc = S.data.tx.find(t => t.type === 'income' && t.cat !== 'Paid for others' && Date.now() - t.ts < 25 * 864e5);
+      if (!inc) return { skip: true };
+      await V2.call('apiSettle', ['Mom', String(inc.full || inc.amount), card]); await load();
+      const t2 = S.data.tx.find(t => t.id === inc.id);
+      return { same: S.data.tx.length === n0, cat: t2 && t2.cat, sub: t2 && t2.sub };
+    });
+    assert(r.skip || (r.same && r.cat === 'Paid for others' && r.sub === 'Mom'), 'Paid back to a card re-labels the arrived transfer: ' + JSON.stringify(r)); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
   { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });

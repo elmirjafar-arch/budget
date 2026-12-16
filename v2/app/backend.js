@@ -665,6 +665,14 @@ const API = {
     const cat = live('categories').find(c => c.kind === 'Reimbursable') || await ensureCategory('Paid for others', 'Reimbursable');
     const ids = await idsFor(cat.name, String(person).trim());
     const c = String(card || 'Cash');
+    // paid back to a card: the bank's message already brought that money in as income · re-label that payment instead of adding a second one
+    if (c.toLowerCase() !== 'cash') {
+      const since = Date.now() - 30 * 864e5;
+      const got = live('transactions').filter(t => t.type === 'income' && new Date(t.ts).getTime() >= since && Math.abs(Number(t.amount) - v) < 0.01 && t.category_id !== cat.id)
+        .sort((x, y) => new Date(y.ts) - new Date(x.ts))[0];
+      if (got) { await patch('transactions', got.id, { category_id: ids.category_id, subcategory_id: ids.subcategory_id, category_set_by: 'person', note: got.note || 'Paid back' });
+        return rec(byId('transactions').get(got.id)); }
+    }
     const [row] = await put('transactions', { ts: nowIso(), amount: v, type: 'income', what: 'Paid back', merchant: String(person).trim(), card: c.toLowerCase() === 'cash' ? null : c,
       source: c.toLowerCase() === 'cash' ? 'cash' : 'manual', note: 'Paid back', category_id: ids.category_id, subcategory_id: ids.subcategory_id, category_set_by: 'person', created_by: D.uid });
     return rec(byId('transactions').get(row.id));
