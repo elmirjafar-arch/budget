@@ -4350,6 +4350,8 @@ function showViewNow(v, fromBack) {
   window.__view = v;
   if (typeof closePage === 'function') closePage(true);
   if (!fromBack && S.view && S.view !== v) (S.hist = S.hist || []).push(S.view);
+  // Home always opens on this month with no filters: a period or filter picked on Payments or Spending must not change its main number
+  if (v === 'overview' && S.data && (S.range !== 'month' || +startOfMonth(S.month) !== +startOfMonth(new Date()) || S.cats.length || S.subs.length || S.q || S.src || S.by)) resetFilters();
   S.view = v;
   document.querySelectorAll('.tab[data-v]').forEach(x => x.setAttribute('aria-selected', x.dataset.v === v));
   placeLens();

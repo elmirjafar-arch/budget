@@ -223,6 +223,11 @@ const srv = http.createServer((q, s) => {
     const cleared = await page.evaluate(() => !S.cats.length && !S.q && document.getElementById('txAct').hidden);
     assert(n === 3 && cleared, 'Payments: active filters are shown and Clear removes them: ' + n + ' ' + cleared);
     await page.waitForTimeout(600); await page.evaluate(() => showView('overview')); await page.waitForTimeout(600); }
+  // Home always shows this month, whatever period or filter was left on Payments
+  { await page.waitForTimeout(600); await page.evaluate(() => { S.cats = ['Paid for others']; S.q = 'x'; setRange('all'); showView('tx'); }); await page.waitForTimeout(800);
+    await page.evaluate(() => showView('overview')); await page.waitForTimeout(800);
+    const r = await page.evaluate(() => ({ range: S.range, cur: +startOfMonth(S.month) === +startOfMonth(new Date()), f: S.cats.length + (S.q ? 1 : 0) }));
+    assert(r.range === 'month' && r.cur && !r.f, 'Home: back to this month with no filters: ' + JSON.stringify(r)); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
   { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });

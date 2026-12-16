@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.16-c4d3d5a">
+<meta name="app-version" content="2026.12.16-f691daa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -4358,6 +4358,8 @@ function showViewNow(v, fromBack) {
   window.__view = v;
   if (typeof closePage === 'function') closePage(true);
   if (!fromBack && S.view && S.view !== v) (S.hist = S.hist || []).push(S.view);
+  // Home always opens on this month with no filters: a period or filter picked on Payments or Spending must not change its main number
+  if (v === 'overview' && S.data && (S.range !== 'month' || +startOfMonth(S.month) !== +startOfMonth(new Date()) || S.cats.length || S.subs.length || S.q || S.src || S.by)) resetFilters();
   S.view = v;
   document.querySelectorAll('.tab[data-v]').forEach(x => x.setAttribute('aria-selected', x.dataset.v === v));
   placeLens();
