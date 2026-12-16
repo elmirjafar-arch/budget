@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.15-e257ffe">
+<meta name="app-version" content="2026.12.16-ae70860">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -4871,6 +4871,7 @@ function radarFlags() {
 }
 function renderRadar() {
   const card = $('radarCard'); if (!card || !S.data) return;
+  card.hidden = true; return;   // not on Home any more (Elmir, Dec 2026): possible doubles still light the bell's dot
   const flags = radarFlags(); card.hidden = !flags.length; if (!flags.length) return;
   $('radarSub').textContent = flags.length + ' to look at';
   const RN = S.rdAll ? 8 : 1; card.classList.toggle('q', !S.rdAll);
@@ -7299,7 +7300,6 @@ function closePage(instant) {
 // ---------- Edit Home: pin, hide and reorder Home's cards (like the Health app's Summary) ----------
 const HOME_CARDS = [
   ['chalCard', '🔥', 'Challenges', 'Your savings challenges · only when one is on'],
-  ['radarCard', '📡', 'Radar', 'Doubles, price rises, bills due — only when there\'s something'],
   ['brCard', '⭕', 'Budget rings', 'Each category\'s ring closes as the month goes by'],
   ['feedCard', '🧾', 'Latest payments', 'The newest ones, live'],
   ['oweCard', '🤝', 'Owed to you', 'Only when someone owes you'],
