@@ -216,6 +216,13 @@ const srv = http.createServer((q, s) => {
       assert(await page.evaluate(() => !!document.querySelector('#sheetBody .cm-seg')), 'vs last month: tapping the Spending chip opens the comparison');
       await page.evaluate(() => closeSheet()); }
     await page.evaluate(() => showView('overview')); }
+  // a filter set from elsewhere shows on Payments with ✕ and Clear
+  { await page.waitForTimeout(600); await page.evaluate(() => { S.cats = ['Groceries']; S.q = 'Bazar'; showView('tx'); }); await page.waitForTimeout(800);
+    const n = await page.evaluate(() => document.querySelectorAll('#txAct [data-unf]').length);
+    await page.click('#txAct [data-unf=all]'); await page.waitForTimeout(300);
+    const cleared = await page.evaluate(() => !S.cats.length && !S.q && document.getElementById('txAct').hidden);
+    assert(n === 3 && cleared, 'Payments: active filters are shown and Clear removes them: ' + n + ' ' + cleared);
+    await page.waitForTimeout(600); await page.evaluate(() => showView('overview')); await page.waitForTimeout(600); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
   { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });
