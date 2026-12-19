@@ -449,6 +449,7 @@ const API = {
     if (f.type && /^(expense|income|transfer)$/.test(f.type)) p.type = f.type;
     if (f.oneoff !== undefined) p.one_off = !!f.oneoff;
     if (f.by !== undefined) p.paid_by = byPerson(f.by);
+    if (f.card !== undefined) { const c = s(f.card); p.card = /^cash$/i.test(c) ? 'Cash' : /^\*?\d{4}$/.test(c) ? '*' + c.replace('*', '') : (c || null); }   // fix card ↔ cash, or which card
     if (f.spread !== undefined) p.spread_months = Number(f.spread) >= 2 && Number(f.spread) <= 36 ? Math.round(Number(f.spread)) : null;
     p.reviewed = true;   // looked at and saved: nothing left to review
     if (f.tags !== undefined) p.tags = cleanTags([...[].concat(f.tags || []), ...tagsIn((f.what !== undefined ? f.what : t.what || '') + ' ' + (f.note !== undefined ? f.note : t.note || ''))]);

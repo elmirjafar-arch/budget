@@ -245,6 +245,15 @@ const srv = http.createServer((q, s) => {
       const ok = await page.evaluate(() => S.txKind === 'hers'); assert(ok, 'Payments: the wife chip filters to her payments');
       await page.evaluate(() => { S.txKind = 'all'; }); }
     await page.waitForTimeout(400); await page.evaluate(() => showView('overview')); await page.waitForTimeout(600); }
+  // a payment's card can be fixed: card → cash → another card, and the edit sheet offers it
+  { const r = await page.evaluate(async () => {
+      const t = S.data.tx.find(x => x.type === 'expense' && x.card && x.card !== 'Cash');
+      openEdit(t.row, t.ts); const has = !!document.getElementById('ePay') && [...document.getElementById('ePay').options].some(o => o.value === 'Cash'); closeSheet();
+      await V2.call('apiUpdate', [t.row, '', { card: 'Cash' }]); await load(); const a = S.data.tx.find(x => x.id === t.id).card;
+      await V2.call('apiUpdate', [t.row, '', { card: '4321' }]); await load(); const b = S.data.tx.find(x => x.id === t.id).card;
+      return { has, a, b };
+    });
+    assert(r.has && r.a === 'Cash' && r.b === '*4321', 'Edit: Paid with changes card and cash: ' + JSON.stringify(r)); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
   { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });
