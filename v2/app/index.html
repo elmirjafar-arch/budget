@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.16-733e4ac">
+<meta name="app-version" content="2026.12.19-feee508">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -3026,7 +3026,7 @@ function renderNH() {
     h = `<div class="nh-row">${v === 'groceries' || v === 'review' ? btn('nhBack', 'back', 'Back') : ''}<div class="nh-t"><h1>${TITLES[v]}</h1><div class="nh-s">${sub}</div></div>${right}</div>`;
     if (v === 'trends') h += `<div class="nh-chips">${[['month', 'Month'], ['year', 'Year'], ['wrap', 'Wrapped']].map(([k, t]) => `<button class="nh-c press${(k === S.range) ? ' on' : ''}" data-nhr="${k}">${t}</button>`).join('')}</div>`;
     if (v === 'tx') { const k = S.txKind || 'all';
-      h += `<div class="nh-chips">${[['all', 'All'], ['spent', 'Spent'], ['income', 'Income'], ['mine', 'Mine']].map(([x, t]) => `<button class="nh-c press${k === x ? ' on' : ''}" data-nhk="${x}">${t}</button>`).join('')}${rv ? `<button class="nh-c lime press" id="nhRev"><span>To review</span> · <span>${rv}</span></button>` : ''}</div>`; }
+      h += `<div class="nh-chips">${[['all', 'All'], ['spent', 'Spent'], ['income', 'Income'], ['mine', 'Mine']].concat(S.data && S.data.tx.some(t => t.by === 'Wife') ? [['hers', OTHER()]] : []).map(([x, t]) => `<button class="nh-c press${k === x ? ' on' : ''}" data-nhk="${x}"${x === 'hers' ? ' data-notr' : ''}>${esc(t)}</button>`).join('')}${rv ? `<button class="nh-c lime press" id="nhRev"><span>To review</span> · <span>${rv}</span></button>` : ''}</div>`; }
   }
   el.innerHTML = h;
   el.onclick = (e) => {
@@ -3687,7 +3687,7 @@ function renderTrends(spendInPeriod) {
 }
 
 function renderTx(rows) {
-  if (S.txKind === 'spent') rows = rows.filter(isSpend); else if (S.txKind === 'income') rows = rows.filter(isIncome); else if (S.txKind === 'mine') rows = rows.filter(t => !t.by || t.by === 'Me');
+  if (S.txKind === 'spent') rows = rows.filter(isSpend); else if (S.txKind === 'income') rows = rows.filter(isIncome); else if (S.txKind === 'mine') rows = rows.filter(t => !t.by || t.by === 'Me'); else if (S.txKind === 'hers') rows = rows.filter(t => t.by === 'Wife');
   if (S.data) S._bills = new Set(findBills().map(b => txShop(b.last)));
   { const el = $('txSum'), sp = rows.filter(isSpend).reduce((x, t) => x + t.amount, 0), inc = rows.filter(isIncome).reduce((x, t) => x + t.amount, 0);
     const rv = findDups().length + (S.data.skipped || []).length + toSort().length;
