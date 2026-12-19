@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.19-5432002">
+<meta name="app-version" content="2026.12.19-0b1ec96">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -3025,6 +3025,8 @@ function renderNH() {
     const right = v === 'trends' ? btn('nhCal', 'cal', 'Choose the period') : v === 'tx' ? btn('nhSearch', 'search', 'Search and filters', document.body.classList.contains('show-f')) : v === 'plan' ? btn('nhBud', 'sliders', 'Budgets') : '';
     h = `<div class="nh-row">${v === 'groceries' || v === 'review' ? btn('nhBack', 'back', 'Back') : ''}<div class="nh-t"><h1>${TITLES[v]}</h1><div class="nh-s">${sub}</div></div>${right}</div>`;
     if (v === 'trends') h += `<div class="nh-chips">${[['month', 'Month'], ['year', 'Year'], ['wrap', 'Wrapped']].map(([k, t]) => `<button class="nh-c press${(k === S.range) ? ' on' : ''}" data-nhr="${k}">${t}</button>`).join('')}</div>`;
+    // who spent it: the whole Spending screen (total, categories, subcategories, the payments behind them) for one of you
+    if (v === 'trends' && S.data && S.data.tx.some(t => t.by === 'Wife')) h += `<div class="nh-chips nh-who">${[['', 'Everyone'], ['Me', 'Me'], ['Wife', OTHER()]].map(([k, t]) => `<button class="nh-c press${(S.by || '') === k ? ' on' : ''}" data-nhby="${k}">${k === 'Me' ? '<span>Me</span>' : k ? esc(t) : '<span>Everyone</span>'}</button>`).join('')}</div>`;
     if (v === 'tx') { const k = S.txKind || 'all';
       h += `<div class="nh-chips">${[['all', 'All'], ['spent', 'Spent'], ['income', 'Income'], ['mine', 'Mine']].concat(S.data && S.data.tx.some(t => t.by === 'Wife') ? [['hers', OTHER()]] : []).map(([x, t]) => `<button class="nh-c press${k === x ? ' on' : ''}" data-nhk="${x}"${x === 'hers' ? ' data-notr' : ''}>${esc(t)}</button>`).join('')}${rv ? `<button class="nh-c lime press" id="nhRev"><span>To review</span> · <span>${rv}</span></button>` : ''}</div>`; }
   }
@@ -3038,6 +3040,7 @@ function renderNH() {
     if (b.id === 'nhSearch') { document.body.classList.toggle('show-f'); renderNH(); if (document.body.classList.contains('show-f')) setTimeout(() => $('fQ').focus(), 50); return; }
     if (b.id === 'nhBud') return $('planBudgets').click();
     if (b.id === 'nhBack') return showView(S.view === 'groceries' ? 'trends' : 'overview');
+    if (b.dataset.nhby !== undefined) { haptic(); S.by = b.dataset.nhby; if ($('fBy')) $('fBy').value = S.by; render(); return; }
     if (b.dataset.nhr) { if (b.dataset.nhr === 'wrap') { const w = $('wrapChip'); return w && !w.hidden ? w.click() : (typeof openWrapped === 'function' ? openWrapped() : null); } return $('ranges').querySelector(`[data-r="${b.dataset.nhr}"]`).click(); }
     if (b.dataset.nhk) { S.txKind = b.dataset.nhk; haptic(); render(); }
   };
@@ -3290,9 +3293,9 @@ function renderDonut(spend) {
   $('dnSvg').innerHTML = (tot ? rows.map((r, i) => { const da = r.v / tot * 2 * Math.PI, gap = rows.length > 1 ? 0.012 : 0;
     const d = dnArc(a + gap, a + da - gap, 74, 112); a += da; return `<path d="${d}" fill="${col(i)}" data-dn="${i}" style="--i:${i}"><title>${esc(r.label)}: ${m(r.v, false)}</title></path>`; }).join('')
     : `<circle cx="120" cy="120" r="93" fill="none" stroke="var(--fill)" stroke-width="38"/>`);
-  const bud = lvl && lvl !== '__other' ? budgetFor(lvl) : (!lvl ? budgetFor('') : 0);
+  const bud = S.by ? 0 : lvl && lvl !== '__other' ? budgetFor(lvl) : (!lvl ? budgetFor('') : 0);   // budgets are the family's: not shown for one person
   const over = bud && tot > bud;
-  $('dnCenter').innerHTML = `<small>${lvl ? esc(lvl === '__other' ? 'Other categories' : lvl) : 'Spent'}</small><b class="num">${m(tot, false)}</b>${bud ? `<small style="color:${over ? 'var(--crit)' : 'var(--good)'}">${m(Math.abs(bud - tot), false)} ${over ? 'over' : 'left'}</small>` : `<small>${periodText(true)}</small>`}${!lvl ? cmpChipHtml('dnCmp') : ''}`;
+  $('dnCenter').innerHTML = `<small>${lvl ? esc(lvl === '__other' ? 'Other categories' : lvl) : S.by ? `<span>Spent</span> · ${S.by === 'Me' ? '<span>Me</span>' : esc(OTHER())}` : 'Spent'}</small><b class="num">${m(tot, false)}</b>${bud ? `<small style="color:${over ? 'var(--crit)' : 'var(--good)'}">${m(Math.abs(bud - tot), false)} ${over ? 'over' : 'left'}</small>` : `<small>${periodText(true)}</small>`}${!lvl ? cmpChipHtml('dnCmp') : ''}`;
   $('dnBub').innerHTML = tot ? bubblesHtml(rows.map((r, i) => ({ v: r.v, i, label: r.label === 'Home' && LANG !== 'en' ? ({ az: 'Ev', ru: 'Дом' })[LANG] || r.label : r.label, pc: Math.round(r.v / tot * 100), col: col(i), amt: m(r.v, false) }))) : '';
   $('dnTitle').innerHTML = lvl ? `${esc(lvl === '__other' ? 'Other categories' : lvl)} <small>${lvl === '__other' ? 'tap a category' : 'tap a subcategory for its payments'}</small>` : 'Where it went <small>tap a bubble</small>';
   $('dnLegend').innerHTML = (lvl ? `<a href="#" class="dnback" data-dn-back>‹ All categories</a>` : '') +
@@ -3702,7 +3705,7 @@ function renderTx(rows) {
     S.subs.forEach(k => { const [c, sb] = k.split(SEP); chips.push(['sub', k, c + ' › ' + sb]); });
     if (S.q) chips.push(['q', '', '“' + S.q + '”']);
     if (S.src) chips.push(['src', '', S.src]);
-    if (S.by) chips.push(['by', '', S.by === 'Me' ? 'Me' : S.by]);
+    if (S.by) chips.push(['by', '', S.by === 'Me' ? 'Me' : S.by === 'Wife' ? OTHER() : S.by]);
     el.hidden = !chips.length;
     el.innerHTML = chips.length ? `<div class="tx-act">${chips.map(([k, v, t]) => `<button class="press" data-unf="${k}" data-v="${esc(v)}"><span>${esc(t)}</span> ✕</button>`).join('')}<button class="press clr" data-unf="all"><span>Clear</span></button></div>` : '';
     el.onclick = (e) => { const b = e.target.closest('[data-unf]'); if (!b) return; haptic(); const k = b.dataset.unf, v = b.dataset.v;
@@ -4462,7 +4465,7 @@ function renderFlow(rows) {
   const asideSum = M.filter(x => x.aside).reduce((a, x) => a + x.v, 0), spentSum = tOut - asideSum;
   $('flowSub').textContent = pay
     ? `From your ${m(pay, false)} pay: ${m(spentSum, false)} spent` + (asideSum ? `, ${m(asideSum, false)} set aside (` + M.filter(x => x.aside).map(x => x.k).join(', ') + ')' : '') + (leftover ? `, ${m(leftover, false)} left` : youOut > pay ? `, ${m(youOut - pay, false)} more than your pay` : '') + (pay && sum(out.filter(t => t.by === 'Wife')) ? ` · ${other} paid ${m(sum(out.filter(t => t.by === 'Wife')), false)} herself` : '') + ' · tap a stream'
-    : `${m(spentSum, false)} spent` + (asideSum ? ` + ${m(asideSum, false)} set aside` : '') + (bud && S.range === 'month' ? ` · budget ${m(bud, false)}` + (spentSum <= bud ? `, ${m(bud - spentSum, false)} left` : `, ${m(spentSum - bud, false)} over`) : '') + ' · who paid → where it went · tap a stream';
+    : `${m(spentSum, false)} spent` + (asideSum ? ` + ${m(asideSum, false)} set aside` : '') + (bud && S.range === 'month' ? ` · budget ${m(bud, false)}` + (spentSum <= bud ? `, ${m(bud - spentSum, false)} left` : `, ${m(spentSum - bud, false)} over`) : '') + ' · who paid → where it went · tap twice to see the payments';
   $('flowPay').textContent = pay ? `Your pay: ${m(pay, false)} a month · change` : S.range === 'month' ? 'Set your monthly pay to see what\'s left of it' : '';
   if (S.flowFocus) flowFocus(S.flowFocus);
 }
@@ -5160,7 +5163,12 @@ $('flowSvg').addEventListener('click', (e) => {
   const n = e.target.closest('[data-n], .lk'); 
   if (!n) { flowFocus(null); return; }
   const k = n.dataset.n || n.dataset.b;
-  if (S.flowFocus === k && S.data.budget.some(b => b.cat === k)) { catPage(k); return; }   // second tap on a category: its page
+  if (S.flowFocus === k) {   // second tap: go to the payments behind it
+    const other = (window.V2 && V2.family && (V2.family().members || []).find(x => x.person !== V2.family().person) || {}).person || 'Partner';
+    if (k === 'You' || k === other) { S.by = k === 'You' ? 'Me' : 'Wife'; flowFocus(null); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast((k === 'You' ? 'Me' : other) + ' · ' + 'Spending'); return; }
+    if (S.data.budget.some(b => b.cat === k)) { catPage(k); return; }
+    if (allCats().includes(k)) { S.cats = [k]; S.subs = []; showView('tx'); return; }
+  }
   flowFocus(S.flowFocus === k ? null : k);
 });
 // play month by month: the streams redraw for each month of the last year

@@ -265,6 +265,16 @@ const srv = http.createServer((q, s) => {
       return { card: !!c && c.label === 'Kapital Umico' && c.person === 'Leyla', inPay: !!fc && fc.who === 'Leyla', moved: Math.abs(t2.ts - when) < 1000 };
     });
     assert(r.card && r.inPay && r.moved, 'Cards can be added and named, a payment date can be changed: ' + JSON.stringify(r)); }
+  // Spending for one person: the Everyone · Me · partner switch filters the categories to that person's payments
+  { await page.waitForTimeout(600); await page.evaluate(() => showView('trends')); await page.waitForTimeout(800);
+    const has = await page.evaluate(() => !!document.querySelector('[data-nhby="Wife"]'));
+    if (has) { await page.click('[data-nhby="Wife"]'); await page.waitForTimeout(500); }
+    const r = await page.evaluate(() => { const a = startOfMonth(S.month).getTime(), b = addMonths(startOfMonth(S.month), 1).getTime();
+      const hers = S.data.tx.filter(t => t.ts >= a && t.ts < b && isSpend(t) && t.by === 'Wife').reduce((x, t) => x + t.amount, 0);
+      const shown = Number((document.querySelector('#dnCenter b') || {}).textContent.replace(/[^0-9.]/g, ''));
+      return { by: S.by, hers: Math.round(hers), shown: Math.round(shown) }; });
+    assert(has && r.by === 'Wife' && Math.abs(r.hers - r.shown) <= 1, 'Spending: the partner switch shows only her spending: ' + JSON.stringify(r));
+    await page.evaluate(() => { S.by = ''; }); await page.waitForTimeout(400); await page.evaluate(() => showView('overview')); await page.waitForTimeout(600); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
   { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });
