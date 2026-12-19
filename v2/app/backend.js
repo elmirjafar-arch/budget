@@ -412,6 +412,7 @@ const API = {
       tx, budget, subBudget, cashLeft: cashLeft(tx), updated: Date.now(), version: 'v2', skipped,
       notDup: (D.household && D.household.settings && D.household.settings.notDup) || [],
       pay: Number((D.household && D.household.settings && D.household.settings.pay) || 0),
+      cardInfo: live('cards').map(c => ({ last4: c.last4, label: c.label || '', person: c.person || '' })),
       balances: live('cards').filter(c => c.balance !== null && c.balance !== undefined).map(c => ({ card: c.last4, name: c.label || '', bal: Number(c.balance), cur: 'AZN', ts: new Date(c.balance_at || c.updated_at).getTime() })).sort((a, b) => b.ts - a.ts),
       health: { lastAuto, lastBackup: Date.now(), lastSkipped: 0, automations: true },
       catMeta: live('categories').filter(c => c.icon || c.color).map(c => ({ name: c.name, icon: c.icon || '', color: c.color || '' })),
@@ -449,6 +450,7 @@ const API = {
     if (f.type && /^(expense|income|transfer)$/.test(f.type)) p.type = f.type;
     if (f.oneoff !== undefined) p.one_off = !!f.oneoff;
     if (f.by !== undefined) p.paid_by = byPerson(f.by);
+    if (f.ts !== undefined) { const d = new Date(f.ts); if (!isNaN(d) && d.getFullYear() > 2000 && d.getTime() < Date.now() + 864e5) p.ts = d.toISOString(); }   // a payment added late or with the wrong day
     if (f.card !== undefined) { const c = s(f.card); p.card = /^cash$/i.test(c) ? 'Cash' : /^\*?\d{4}$/.test(c) ? '*' + c.replace('*', '') : (c || null); }   // fix card ↔ cash, or which card
     if (f.spread !== undefined) p.spread_months = Number(f.spread) >= 2 && Number(f.spread) <= 36 ? Math.round(Number(f.spread)) : null;
     p.reviewed = true;   // looked at and saved: nothing left to review
@@ -537,7 +539,9 @@ const API = {
     return {
       family: (D.household && D.household.name) || '', me: D.person, owner: (D.members.find(m => m.user_id === D.uid) || {}).role === 'owner',
       people: D.members.map(m => ({ person: m.person, role: m.role, me: m.user_id === D.uid })),
-      cards: live('cards').map(c => ({ id: c.id, last4: c.last4, label: c.label || '', person: c.person || '', n: tx.filter(t => String(t.card || '').includes(c.last4)).length })).sort((a, b) => b.n - a.n),
+      cards: (() => { const known = live('cards').map(c => ({ id: c.id, last4: c.last4, label: c.label || '', person: c.person || '', n: tx.filter(t => String(t.card || '').includes(c.last4)).length }));
+        const seen = {}; tx.forEach(t => { const d = String(t.card || '').replace(/\D/g, ''); if (d.length === 4 && !known.some(k => k.last4 === d)) seen[d] = (seen[d] || 0) + 1; });   // cards seen in payments but never named yet
+        return known.concat(Object.keys(seen).map(d => ({ id: '', last4: d, label: '', person: '', n: seen[d] }))).sort((a, b) => b.n - a.n); })(),
       categories: live('categories').slice().sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name)).map(c => ({ id: c.id, name: c.name, kind: c.kind, icon: c.icon || '', color: c.color || '', n: nCat[c.id] || 0,
         subs: live('subcategories').filter(x => x.category_id === c.id).sort((a, b) => a.name.localeCompare(b.name)).map(x => ({ id: x.id, name: x.name, n: nSub[x.id] || 0 })) })),
       rules: live('rules').slice().sort((a, b) => a.keyword.localeCompare(b.keyword)).map(x => ({ id: x.id, keyword: x.keyword, cat: (cats.get(x.category_id) || {}).name || '', sub: (subs.get(x.subcategory_id) || {}).name || '', display: x.display_name || '', mine: x.mine,
@@ -561,6 +565,13 @@ const API = {
     m.person = name; save(); await sync(); return true;
   },
   async apiSaveCard(c) {
+    if (!c.id) {   // a new card, or one only seen in payments: last 4 digits, a name, whose
+      const d = String(c.last4 || '').replace(/\D/g, ''); if (d.length !== 4) throw 'Type the last 4 digits';
+      const old = D.cards.find(x => x.last4 === d);   // also a removed one: bring it back
+      const f = { label: String(c.label || '').trim().slice(0, 40) || null, person: String(c.person || '').trim() || null };
+      if (old) await patch('cards', old.id, Object.assign(f, { deleted_at: null })); else await put('cards', Object.assign({ last4: d }, f));
+      return true;
+    }
     const have = live('cards').find(x => x.id === c.id); if (!have) throw 'Card not found';
     if (c.remove) { await patch('cards', have.id, { deleted_at: nowIso() }); return true; }
     await patch('cards', have.id, { label: String(c.label || '').trim().slice(0, 40) || null, person: String(c.person || '').trim() || null }); return true;

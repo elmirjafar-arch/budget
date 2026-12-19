@@ -254,6 +254,17 @@ const srv = http.createServer((q, s) => {
       return { has, a, b };
     });
     assert(r.has && r.a === 'Cash' && r.b === '*4321', 'Edit: Paid with changes card and cash: ' + JSON.stringify(r)); }
+  // cards: add one by its last 4 digits with a name and owner; it shows up in Paid with · and a payment's date can be changed
+  { const r = await page.evaluate(async () => {
+      await V2.call('apiSaveCard', [{ id: '', last4: '7788', label: 'Kapital Umico', person: 'Leyla' }]); await load();
+      const st = await V2.call('apiSettings', []); const c = (st.cards || []).find(x => x.last4 === '7788');
+      const fc = familyCards().find(x => x.card === '*7788');
+      const t = S.data.tx.find(x => x.type === 'expense'); const when = t.ts - 3 * 864e5;
+      await V2.call('apiUpdate', [t.row, '', { ts: when }]); await load();
+      const t2 = S.data.tx.find(x => x.id === t.id);
+      return { card: !!c && c.label === 'Kapital Umico' && c.person === 'Leyla', inPay: !!fc && fc.who === 'Leyla', moved: Math.abs(t2.ts - when) < 1000 };
+    });
+    assert(r.card && r.inPay && r.moved, 'Cards can be added and named, a payment date can be changed: ' + JSON.stringify(r)); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
   { const r = await page.evaluate(async () => { const d = await V2.call('apiData'); return { g: (d.budget.find(b => b.cat === 'Groceries') || {}).amount, k: (d.budget.find(b => b.cat === 'Childcare') || {}).amount, goal: (d.goals || []).some(x => x.name === 'Summer trip' && x.amount === 1200), bill: V2.billSettings().bills.some(b => b.name === 'Kindergarten' && b.amount === 800), left: localStorage.getItem('v2-ob') }; });
