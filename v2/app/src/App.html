@@ -1352,6 +1352,31 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 .shops-link .ic { width: 40px; height: 40px; border-radius: 13px; background: #c9f2dc; display: grid; place-items: center; flex: none; }
 .shops-link .ic svg { width: 20px; height: 20px; stroke: #111214; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .shops-link small { display: block; color: var(--text-2); font-size: 13px; margin-top: 2px; }
+/* Spending redesign: the chart sits in its own card, a donut with the total inside, a tidy legend */
+#nh .nh-pills { margin-top: 10px; } #nh .nh-pills .nh-c { padding: 8px 14px; font-size: 15px; }
+#v-trends #dnCard { background: var(--sheet-group) !important; border-radius: 28px; margin: 4px -4px 0; padding: 18px 18px 14px !important; box-shadow: 0 10px 30px rgba(20,24,40,.06) !important; }
+#v-trends #dnCard #dnTitle { display: flex !important; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 4px; padding: 0; font-size: inherit; }
+#v-trends #dnCard .dh-t { font-size: 20px; font-weight: 700; letter-spacing: -.02em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#v-trends #dnCard #dnTitle .cc { margin: 0; flex: none; }
+.dh-back { border: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--fill); font-size: 22px; line-height: 1; color: var(--text); cursor: pointer; flex: none; }
+#v-trends #dnCard .dnwrap { position: relative; width: 300px; max-width: 86vw; margin: 10px auto 12px; aspect-ratio: auto; }
+#v-trends #dnCard #dnSvg { display: block; width: 100%; height: auto; overflow: visible; }
+#v-trends #dnCard #dnSvg path { cursor: pointer; transition: opacity .2s; }
+#v-trends #dnCard #dnBub { display: none; }
+#v-trends #dnCard #dnCenter { position: absolute; left: 0; right: 0; bottom: 0; top: auto; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; pointer-events: none; }
+#v-trends #dnCard #dnCenter b { font-size: 34px; font-weight: 700; letter-spacing: -.03em; }
+#v-trends #dnCard #dnCenter small { font-size: 14px; font-weight: 600; }
+#v-trends #dnCard #dnLegend { display: grid !important; grid-template-columns: 1fr 1fr; gap: 2px 14px; padding: 0; }
+#v-trends #dnCard .dnrow { display: flex; align-items: center; gap: 8px; padding: 7px 2px; cursor: pointer; border: 0; min-width: 0; }
+#v-trends #dnCard .dnrow i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+#v-trends #dnCard .dnrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+#v-trends #dnCard .dnrow .pc { font-size: 14px; font-weight: 600; color: var(--text-2); }
+#v-trends #dnCard .dnrow .am { display: none; }
+#v-trends #dnCard.dn-in #dnLegend { grid-template-columns: 1fr; } #v-trends #dnCard.dn-in .dnrow .am { display: block; font-size: 14px; font-weight: 600; text-align: right; min-width: 70px; }
+#v-trends #dnCard.dn-in .dnrow { border-top: .5px solid var(--sep); padding: 10px 2px; } #v-trends #dnCard.dn-in .dnrow:first-child { border-top: 0; }
+#v-trends #dnCard #dnLegend > div:last-child:not(.dnrow) { grid-column: 1 / -1; }
+#v-trends #dnCard .dnrow .chev { display: none; } #v-trends #dnCard.dn-in .dnrow .chev { display: block; }
+:root[data-theme="dark"] #v-trends #dnCard { background: rgba(255,255,255,.06) !important; }
 </style>
 </head>
 <body>
@@ -3017,11 +3042,12 @@ function renderNH() {
       ${btn('nhEye', 'eye', 'Hide amounts', document.body.classList.contains('priv'))}${btn('nhBell', 'bell', 'To review')}${rv ? `<i class="nh-dot"></i>` : ''}</div>`;
   else {
     const sub = v === 'plan' ? (() => { const sp = safePlan(); return sp ? `<span>Safe to spend:</span> <span>${m(sp.perDay, false)}</span> <span>a day</span>` : '<span>Goals, yearly costs and net worth</span>'; })()
-      : v === 'trends' || v === 'tx' ? per : `<span>${esc($('periodSub').textContent)}</span>`;
+      : v === 'tx' ? per : v === 'trends' ? '' : `<span>${esc($('periodSub').textContent)}</span>`;
     const two = S.data && S.data.tx.some(t => t.by === 'Wife');
-    const right = v === 'trends' ? (two ? `<button class="nh-c press nh-whob${S.by ? ' on' : ''}" id="nhWho">${S.by === 'Me' ? '<span>Me</span>' : S.by === 'Wife' ? esc(OTHER()) : '<span>Everyone</span>'} ⌄</button>` : '') : v === 'tx' ? btn('nhSearch', 'search', 'Search and filters', document.body.classList.contains('show-f')) : v === 'plan' ? btn('nhBud', 'sliders', 'Budgets') : '';
+    const right = v === 'trends' ? '' : v === 'tx' ? btn('nhSearch', 'search', 'Search and filters', document.body.classList.contains('show-f')) : v === 'plan' ? btn('nhBud', 'sliders', 'Budgets') : '';
     h = `<div class="nh-row">${v === 'groceries' || v === 'review' ? btn('nhBack', 'back', 'Back') : ''}<div class="nh-t"><h1>${TITLES[v]}</h1><div class="nh-s">${sub}</div></div>${right}</div>`;
-    // the period is the line under the title (December 2026 ⌄); whose spending is the pill on the right
+    // Spending: one tidy row, two pills · the period and whose spending
+    if (v === 'trends') h += `<div class="nh-chips nh-pills"><button class="nh-c press" id="nhPer"><span>${esc(periodText(true))}</span> ⌄</button>${two ? `<button class="nh-c press${S.by ? ' on' : ''}" id="nhWho">${S.by === 'Me' ? '<span>Me</span>' : S.by === 'Wife' ? esc(OTHER()) : '<span>Everyone</span>'} ⌄</button>` : ''}</div>`;
     if (v === 'tx') { const k = S.txKind || 'all';
       h += `<div class="nh-chips">${[['all', 'All'], ['spent', 'Spent'], ['income', 'Income'], ['mine', 'Mine']].concat(S.data && S.data.tx.some(t => t.by === 'Wife') ? [['hers', OTHER()]] : []).map(([x, t]) => `<button class="nh-c press${k === x ? ' on' : ''}" data-nhk="${x}"${x === 'hers' ? ' data-notr' : ''}>${esc(t)}</button>`).join('')}${rv ? `<button class="nh-c lime press" id="nhRev"><span>To review</span> · <span>${rv}</span></button>` : ''}</div>`; }
   }
@@ -3294,17 +3320,27 @@ function renderDonut(spend) {
   if ($('dnCard').hidden) return;
   // the category's own colour family when drilled in, a fixed palette at the top level
   const base = lvl && lvl !== '__other' ? (LOOK[lvl] || [, '#4f6bed'])[1] : null;
-  const col = (i) => base ? `color-mix(in srgb, ${base} ${Math.max(28, 100 - i * 14)}%, var(--surface))` : DN_COLORS[i % DN_COLORS.length];
-  let a = 0;
-  $('dnSvg').innerHTML = (tot ? rows.map((r, i) => { const da = r.v / tot * 2 * Math.PI, gap = rows.length > 1 ? 0.012 : 0;
-    const d = dnArc(a + gap, a + da - gap, 74, 112); a += da; return `<path d="${d}" fill="${col(i)}" data-dn="${i}" style="--i:${i}"><title>${esc(r.label)}: ${m(r.v, false)}</title></path>`; }).join('')
-    : `<circle cx="120" cy="120" r="93" fill="none" stroke="var(--fill)" stroke-width="38"/>`);
+  // the app's own fresh palette, biggest first: lime, ink, then soft pastels (ink turns light in dark mode)
+  const FRESH = ['#c6f432', darkMode() ? '#eef0f3' : '#1f2328', '#a5b4fc', '#7dd3fc', '#fdba74', '#86efac', '#f9a8d4', '#fcd34d', '#cbd5e1'];
+  const col = (i) => FRESH[i % FRESH.length];
+  // a half donut: categories run left → over the top → right, the total sits under the arch
+  const hArc = (a0, a1, r0, r1) => { const P = (an, r) => [(140 + r * Math.sin(an)).toFixed(2), (140 - r * Math.cos(an)).toFixed(2)];
+    const [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [x2, y2] = P(a1, r0), [x3, y3] = P(a0, r0);
+    return `M${x0} ${y0}A${r1} ${r1} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 0 0 ${x3} ${y3}Z`; };
+  $('dnSvg').setAttribute('viewBox', '0 0 280 146');
+  let a = -Math.PI / 2;
+  $('dnSvg').innerHTML = (tot ? rows.map((r, i) => { const da = r.v / tot * Math.PI, gap = rows.length > 1 ? 0.008 : 0;
+    const d = hArc(a + gap, a + da - gap, 94, 132); a += da; return `<path d="${d}" fill="${col(i)}" data-dn="${i}" style="--i:${i}"><title>${esc(r.label)}: ${m(r.v, false)}</title></path>`; }).join('')
+    : `<path d="${hArc(-Math.PI / 2, Math.PI / 2, 94, 132)}" fill="var(--fill)"/>`);
   const bud = S.by ? 0 : lvl && lvl !== '__other' ? budgetFor(lvl) : (!lvl ? budgetFor('') : 0);   // budgets are the family's: not shown for one person
   const over = bud && tot > bud;
-  $('dnCenter').innerHTML = `<small>${lvl ? esc(lvl === '__other' ? 'Other categories' : lvl) : S.by ? `<span>Spent</span> · ${S.by === 'Me' ? '<span>Me</span>' : esc(OTHER())}` : 'Spent'}</small><b class="num">${m(tot, false)}</b>${bud ? `<small style="color:${over ? 'var(--crit)' : 'var(--good)'}">${m(Math.abs(bud - tot), false)} ${over ? 'over' : 'left'}</small>` : `<small>${periodText(true)}</small>`}${!lvl ? cmpChipHtml('dnCmp') : ''}`;
+  $('dnCenter').innerHTML = `<b class="num">${m(tot, false)}</b>${bud ? `<small style="color:${over ? 'var(--crit)' : 'var(--good)'}">${m(Math.abs(bud - tot), false)} ${over ? 'over' : 'left'}</small>` : ''}`;
+  const head = lvl ? `<button class="dh-back press" data-dn-back>‹</button><span class="dh-t">${esc(lvl === '__other' ? 'Other categories' : lvl)}</span>`
+    : `<span class="dh-t">${S.by ? `<span>Spent</span> · ${S.by === 'Me' ? '<span>Me</span>' : esc(OTHER())}` : '<span>Spent</span>'}</span>${cmpChipHtml('dnCmp')}`;
   $('dnBub').innerHTML = tot ? bubblesHtml(rows.map((r, i) => ({ v: r.v, i, label: r.label === 'Home' && LANG !== 'en' ? ({ az: 'Ev', ru: 'Дом' })[LANG] || r.label : r.label, pc: Math.round(r.v / tot * 100), col: col(i), amt: m(r.v, false) }))) : '';
-  $('dnTitle').innerHTML = lvl ? `${esc(lvl === '__other' ? 'Other categories' : lvl)} <small>${lvl === '__other' ? 'tap a category' : 'tap a subcategory for its payments'}</small>` : 'Where it went <small>tap a bubble</small>';
-  $('dnLegend').innerHTML = (lvl ? `<a href="#" class="dnback" data-dn-back>‹ All categories</a>` : '') +
+  $('dnTitle').innerHTML = head;
+  $('dnCard').classList.toggle('dn-in', !!lvl);
+  $('dnLegend').innerHTML = '' +
     rows.map((r, i) => `<div class="dnrow" data-dn="${i}"><i style="background:${col(i)}"></i><span class="nm">${esc(r.label)}</span><span class="pc num">${Math.round(r.v / tot * 100)}%</span><span class="am num">${m(r.v, false)}${r.sub && subBudgetFor(lvl, r.key) ? '<small style="display:block;font-size:var(--fs-2xs)">' + leftTag(r.v, subBudgetFor(lvl, r.key)) + '</small>' : ''}</span><svg class="chev" viewBox="0 0 24 24" width="14" height="14"><path d="M9 5l7 7-7 7"/></svg></div>`).join('') +
     (lvl && lvl !== '__other' ? `<div style="padding:10px 2px 0"><a href="#" data-drill-cat="${esc(lvl)}" style="color:var(--accent);text-decoration:none;font-weight:600">All ${esc(lvl)} details and payments ›</a></div>` : '');
   S._dnRows = rows;

@@ -132,8 +132,8 @@ const srv = http.createServer((q, s) => {
     await page.screenshot({ path: '/tmp/v2_tab_' + v + '.png', fullPage: v === 'overview' || v === 'trends' });
   }
   await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(700);
-  { const n = await page.$$eval('#dnBub .bb', l => l.length); assert(n >= 3, 'Spending: categories shown as bubbles (' + n + ')');
-    await page.click('#dnBub .bb'); await page.waitForTimeout(500); assert(await page.evaluate(() => !!S.dn), 'Spending: tapping the biggest bubble opens that category'); await page.evaluate(() => { S.dn = ''; render(); }); }
+  { const n = await page.$$eval('#dnSvg path[data-dn]', l => l.length); assert(n >= 3, 'Spending: categories shown as a donut (' + n + ')');
+    await page.click('#dnLegend .dnrow'); await page.waitForTimeout(500); assert(await page.evaluate(() => !!S.dn), 'Spending: tapping the biggest category opens it'); await page.evaluate(() => { S.dn = ''; render(); }); }
   // the calm headers
   await page.click('.tab[data-v="tx"]'); await page.waitForTimeout(600);
   { const all = await page.$$eval('#txList .cell', l => l.length); await page.click('[data-nhk="income"]'); await page.waitForTimeout(500);
@@ -143,7 +143,7 @@ const srv = http.createServer((q, s) => {
   await page.click('#nhPer'); await page.waitForTimeout(400); await page.click('[data-pr="year"]'); await page.waitForTimeout(400);
   assert(await page.evaluate(() => S.range === 'year'), 'the period sheet changes the period'); await page.click('[data-pr="month"]'); await page.waitForTimeout(300); await page.evaluate(() => closeSheet()); await page.waitForTimeout(300);
   await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(500); await page.click('#nhPer'); await page.waitForTimeout(500); await page.click('[data-pr="year"]'); await page.waitForTimeout(500); await page.click('#pdDone'); await page.waitForTimeout(600);
-  assert(await page.evaluate(() => S.range === 'year' && /\d{4}/.test(document.querySelector('.nh-s').textContent) && !document.getElementById('nhCal')), 'Spending: the Year chip switches to the year');
+  assert(await page.evaluate(() => S.range === 'year' && /^\s*\d{4}/.test(document.querySelector('#nhPer').textContent)), 'Spending: the Year chip switches to the year');
   await page.click('#nhPer'); await page.waitForTimeout(500); await page.click('[data-pr="month"]'); await page.waitForTimeout(500); await page.click('#pdDone'); await page.waitForTimeout(600);
   // budgets: what you typed survives a visit to subcategories; a category with subcategory limits = their sum
   await page.evaluate(() => openBudgets()); await page.waitForTimeout(400);
@@ -267,7 +267,7 @@ const srv = http.createServer((q, s) => {
     assert(r.card && r.inPay && r.moved, 'Cards can be added and named, a payment date can be changed: ' + JSON.stringify(r)); }
   // Spending for one person: the Everyone · Me · partner switch filters the categories to that person's payments
   { await page.waitForTimeout(600); await page.evaluate(() => showView('trends')); await page.waitForTimeout(800);
-    const has = await page.evaluate(() => !!document.querySelector('#nhWho') && !document.querySelector('#v-trends .nh-chips, #nh .nh-chips'));
+    const has = await page.evaluate(() => !!document.querySelector('#nhWho') && !!document.querySelector('#nhPer'));
     if (has) { await page.click('#nhWho'); await page.waitForTimeout(500); await page.click('[data-pk="Wife"]'); await page.waitForTimeout(600); }
     const r = await page.evaluate(() => { const a = startOfMonth(S.month).getTime(), b = addMonths(startOfMonth(S.month), 1).getTime();
       const hers = S.data.tx.filter(t => t.ts >= a && t.ts < b && isSpend(t) && t.by === 'Wife').reduce((x, t) => x + t.amount, 0);
