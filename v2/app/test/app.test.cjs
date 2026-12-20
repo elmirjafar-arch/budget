@@ -132,8 +132,8 @@ const srv = http.createServer((q, s) => {
     await page.screenshot({ path: '/tmp/v2_tab_' + v + '.png', fullPage: v === 'overview' || v === 'trends' });
   }
   await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(700);
-  { const n = await page.$$eval('#dnBub .bb', l => l.length); assert(n >= 3, 'Spending: categories shown as bubbles (' + n + ')');
-    await page.click('#dnBub .bb'); await page.waitForTimeout(500); assert(await page.evaluate(() => !!S.dn), 'Spending: tapping the biggest bubble opens that category'); await page.evaluate(() => { S.dn = ''; render(); }); }
+  { const n = await page.$$eval('#dnSvg path[data-dn]', l => l.length); assert(n >= 3, 'Spending: categories shown as a donut (' + n + ')');
+    await page.click('#dnLegend .dnrow'); await page.waitForTimeout(500); assert(await page.evaluate(() => !!S.dn), 'Spending: tapping the biggest category opens it'); await page.evaluate(() => { S.dn = ''; render(); }); }
   // the calm headers
   await page.click('.tab[data-v="tx"]'); await page.waitForTimeout(600);
   { const all = await page.$$eval('#txList .cell', l => l.length); await page.click('[data-nhk="income"]'); await page.waitForTimeout(500);
