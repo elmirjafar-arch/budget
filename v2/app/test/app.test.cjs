@@ -142,9 +142,9 @@ const srv = http.createServer((q, s) => {
   await page.click('#nhSearch'); await page.waitForTimeout(300); assert(await page.isVisible('#fQ'), 'Payments: the search button shows search and filters'); await page.click('#nhSearch');
   await page.click('#nhPer'); await page.waitForTimeout(400); await page.click('[data-pr="year"]'); await page.waitForTimeout(400);
   assert(await page.evaluate(() => S.range === 'year'), 'the period sheet changes the period'); await page.click('[data-pr="month"]'); await page.waitForTimeout(300); await page.evaluate(() => closeSheet()); await page.waitForTimeout(300);
-  await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(500); await page.click('[data-nhr="year"]'); await page.waitForTimeout(600);
-  assert(await page.evaluate(() => S.range === 'year' && /\d{4}/.test(document.querySelector('.nh-s').textContent) && document.querySelector('[data-nhr="year"]').classList.contains('on')), 'Spending: the Year chip switches to the year');
-  await page.click('[data-nhr="month"]'); await page.waitForTimeout(400);
+  await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(500); await page.click('#nhRange'); await page.waitForTimeout(500); await page.click('[data-pk="year"]'); await page.waitForTimeout(700);
+  assert(await page.evaluate(() => S.range === 'year' && /\d{4}/.test(document.querySelector('.nh-s').textContent) && /Year|İl/.test(document.querySelector('#nhRange').textContent)), 'Spending: the Year chip switches to the year');
+  await page.click('#nhRange'); await page.waitForTimeout(500); await page.click('[data-pk="month"]'); await page.waitForTimeout(600);
   // budgets: what you typed survives a visit to subcategories; a category with subcategory limits = their sum
   await page.evaluate(() => openBudgets()); await page.waitForTimeout(400);
   { const r = await page.evaluate(async () => {
@@ -267,8 +267,8 @@ const srv = http.createServer((q, s) => {
     assert(r.card && r.inPay && r.moved, 'Cards can be added and named, a payment date can be changed: ' + JSON.stringify(r)); }
   // Spending for one person: the Everyone · Me · partner switch filters the categories to that person's payments
   { await page.waitForTimeout(600); await page.evaluate(() => showView('trends')); await page.waitForTimeout(800);
-    const has = await page.evaluate(() => !!document.querySelector('[data-nhby="Wife"]'));
-    if (has) { await page.click('[data-nhby="Wife"]'); await page.waitForTimeout(500); }
+    const has = await page.evaluate(() => !!document.querySelector('#nhWho') && document.querySelectorAll('.nh-chips').length === 1);
+    if (has) { await page.click('#nhWho'); await page.waitForTimeout(500); await page.click('[data-pk="Wife"]'); await page.waitForTimeout(600); }
     const r = await page.evaluate(() => { const a = startOfMonth(S.month).getTime(), b = addMonths(startOfMonth(S.month), 1).getTime();
       const hers = S.data.tx.filter(t => t.ts >= a && t.ts < b && isSpend(t) && t.by === 'Wife').reduce((x, t) => x + t.amount, 0);
       const shown = Number((document.querySelector('#dnCenter b') || {}).textContent.replace(/[^0-9.]/g, ''));
