@@ -1377,6 +1377,22 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 #v-trends #dnCard #dnLegend > div:last-child:not(.dnrow) { grid-column: 1 / -1; }
 #v-trends #dnCard .dnrow .chev { display: none; } #v-trends #dnCard.dn-in .dnrow .chev { display: block; }
 :root[data-theme="dark"] #v-trends #dnCard { background: rgba(255,255,255,.06) !important; }
+/* add payment, simpler: type in the bar, amount, what, recent, one row of categories, details as one quiet line, keypad */
+.ad-nav { align-items: center; } .ad-nav .ad-seg { margin: 0; } .ad-nav .ad-seg button { padding: 6px 14px; }
+.ad-amt { padding: 14px 16px 0; } .ad-amt #aAmt, .ad-ghost { font-size: 56px !important; }
+.ad-what { font-size: 16px; color: var(--text); margin-bottom: 8px; }
+#aCats { display: flex !important; gap: 4px; overflow-x: auto; padding: 2px 12px 4px; scrollbar-width: none; scroll-snap-type: x proximity; } #aCats::-webkit-scrollbar { display: none; }
+#aCats .ad-cat { flex: 0 0 74px; scroll-snap-align: start; padding: 4px 0; }
+#aCats .ad-ic, #aCatsAll .ad-ic { width: 48px; height: 48px; border-radius: 50%; }
+.ad-cat.on .ad-ic { box-shadow: 0 0 0 2.5px var(--text); }
+.ad-cn { max-width: 72px; font-size: 11px; line-height: 1.15; -webkit-line-clamp: 2; min-height: 2.3em; }
+.ad-subs { padding-top: 4px !important; }
+.ad-quick { padding-bottom: 8px; }
+.ad-pills { justify-content: flex-start; padding: 8px 16px 2px; gap: 6px; }
+.ad-pill { background: transparent; box-shadow: inset 0 0 0 1px var(--sep); color: var(--text-2); font-size: 13px; padding: 6px 11px; }
+.ad-pill.on { box-shadow: none; }
+.ad-pad { margin-top: 6px; } .ad-pad button { height: 46px; font-size: 23px; }
+.ad-pad .ad-go { height: 52px; border-radius: 16px; }
 </style>
 </head>
 <body>
@@ -4046,17 +4062,16 @@ function openAdd(pre) {
   const CAT_WORD = { Home: { az: 'Ev', ru: 'Дом' } };
   const catName = (c) => (CAT_WORD[c] && CAT_WORD[c][LANG]) || (typeof i18nText === 'function' && i18nText(c)) || c;
   const catTile = (c) => { const L = LOOK[c] || [TAG_GLYPH(), '#8e8e93']; return `<button type="button" class="ad-cat press" data-cat="${esc(c)}"><span class="ad-ic" style="--c:${L[1]}">${L[0]}</span><span class="ad-cn" data-notr>${esc(catName(c))}</span></button>`; };
-  openSheet(`<div class="navbar"><button id="aCancel">Cancel</button><div class="nt">Add payment</div><span></span></div>
-    <div class="ad-seg" id="aSeg"><button type="button" data-inc="0" aria-pressed="true">Expense</button><button type="button" data-inc="1" aria-pressed="false">Income</button></div>
+  openSheet(`<div class="navbar ad-nav"><button id="aCancel">Cancel</button><div class="ad-seg" id="aSeg"><button type="button" data-inc="0" aria-pressed="true">Expense</button><button type="button" data-inc="1" aria-pressed="false">Income</button></div><span></span></div>
     <div class="ad-amt" id="aAmtBox"><span class="ad-cur">₼</span><span id="aAmt" class="num"></span><i class="ad-caret" aria-hidden="true"></i><span id="aGhost" class="num ad-ghost" aria-hidden="true">0.00</span></div>
     <div class="ad-live" id="aLive" hidden></div>
     <input id="aWhat" class="ad-what" autocomplete="off" placeholder="What was it? (optional)">
-    <div class="ad-pills" id="aPills"></div>
-    <div class="ad-panel" id="aPanel" hidden></div>
     ${quick.length ? `<div class="ad-quick" id="aQuick">${quick.map((x, i) => `<button type="button" class="chip2" data-qa="${i}">${(LOOK[x.cat] || [TAG_GLYPH()])[0]} ${esc(x.label)} <b class="num">${x.amount}</b></button>`).join('')}</div>` : ''}
     <div id="aCatWrap"><div class="ad-cats" id="aCats">${tops.map(catTile).join('')}<button type="button" class="ad-cat press" id="aMore"><span class="ad-ic" style="--c:#8e8e93">${glyph('ellipsis', '#8e8e93')}</span><span class="ad-cn">More</span></button></div>
       <div class="ad-cats" id="aCatsAll" hidden>${others.map(catTile).join('')}</div>
       <div class="ad-subs" id="aSubs"></div></div>
+    <div class="ad-pills" id="aPills"></div>
+    <div class="ad-panel" id="aPanel" hidden></div>
     <div class="ad-pad" id="aPad">${['1', '2', '3', '⌫', '4', '5', '6', '.', '7', '8', '9', '0'].map(k => `<button type="button" data-k="${k}">${k === '⌫' ? glyph('delete', 'currentColor') : k}</button>`).join('')}
       <button type="button" class="ad-go" id="aSave" disabled data-notr></button></div>`);
   $('aCancel').onclick = closeSheet;
