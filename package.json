@@ -1,0 +1,10 @@
+{
+  "name": "budget",
+  "private": true,
+  "type": "module",
+  "description": "Only for the Vercel functions in api/ (receipt screenshots are read in api/shot.js). The app itself has no build step.",
+  "dependencies": {
+    "tesseract.js": "5.1.1",
+    "@tesseract.js-data/aze": "1.0.0"
+  }
+}

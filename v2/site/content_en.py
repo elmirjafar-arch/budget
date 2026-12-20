@@ -9,7 +9,7 @@ PAGES = {
    '*Messages your phone sends:* the text of the bank notification or Apple Pay entry that your own iPhone shortcut forwards. It is kept for 90 days so the app can re-read it if it was read wrongly, then deleted automatically.',
    '*Location:* not collected. The app never asks for or stores where you are or where you paid.',
    '*Receipts:* shop, items and prices from receipts you add.',
-   '*Receipt screenshots:* if you send one from your iPhone, it waits only for your family until the app on your phone reads it, then it is deleted (at the latest after 7 days). The text is read on your phone, not by us or anyone else.',
+   '*Receipt screenshots:* if you send one from your iPhone, our server in Frankfurt (EU) reads the receipt\'s text right away and adds the items to your payment; the picture is not kept. If it can\'t be read, it waits only for your family until the app on your phone reads it, then it is deleted (at the latest after 7 days). No outside service reads it.',
    '*Plans and settings:* budgets, goals, yearly costs, loans, trips, wish list, rules and app settings.',
    '*Phone keys and notifications:* a key for each phone\'s shortcuts (stored only as a hash) and, if you turn notifications on, your phone\'s notification address.',
    '*Feedback you send:* your message, and app details if you leave that box ticked. It is linked to your account so we can answer you.',

@@ -56,3 +56,5 @@ The money map, the “Save where I pay” setting and every location feature are
 
 ## Receipt screenshots (Dec 2026)
 iPhone Back Tap → screenshot → `/shot/` (Vercel) → `public.add_receipt_shot(key, img)` (migration 0021) stores the picture in `receipt_shots`, readable and deletable only by the family (RLS), never by anon. The app reads it on the phone (Tesseract, Azerbaijani) and deletes it after the receipt is saved or thrown away; a nightly job deletes anything older than 7 days. No outside service reads the receipt.
+
+**Since 21 Dec 2026 the screenshot is read on our server, not on the phone:** `api/shot.js` runs on Vercel in **fra1 (Frankfurt)** (`regions` in vercel.json), reads the picture with tesseract.js and the Azerbaijani data bundled from npm (`@tesseract.js-data/aze`, nothing fetched at run time), sends only the text to the inbox as a receipt (same path as a shared receipt page: parts within 10 minutes are joined, items attached to the payment), and drops the picture — it is never written anywhere. Only if nothing readable comes out is the picture kept in `receipt_shots` for the app to read, as before. Privacy page updated in en/az/ru.

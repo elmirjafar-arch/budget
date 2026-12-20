@@ -75,5 +75,14 @@
       "source": "/shot/",
       "destination": "/api/shot"
     }
-  ]
+  ],
+  "regions": [
+    "fra1"
+  ],
+  "functions": {
+    "api/shot.js": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  }
 }
