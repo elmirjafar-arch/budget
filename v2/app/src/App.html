@@ -1418,6 +1418,8 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 .ic img { background: var(--surface); }
 .ad-cat.on .ad-ic, #aCats .ad-cat.on .ad-ic { background: #c6f432 !important; box-shadow: none !important; }
 .ad-cat.on .ad-ic svg * { stroke: #111214 !important; }
+/* Home stays simple: no budget rings, no Wrapped / year-in-money banners (they live in Spending → Explore and the period list) */
+#brCard, #v-overview #wrapChip, #v-overview #yearChip { display: none !important; }
 </style>
 </head>
 <body>
@@ -7431,7 +7433,6 @@ function closePage(instant) {
 // ---------- Edit Home: pin, hide and reorder Home's cards (like the Health app's Summary) ----------
 const HOME_CARDS = [
   ['chalCard', '🔥', 'Challenges', 'Your savings challenges · only when one is on'],
-  ['brCard', '⭕', 'Budget rings', 'Each category\'s ring closes as the month goes by'],
   ['feedCard', '🧾', 'Latest payments', 'The newest ones, live'],
   ['oweCard', '🤝', 'Owed to you', 'Only when someone owes you'],
   ['wxCard', '⛅', 'Spending weather', 'Today\'s outlook from your habits'],
