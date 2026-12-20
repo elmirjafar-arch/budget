@@ -75,5 +75,15 @@
       "source": "/shot/",
       "destination": "/api/shot"
     }
-  ]
+  ],
+  "regions": [
+    "fra1"
+  ],
+  "functions": {
+    "api/shot.js": {
+      "maxDuration": 60,
+      "memory": 1024,
+      "includeFiles": "{api/_selftest.jpg,node_modules/tesseract.js/**,node_modules/tesseract.js-core/**,node_modules/@tesseract.js-data/aze/4.0.0_best_int/**}"
+    }
+  }
 }

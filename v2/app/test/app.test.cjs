@@ -136,9 +136,11 @@ const srv = http.createServer((q, s) => {
     await page.click('#dnLegend .dnrow'); await page.waitForTimeout(500); assert(await page.evaluate(() => !!S.dn), 'Spending: tapping the biggest category opens it'); await page.evaluate(() => { S.dn = ''; render(); }); }
   // the calm headers
   await page.click('.tab[data-v="tx"]'); await page.waitForTimeout(600);
-  { const all = await page.$$eval('#txList .cell', l => l.length); await page.click('[data-nhk="income"]'); await page.waitForTimeout(500);
+  { const all = await page.$$eval('#txList .cell', l => l.length); await page.click('#nhFilt'); await page.waitForTimeout(500); await page.click('[data-pk="income"]'); await page.waitForTimeout(600);
     const inc = await page.$$eval('#txList .end.in', l => l.length), cells = await page.$$eval('#txList .cell', l => l.length);
-    assert(cells > 0 && cells < all && inc === cells, 'Payments: “Income” chip shows only income (' + cells + ' of ' + all + ')'); await page.click('[data-nhk="all"]'); await page.waitForTimeout(400); }
+    assert(cells > 0 && cells < all && inc === cells, 'Payments: the filter “Income” shows only income (' + cells + ' of ' + all + ')');
+    assert(await page.evaluate(() => !document.querySelector('[data-nhk]') && !!document.querySelector('#txAct [data-unf="kind"]')), 'Payments: no chip row, the chosen filter shows as a chip with ✕');
+    await page.click('#txAct [data-unf="kind"]'); await page.waitForTimeout(400); }
   await page.click('#nhSearch'); await page.waitForTimeout(300); assert(await page.isVisible('#fQ'), 'Payments: the search button shows search and filters'); await page.click('#nhSearch');
   await page.click('#nhPer'); await page.waitForTimeout(400); await page.click('[data-pr="year"]'); await page.waitForTimeout(400);
   assert(await page.evaluate(() => S.range === 'year'), 'the period sheet changes the period'); await page.click('[data-pr="month"]'); await page.waitForTimeout(300); await page.evaluate(() => closeSheet()); await page.waitForTimeout(300);
@@ -240,8 +242,8 @@ const srv = http.createServer((q, s) => {
     assert(r.skip || (r.same && r.cat === 'Paid for others' && r.sub === 'Mom'), 'Paid back to a card re-labels the arrived transfer: ' + JSON.stringify(r)); }
   // Payments: a chip with the other person's name shows only their payments
   { await page.waitForTimeout(600); await page.evaluate(() => showView('tx')); await page.waitForTimeout(800);
-    const has = await page.$('[data-nhk=hers]');
-    if (has) { await page.click('[data-nhk=hers]'); await page.waitForTimeout(400);
+    const has = await page.evaluate(() => S.data.tx.some(t => t.by === 'Wife'));
+    if (has) { await page.click('#nhFilt'); await page.waitForTimeout(500); await page.click('[data-pk="hers"]'); await page.waitForTimeout(500);
       const ok = await page.evaluate(() => S.txKind === 'hers'); assert(ok, 'Payments: the wife chip filters to her payments');
       await page.evaluate(() => { S.txKind = 'all'; }); }
     await page.waitForTimeout(400); await page.evaluate(() => showView('overview')); await page.waitForTimeout(600); }
