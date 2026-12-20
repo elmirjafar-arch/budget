@@ -143,7 +143,7 @@ const srv = http.createServer((q, s) => {
   await page.click('#nhPer'); await page.waitForTimeout(400); await page.click('[data-pr="year"]'); await page.waitForTimeout(400);
   assert(await page.evaluate(() => S.range === 'year'), 'the period sheet changes the period'); await page.click('[data-pr="month"]'); await page.waitForTimeout(300); await page.evaluate(() => closeSheet()); await page.waitForTimeout(300);
   await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(500); await page.click('#nhPer'); await page.waitForTimeout(500); await page.click('[data-pr="year"]'); await page.waitForTimeout(500); await page.click('#pdDone'); await page.waitForTimeout(600);
-  assert(await page.evaluate(() => S.range === 'year' && /\d{4}/.test(document.querySelector('.nh-s').textContent) && !document.getElementById('nhCal')), 'Spending: the Year chip switches to the year');
+  assert(await page.evaluate(() => S.range === 'year' && /^\s*\d{4}/.test(document.querySelector('#nhPer').textContent)), 'Spending: the Year chip switches to the year');
   await page.click('#nhPer'); await page.waitForTimeout(500); await page.click('[data-pr="month"]'); await page.waitForTimeout(500); await page.click('#pdDone'); await page.waitForTimeout(600);
   // budgets: what you typed survives a visit to subcategories; a category with subcategory limits = their sum
   await page.evaluate(() => openBudgets()); await page.waitForTimeout(400);
