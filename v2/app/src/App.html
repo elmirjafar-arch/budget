@@ -1156,6 +1156,7 @@ body.dock-min .tabs.lg { transform: none; }
 .tx-act { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 16px 10px; }
 .tx-act button { border: 0; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 99px; background: var(--accent); color: var(--bg); cursor: pointer; }
 .tx-act button.clr { background: var(--fill); color: var(--text); }
+.nh-whob { flex: none; } .pd-wrap { display: block; width: calc(100% - 32px); margin: 14px 16px 6px; border: 0; padding: 13px; border-radius: 14px; background: var(--fill); font: inherit; font-weight: 600; color: var(--text); cursor: pointer; }
 .pk-list { margin: 6px 14px 28px; background: var(--surface); border-radius: 18px; overflow: hidden; }
 .pk-list button { display: flex; width: 100%; align-items: center; justify-content: space-between; border: 0; border-top: .5px solid var(--sep); background: none; padding: 15px 18px; font: inherit; font-size: 17px; color: var(--text); text-align: left; cursor: pointer; }
 .pk-list button:first-child { border-top: 0; } .pk-list button.on { font-weight: 600; } .pk-list b { color: var(--accent); }
@@ -3017,11 +3018,10 @@ function renderNH() {
   else {
     const sub = v === 'plan' ? (() => { const sp = safePlan(); return sp ? `<span>Safe to spend:</span> <span>${m(sp.perDay, false)}</span> <span>a day</span>` : '<span>Goals, yearly costs and net worth</span>'; })()
       : v === 'trends' || v === 'tx' ? per : `<span>${esc($('periodSub').textContent)}</span>`;
-    const right = v === 'trends' ? btn('nhCal', 'cal', 'Choose the period') : v === 'tx' ? btn('nhSearch', 'search', 'Search and filters', document.body.classList.contains('show-f')) : v === 'plan' ? btn('nhBud', 'sliders', 'Budgets') : '';
+    const two = S.data && S.data.tx.some(t => t.by === 'Wife');
+    const right = v === 'trends' ? (two ? `<button class="nh-c press nh-whob${S.by ? ' on' : ''}" id="nhWho">${S.by === 'Me' ? '<span>Me</span>' : S.by === 'Wife' ? esc(OTHER()) : '<span>Everyone</span>'} ⌄</button>` : '') : v === 'tx' ? btn('nhSearch', 'search', 'Search and filters', document.body.classList.contains('show-f')) : v === 'plan' ? btn('nhBud', 'sliders', 'Budgets') : '';
     h = `<div class="nh-row">${v === 'groceries' || v === 'review' ? btn('nhBack', 'back', 'Back') : ''}<div class="nh-t"><h1>${TITLES[v]}</h1><div class="nh-s">${sub}</div></div>${right}</div>`;
-    // one row, two choices: the period and whose spending · each opens a short list
-    if (v === 'trends') { const RL = { month: 'Month', week: 'Week', '3m': '3 months', year: 'Year', all: 'All time' }, two = S.data && S.data.tx.some(t => t.by === 'Wife');
-      h += `<div class="nh-chips"><button class="nh-c press on" id="nhRange"><span>${RL[S.range] || 'Month'}</span> ⌄</button>${two ? `<button class="nh-c press${S.by ? ' on' : ''}" id="nhWho">${S.by === 'Me' ? '<span>Me</span>' : S.by === 'Wife' ? esc(OTHER()) : '<span>Everyone</span>'} ⌄</button>` : ''}</div>`; }
+    // the period is the line under the title (December 2026 ⌄); whose spending is the pill on the right
     if (v === 'tx') { const k = S.txKind || 'all';
       h += `<div class="nh-chips">${[['all', 'All'], ['spent', 'Spent'], ['income', 'Income'], ['mine', 'Mine']].concat(S.data && S.data.tx.some(t => t.by === 'Wife') ? [['hers', OTHER()]] : []).map(([x, t]) => `<button class="nh-c press${k === x ? ' on' : ''}" data-nhk="${x}"${x === 'hers' ? ' data-notr' : ''}>${esc(t)}</button>`).join('')}${rv ? `<button class="nh-c lime press" id="nhRev"><span>To review</span> · <span>${rv}</span></button>` : ''}</div>`; }
   }
@@ -3053,11 +3053,12 @@ function pickSheet(title, opts, cur, done) {   // a short list to choose one thi
 function openPeriod() {
   const onTap = (e) => { const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'pdDone') return closeSheet();
+    if (b.id === 'pdWrap') { closeSheet(); const w = $('wrapChip'); return setTimeout(() => w && !w.hidden ? w.click() : (typeof openWrapped === 'function' ? openWrapped() : null), 60); }
     if (b.dataset.pr) $('ranges').querySelector(`[data-r="${b.dataset.pr}"]`).click(); else if (b.id === 'pdPrev') $('prev').click(); else if (b.id === 'pdNext') $('next').click(); else return;
     haptic(); setTimeout(draw, 30); };
   const draw = () => { openSheet(`<div class="navbar"><span></span><div class="nt">Period</div><button id="pdDone">Done</button></div>
     <div class="pd"><div class="pd-seg">${[['month', 'Month'], ['week', 'Week'], ['3m', '3M'], ['year', 'Year'], ['all', 'All']].map(([k, t]) => `<button class="press${S.range === k ? ' on' : ''}" data-pr="${k}">${t}</button>`).join('')}</div>
-    <div class="pd-nav"><button class="press" id="pdPrev" aria-label="Previous">‹</button><b>${esc(periodText(true))}</b><button class="press" id="pdNext" aria-label="Next">›</button></div></div>`);
+    <div class="pd-nav"><button class="press" id="pdPrev" aria-label="Previous">‹</button><b>${esc(periodText(true))}</b><button class="press" id="pdNext" aria-label="Next">›</button></div>${S.view === 'trends' ? '<button class="press pd-wrap" id="pdWrap"><span>✨ Wrapped</span></button>' : ''}</div>`);
     $('sheetBody').onclick = onTap; };
   draw();
 }
