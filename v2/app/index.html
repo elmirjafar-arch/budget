@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.20-a9c547b">
+<meta name="app-version" content="2026.12.20-188905f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1419,6 +1419,14 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 #aCats .ad-ic { background: var(--fill) !important; } #aCats .ad-ic .g, #aCatsAll .ad-ic .g { width: 23px; height: 23px; }
 .ad-cat.on .ad-ic { background: color-mix(in srgb, var(--c) 22%, transparent) !important; box-shadow: 0 0 0 2px var(--text); }
 .ad-cn { color: var(--text-2); }
+/* icons: one style everywhere · ink line icon on a soft lime circle; the chosen one is solid lime */
+:root { --ic-bg: color-mix(in srgb, #c6f432 32%, transparent); }
+:root[data-theme="dark"] { --ic-bg: color-mix(in srgb, #c6f432 16%, transparent); }
+.ic, .ad-ic, .cm-ic, .ch-ic, .lp-ic, .sp-ic, .hp-ic, #aCats .ad-ic, #aCatsAll .ad-ic { background: var(--ic-bg) !important; box-shadow: none !important; }
+.ic svg *, .ad-ic svg *, .cm-ic svg *, .ch-ic svg *, .lp-ic svg *, .sp-ic svg *, .hp-ic svg * { stroke: var(--text) !important; }
+.ic img { background: var(--surface); }
+.ad-cat.on .ad-ic, #aCats .ad-cat.on .ad-ic { background: #c6f432 !important; box-shadow: none !important; }
+.ad-cat.on .ad-ic svg * { stroke: #111214 !important; }
 </style>
 </head>
 <body>
