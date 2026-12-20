@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.20-ab98cf5">
+<meta name="app-version" content="2026.12.20-c7f53a8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1368,12 +1368,12 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 #v-trends #dnCard .dh-t { font-size: 20px; font-weight: 700; letter-spacing: -.02em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #v-trends #dnCard #dnTitle .cc { margin: 0; flex: none; }
 .dh-back { border: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--fill); font-size: 22px; line-height: 1; color: var(--text); cursor: pointer; flex: none; }
-#v-trends #dnCard .dnwrap { position: relative; width: 236px; max-width: 72vw; margin: 6px auto 10px; aspect-ratio: 1; }
-#v-trends #dnCard #dnSvg { display: block; width: 100%; height: 100%; }
+#v-trends #dnCard .dnwrap { position: relative; width: 300px; max-width: 86vw; margin: 10px auto 12px; aspect-ratio: auto; }
+#v-trends #dnCard #dnSvg { display: block; width: 100%; height: auto; overflow: visible; }
 #v-trends #dnCard #dnSvg path { cursor: pointer; transition: opacity .2s; }
 #v-trends #dnCard #dnBub { display: none; }
-#v-trends #dnCard #dnCenter { position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none; }
-#v-trends #dnCard #dnCenter b { font-size: 32px; font-weight: 700; letter-spacing: -.03em; }
+#v-trends #dnCard #dnCenter { position: absolute; left: 0; right: 0; bottom: 0; top: auto; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; pointer-events: none; }
+#v-trends #dnCard #dnCenter b { font-size: 34px; font-weight: 700; letter-spacing: -.03em; }
 #v-trends #dnCard #dnCenter small { font-size: 14px; font-weight: 600; }
 #v-trends #dnCard #dnLegend { display: grid !important; grid-template-columns: 1fr 1fr; gap: 2px 14px; padding: 0; }
 #v-trends #dnCard .dnrow { display: flex; align-items: center; gap: 8px; padding: 7px 2px; cursor: pointer; border: 0; min-width: 0; }
@@ -3329,10 +3329,15 @@ function renderDonut(spend) {
   // the category's own colour family when drilled in, a fixed palette at the top level
   const base = lvl && lvl !== '__other' ? (LOOK[lvl] || [, '#4f6bed'])[1] : null;
   const col = (i) => base ? `color-mix(in srgb, ${base} ${Math.max(28, 100 - i * 14)}%, var(--surface))` : softCol((rows[i] && rows[i].key !== '__other' && (LOOK[rows[i].key] || [])[1]) || DN_COLORS[i % DN_COLORS.length]);
-  let a = 0;
-  $('dnSvg').innerHTML = (tot ? rows.map((r, i) => { const da = r.v / tot * 2 * Math.PI, gap = rows.length > 1 ? 0.012 : 0;
-    const d = dnArc(a + gap, a + da - gap, 74, 112); a += da; return `<path d="${d}" fill="${col(i)}" data-dn="${i}" style="--i:${i}"><title>${esc(r.label)}: ${m(r.v, false)}</title></path>`; }).join('')
-    : `<circle cx="120" cy="120" r="93" fill="none" stroke="var(--fill)" stroke-width="38"/>`);
+  // a half donut: categories run left → over the top → right, the total sits under the arch
+  const hArc = (a0, a1, r0, r1) => { const P = (an, r) => [(140 + r * Math.sin(an)).toFixed(2), (140 - r * Math.cos(an)).toFixed(2)];
+    const [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [x2, y2] = P(a1, r0), [x3, y3] = P(a0, r0);
+    return `M${x0} ${y0}A${r1} ${r1} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 0 0 ${x3} ${y3}Z`; };
+  $('dnSvg').setAttribute('viewBox', '0 0 280 146');
+  let a = -Math.PI / 2;
+  $('dnSvg').innerHTML = (tot ? rows.map((r, i) => { const da = r.v / tot * Math.PI, gap = rows.length > 1 ? 0.008 : 0;
+    const d = hArc(a + gap, a + da - gap, 94, 132); a += da; return `<path d="${d}" fill="${col(i)}" data-dn="${i}" style="--i:${i}"><title>${esc(r.label)}: ${m(r.v, false)}</title></path>`; }).join('')
+    : `<path d="${hArc(-Math.PI / 2, Math.PI / 2, 94, 132)}" fill="var(--fill)"/>`);
   const bud = S.by ? 0 : lvl && lvl !== '__other' ? budgetFor(lvl) : (!lvl ? budgetFor('') : 0);   // budgets are the family's: not shown for one person
   const over = bud && tot > bud;
   $('dnCenter').innerHTML = `<b class="num">${m(tot, false)}</b>${bud ? `<small style="color:${over ? 'var(--crit)' : 'var(--good)'}">${m(Math.abs(bud - tot), false)} ${over ? 'over' : 'left'}</small>` : ''}`;
