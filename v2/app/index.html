@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.20-1fba75e">
+<meta name="app-version" content="2026.12.20-2786388">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1450,6 +1450,18 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 .cal button small, .yp-r s, .tabs.lg .tab .badge { font-size: 11px !important; }
 #storyRow { margin-top: var(--gap) !important; } .view > #planTools, .view > #planTop + * { margin-top: var(--gap) !important; }
 .owe-act { flex-wrap: nowrap; } .owe-act .chip-btn { white-space: nowrap; }
+/* header breathing room: title → filters 16, the whole header → first card 24 (more than card → card, so it reads as its own block) */
+#nh { padding-bottom: 8px !important; }
+#nh .nh-pills, #nh .nh-chips { margin-top: 16px !important; }
+#nh .nh-s { margin-top: 4px; }
+/* add payment: details → keypad 16, keypad → Add 16, Add clear of the home bar */
+.ad-pills { padding-bottom: 8px !important; }
+.ad-pad { padding-top: 10px !important; }
+.ad-pad .ad-go { margin-top: 8px; }
+#nh .nh-pills, #nh .nh-chips { margin-top: 12px !important; }
+#v-overview > #heroCard { margin-top: 24px !important; } #v-plan > #planTop { margin-top: 16px !important; }
+#v-tx > #txSum, #v-trends > #dnCard { margin-top: 16px !important; }
+.ad-pills { padding-bottom: 10px !important; }
 </style>
 </head>
 <body>
