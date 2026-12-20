@@ -27,7 +27,13 @@ async function keep(key, buf, type) {   // could not read it here: keep it for t
   return j.message || (r.ok ? '🧾 Screenshot saved · open the app to read it' : '❌ Not saved · try again in a moment');
 }
 
-export function GET() { return reply('Budget · receipt screenshots arrive here with POST.'); }
+export async function GET(req) {
+  // ?check=1 reads a made-up sample receipt (api/_selftest.jpg) to prove reading works here · no family data involved
+  if (new URL(req.url).searchParams.get('check')) { const fs = await import('fs'); const t0 = Date.now();
+    const t = await read(fs.readFileSync(new URL('./_selftest.jpg', import.meta.url))).catch(e => 'ERR ' + e);
+    return new Response(JSON.stringify({ ms: Date.now() - t0, chars: t.length, total: /C\S*mi:\s*15\.76/.test(t), region: process.env.VERCEL_REGION || '' }), { headers: { 'content-type': 'application/json' } }); }
+  return reply('Budget · receipt screenshots arrive here with POST.');
+}
 export async function POST(req) {
   const url = new URL(req.url), key = (req.headers.get('x-budget-key') || url.searchParams.get('key') || '').trim();
   if (!key) return reply('❌ Not saved · the budget key is missing', 400);

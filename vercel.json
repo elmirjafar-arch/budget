@@ -82,7 +82,8 @@
   "functions": {
     "api/shot.js": {
       "maxDuration": 60,
-      "memory": 1024
+      "memory": 1024,
+      "includeFiles": "api/_selftest.jpg"
     }
   }
 }
