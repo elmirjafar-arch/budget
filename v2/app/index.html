@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.20-877afc5">
+<meta name="app-version" content="2026.12.20-d42e208">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1386,6 +1386,39 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 #v-trends #dnCard #dnLegend > div:last-child:not(.dnrow) { grid-column: 1 / -1; }
 #v-trends #dnCard .dnrow .chev { display: none; } #v-trends #dnCard.dn-in .dnrow .chev { display: block; }
 :root[data-theme="dark"] #v-trends #dnCard { background: rgba(255,255,255,.06) !important; }
+/* add payment, simpler: type in the bar, amount, what, recent, one row of categories, details as one quiet line, keypad */
+.ad-nav { align-items: center; } .ad-nav .ad-seg { margin: 0; } .ad-nav .ad-seg button { padding: 6px 14px; }
+.ad-amt { padding: 14px 16px 0; } .ad-amt #aAmt, .ad-ghost { font-size: 56px !important; }
+.ad-what { font-size: 16px; color: var(--text); margin-bottom: 8px; }
+#aCats { display: flex !important; gap: 4px; overflow-x: auto; padding: 2px 12px 4px; scrollbar-width: none; scroll-snap-type: x proximity; } #aCats::-webkit-scrollbar { display: none; }
+#aCats .ad-cat { flex: 0 0 74px; scroll-snap-align: start; padding: 4px 0; }
+#aCats .ad-ic, #aCatsAll .ad-ic { width: 48px; height: 48px; border-radius: 50%; }
+.ad-cat.on .ad-ic { box-shadow: 0 0 0 2.5px var(--text); }
+.ad-cn { max-width: 72px; font-size: 11px; line-height: 1.15; -webkit-line-clamp: 2; min-height: 2.3em; }
+.ad-subs { padding-top: 4px !important; }
+.ad-quick { padding-bottom: 8px; }
+.ad-pills { justify-content: flex-start; padding: 8px 16px 2px; gap: 6px; }
+.ad-pill { background: transparent; box-shadow: inset 0 0 0 1px var(--sep); color: var(--text-2); font-size: 13px; padding: 6px 11px; }
+.ad-pill.on { box-shadow: none; }
+.ad-pad { margin-top: 6px; } .ad-pad button { height: 46px; font-size: 23px; }
+.ad-pad .ad-go { height: 52px; border-radius: 16px; }
+/* add payment, fresher: flat keys, quiet details, more air */
+.ad-pills { justify-content: center !important; gap: 8px; padding: 10px 16px 4px !important; }
+.ad-pill { box-shadow: none !important; background: var(--fill) !important; color: var(--text) !important; font-weight: 600; font-size: 13px; padding: 7px 14px; }
+.ad-pill.on { background: var(--text) !important; color: var(--bg) !important; }
+.ad-more { letter-spacing: 1px; color: var(--text-2) !important; }
+.ad-pad { background: transparent !important; border-top: 0 !important; box-shadow: none !important; gap: 8px; padding-top: 4px; }
+.ad-pad button { background: transparent !important; box-shadow: none !important; font-size: 26px; font-weight: 500; height: 50px; border-radius: 16px; }
+.ad-pad button:active { background: var(--fill) !important; }
+.ad-pad [data-k="⌫"], .ad-pad [data-k="."] { background: transparent !important; }
+.ad-pad .ad-go { background: var(--text) !important; color: var(--bg) !important; height: 54px; border-radius: 18px; font-size: 17px; }
+:root[data-theme="dark"] .ad-pad .ad-go { background: var(--lime, #c6f432) !important; color: #111214 !important; }
+.ad-pad .ad-go:disabled { opacity: .25; }
+.ad-what { font-size: 17px; margin: 2px auto 14px; }
+.ad-amt { padding-top: 22px; }
+#aCats .ad-ic { background: var(--fill) !important; } #aCats .ad-ic .g, #aCatsAll .ad-ic .g { width: 23px; height: 23px; }
+.ad-cat.on .ad-ic { background: color-mix(in srgb, var(--c) 22%, transparent) !important; box-shadow: 0 0 0 2px var(--text); }
+.ad-cn { color: var(--text-2); }
 </style>
 </head>
 <body>
@@ -4047,24 +4080,23 @@ function openAdd(pre) {
   const cards = myCards();
   let pay = 'Cash'; try { pay = localStorage.getItem('lastPay') || 'Cash'; } catch (e) {}
   if (pay !== 'Cash' && cards.indexOf(pay) === -1) pay = 'Cash';
-  const st = { amt: '', inc: false, cat: '', sub: '', catByHand: false, when: null, pay, by: myBy(), note: '', panel: '' };
+  const st = { amt: '', inc: false, cat: '', sub: '', catByHand: false, when: null, pay, by: myBy(), note: '', panel: '', more: false };
   const tops = topCats(7), quick = quickAdds().slice(0, 5);
   const others = allCats().filter(c => tops.indexOf(c) === -1 && !/^(Uncategorized|Transfers|Own transfer|Income|Family transfers|Cash)$/.test(c));
   // category names: "Home" the category is not "Home" the screen
   const CAT_WORD = { Home: { az: 'Ev', ru: 'Дом' } };
   const catName = (c) => (CAT_WORD[c] && CAT_WORD[c][LANG]) || (typeof i18nText === 'function' && i18nText(c)) || c;
   const catTile = (c) => { const L = LOOK[c] || [TAG_GLYPH(), '#8e8e93']; return `<button type="button" class="ad-cat press" data-cat="${esc(c)}"><span class="ad-ic" style="--c:${L[1]}">${L[0]}</span><span class="ad-cn" data-notr>${esc(catName(c))}</span></button>`; };
-  openSheet(`<div class="navbar"><button id="aCancel">Cancel</button><div class="nt">Add payment</div><span></span></div>
-    <div class="ad-seg" id="aSeg"><button type="button" data-inc="0" aria-pressed="true">Expense</button><button type="button" data-inc="1" aria-pressed="false">Income</button></div>
+  openSheet(`<div class="navbar ad-nav"><button id="aCancel">Cancel</button><div class="ad-seg" id="aSeg"><button type="button" data-inc="0" aria-pressed="true">Expense</button><button type="button" data-inc="1" aria-pressed="false">Income</button></div><span></span></div>
     <div class="ad-amt" id="aAmtBox"><span class="ad-cur">₼</span><span id="aAmt" class="num"></span><i class="ad-caret" aria-hidden="true"></i><span id="aGhost" class="num ad-ghost" aria-hidden="true">0.00</span></div>
     <div class="ad-live" id="aLive" hidden></div>
     <input id="aWhat" class="ad-what" autocomplete="off" placeholder="What was it? (optional)">
-    <div class="ad-pills" id="aPills"></div>
-    <div class="ad-panel" id="aPanel" hidden></div>
-    ${quick.length ? `<div class="ad-quick" id="aQuick">${quick.map((x, i) => `<button type="button" class="chip2" data-qa="${i}">${(LOOK[x.cat] || [TAG_GLYPH()])[0]} ${esc(x.label)} <b class="num">${x.amount}</b></button>`).join('')}</div>` : ''}
+    
     <div id="aCatWrap"><div class="ad-cats" id="aCats">${tops.map(catTile).join('')}<button type="button" class="ad-cat press" id="aMore"><span class="ad-ic" style="--c:#8e8e93">${glyph('ellipsis', '#8e8e93')}</span><span class="ad-cn">More</span></button></div>
       <div class="ad-cats" id="aCatsAll" hidden>${others.map(catTile).join('')}</div>
       <div class="ad-subs" id="aSubs"></div></div>
+    <div class="ad-pills" id="aPills"></div>
+    <div class="ad-panel" id="aPanel" hidden></div>
     <div class="ad-pad" id="aPad">${['1', '2', '3', '⌫', '4', '5', '6', '.', '7', '8', '9', '0'].map(k => `<button type="button" data-k="${k}">${k === '⌫' ? glyph('delete', 'currentColor') : k}</button>`).join('')}
       <button type="button" class="ad-go" id="aSave" disabled data-notr></button></div>`);
   $('aCancel').onclick = closeSheet;
@@ -4088,11 +4120,13 @@ function openAdd(pre) {
     const subs = st.cat ? ((S.data.subs || {})[st.cat] || []).filter(x => x !== 'General') : [];
     $('aSubs').innerHTML = subs.length ? subs.map(x => `<button type="button" class="chip2 ${x === st.sub ? 'on' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('') : '';
     const payL = st.pay === 'Cash' ? '💵 Cash' : '💳 ' + esc(st.pay);
-    $('aPills').innerHTML = `<button type="button" class="ad-pill ${st.panel === 'when' ? 'on' : ''}" data-p="when">📅 ${dayName()}</button>`
-      + `<button type="button" class="ad-pill ${st.panel === 'pay' ? 'on' : ''}" data-p="pay">${payL}</button>`
-      + `<button type="button" class="ad-pill" data-p="by">👤 ${esc(byName(st.by))}</button>`
-      + `<button type="button" class="ad-pill ${st.panel === 'note' || st.note ? 'on' : ''}" data-p="note">✎ ${st.note ? esc(st.note.slice(0, 14)) : 'Note'}</button>`
-      + `<button type="button" class="ad-pill ${st.panel === 'rc' ? 'on' : ''}" data-p="rc">🧾 Receipt</button>`;
+    const payT = st.pay === 'Cash' ? 'Cash' : st.pay;
+    $('aPills').innerHTML = `<button type="button" class="ad-pill ${st.panel === 'when' ? 'on' : ''}" data-p="when">${dayName()}</button>`
+      + `<button type="button" class="ad-pill ${st.panel === 'pay' ? 'on' : ''}" data-p="pay">${esc(payT)}</button>`
+      + (st.more ? `<button type="button" class="ad-pill" data-p="by">${esc(byName(st.by))}</button>`
+        + `<button type="button" class="ad-pill ${st.panel === 'note' || st.note ? 'on' : ''}" data-p="note">${st.note ? esc(st.note.slice(0, 14)) : 'Note'}</button>`
+        + `<button type="button" class="ad-pill ${st.panel === 'rc' ? 'on' : ''}" data-p="rc">Receipt</button>`
+        : `<button type="button" class="ad-pill ad-more" data-p="more" aria-label="More">•••</button>`);
     const go = $('aSave'); go.disabled = !amount();
     const addW = (typeof i18nText === 'function' && i18nText('Add')) || 'Add';
     go.textContent = amount() ? `${addW} ${st.inc ? '+' : ''}${m(amount())}${st.cat && !st.inc ? ' · ' + catName(st.cat) : ''}` : addW;
@@ -4142,6 +4176,7 @@ function openAdd(pre) {
     if (t.id === 'aMore') { $('aCatsAll').hidden = !$('aCatsAll').hidden; t.querySelector('.ad-cn').textContent = $('aCatsAll').hidden ? 'More' : 'Less'; return; }
     if (t.dataset.sub) { st.sub = st.sub === t.dataset.sub ? '' : t.dataset.sub; return paint(); }
     if (t.dataset.qa) { const x = quick[+t.dataset.qa]; haptic(); st.amt = String(x.amount); $('aWhat').value = x.label; if (x.cat) { st.cat = x.cat; st.catByHand = true; } st.sub = ''; return paint(); }
+    if (t.dataset.p === 'more') { st.more = true; return paint(); }
     if (t.dataset.p) { if (t.dataset.p === 'by') { st.by = st.by === 'Me' ? 'Wife' : 'Me'; return paint(); } return panel(t.dataset.p); }
     if (t.dataset.when) { st.when = t.dataset.when === '0' ? null : (() => { const d = new Date(); d.setDate(d.getDate() - Number(t.dataset.when)); d.setHours(12, 0, 0, 0); return d.getTime(); })(); st.panel = ''; $('aPanel').hidden = true; return paint(); }
     if (t.dataset.pay) { st.pay = t.dataset.pay; st.panel = ''; $('aPanel').hidden = true; return paint(); }
