@@ -1420,6 +1420,27 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 .ad-cat.on .ad-ic svg * { stroke: #111214 !important; }
 /* Home stays simple: no budget rings, no Wrapped / year-in-money banners (they live in Spending → Explore and the period list) */
 #brCard, #v-overview #wrapChip, #v-overview #yearChip { display: none !important; }
+/* ===== one spacing & type system (Dec 2026) · edge 16 · card padding 20 · gap 16 · section 32 · titles 20/600 · nothing under 11px ===== */
+:root { --edge: 16px; --pad: 20px; --gap: 16px; --sec: 32px; --r-card: 24px; --r-tile: 16px; }
+/* every card and white sheet starts and ends at the same edge, same corners */
+.view > .card, .view > #dnCard, #feedCard, #budCard, #txList, #v-tx #txList, #txSum, #heroCard, #oweCard, #shopsLink, #goalsCard, #wishCard, #yearlyCard, #tripCard, #chalPlan, #worthCard, #owedCard {
+  margin-left: 0 !important; margin-right: 0 !important; border-radius: var(--r-card) !important; }
+.view > .card, #feedCard, #budCard, #heroCard, #oweCard, #goalsCard, #wishCard, #yearlyCard, #tripCard, #chalPlan, #worthCard, #owedCard, #v-trends #dnCard { padding: var(--pad) !important; }
+.view > .card, .view > #dnCard, .view > #homeMinis, .view > #addCardBtn, .view > #txList, .view > #planTools, .view > #shopsLink { margin-top: var(--gap) !important; }
+#v-tx #txList { padding: 6px 16px 16px !important; } #txSum { padding: 16px var(--pad) !important; }
+/* one heading style for every card and section */
+.card h2, #v-trends #dnCard .dh-t, .ex-h { font-size: 20px !important; font-weight: 600 !important; letter-spacing: -.02em; }
+.card h2 { margin: 0 0 12px !important; }
+.ex-h { margin: var(--sec) 0 12px !important; }
+.st-sec { margin-top: 24px; }
+/* tiles inside cards */
+.hmini { border-radius: var(--r-tile) !important; padding: 16px !important; }
+#homeMinis { gap: 12px !important; }
+#addCardBtn { padding: 14px 16px !important; border-radius: var(--r-tile) !important; }
+/* nothing smaller than 11px (Apple's minimum) */
+.cal button small, .yp-r s, .tabs.lg .tab .badge { font-size: 11px !important; }
+#storyRow { margin-top: var(--gap) !important; } .view > #planTools, .view > #planTop + * { margin-top: var(--gap) !important; }
+.owe-act { flex-wrap: nowrap; } .owe-act .chip-btn { white-space: nowrap; }
 </style>
 </head>
 <body>
