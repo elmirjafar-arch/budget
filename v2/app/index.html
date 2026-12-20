@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.20-c7f53a8">
+<meta name="app-version" content="2026.12.20-9f77e14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -3328,7 +3328,9 @@ function renderDonut(spend) {
   if ($('dnCard').hidden) return;
   // the category's own colour family when drilled in, a fixed palette at the top level
   const base = lvl && lvl !== '__other' ? (LOOK[lvl] || [, '#4f6bed'])[1] : null;
-  const col = (i) => base ? `color-mix(in srgb, ${base} ${Math.max(28, 100 - i * 14)}%, var(--surface))` : softCol((rows[i] && rows[i].key !== '__other' && (LOOK[rows[i].key] || [])[1]) || DN_COLORS[i % DN_COLORS.length]);
+  // the app's own fresh palette, biggest first: lime, ink, then soft pastels (ink turns light in dark mode)
+  const FRESH = ['#c6f432', darkMode() ? '#eef0f3' : '#1f2328', '#a5b4fc', '#7dd3fc', '#fdba74', '#86efac', '#f9a8d4', '#fcd34d', '#cbd5e1'];
+  const col = (i) => FRESH[i % FRESH.length];
   // a half donut: categories run left → over the top → right, the total sits under the arch
   const hArc = (a0, a1, r0, r1) => { const P = (an, r) => [(140 + r * Math.sin(an)).toFixed(2), (140 - r * Math.cos(an)).toFixed(2)];
     const [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [x2, y2] = P(a1, r0), [x3, y3] = P(a0, r0);
