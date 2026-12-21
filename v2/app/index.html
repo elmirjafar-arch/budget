@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.21-8006d52">
+<meta name="app-version" content="2026.12.21-47aded0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -577,7 +577,7 @@ html[data-vt-dir="back"]::view-transition-new(root) { animation: vtInL .3s var(-
 .race .rr .ic2 { font-size: var(--fs-lg); text-align: center; }
 .race .rr .tr { position: relative; height: 24px; }
 .race .rr .rbar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--r-sm); min-width: 4px; }
-.race .rr .rlb { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: var(--fs-sm); font-weight: 600; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.race .rr .rlb { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: var(--fs-sm); font-weight: 600; color: #111214; white-space: nowrap; }   /* ink on the light chart colours */
 .race .rr .rlb.out { color: var(--text); text-shadow: none; }
 .race .rr .rvl { position: absolute; top: 50%; transform: translateY(-50%); font-size: var(--fs-xs); color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .race-when { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
@@ -2367,7 +2367,7 @@ function catPage(c) {
   $('cpOnly').onclick = () => { closeSheet(); S.cats = [c]; S.subs = []; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   $('cpSort').onclick = (ev) => { const b2 = ev.target.closest('[data-sort]'); if (!b2) return; $('cpSort').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b2)); $('cpList').innerHTML = payList(inP, b2.dataset.sort); };
   bars('cpChart', six.map(x => { const v = all.filter(t => t.ts >= x.getTime() && t.ts < addMonths(x, 1).getTime()).reduce((s2, t) => s2 + t.amount, 0);
-    return { label: MONTHS[x.getMonth()], values: [v], tip: `${MONTHS[x.getMonth()]}: ${m(v, false)}` }; }), [(LOOK[c] || [, 'var(--s1)'])[1]], { h: 150 });
+    return { label: MONTHS[x.getMonth()], values: [v], tip: `${MONTHS[x.getMonth()]}: ${m(v, false)}` }; }), [catColor(c)], { h: 150 });
 }
 // payments grouped by day (newest) or one list by size (biggest); every row opens the payment
 function payList(list, mode) {
@@ -2400,7 +2400,7 @@ function subPage(key) {
   $('spBack').onclick = () => catPage(c);
   $('spOnly').onclick = () => { closeSheet(); S.cats = []; S.subs = [key]; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   $('spSort').onclick = (ev) => { const b2 = ev.target.closest('[data-sort]'); if (!b2) return; $('spSort').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b2)); $('spList').innerHTML = payList(inP, b2.dataset.sort); };
-  bars('spChart', six.map((x, i) => ({ label: MONTHS[x.getMonth()], values: [per[i]], tip: `${MONTHS[x.getMonth()]}: ${m(per[i], false)}` })), [(LOOK[c] || [, 'var(--s1)'])[1]], { h: 140 });
+  bars('spChart', six.map((x, i) => ({ label: MONTHS[x.getMonth()], values: [per[i]], tip: `${MONTHS[x.getMonth()]}: ${m(per[i], false)}` })), [catColor(c)], { h: 140 });
 }
 function drillSheet(title, filter, subtitleOf) {
   const list = S.data.tx.filter(t => t.cur === 'AZN' && t.type === 'expense' && filter(t)).sort((a, b) => b.ts - a.ts);
@@ -3466,8 +3466,7 @@ function renderDonut(spend) {
   // the category's own colour family when drilled in, a fixed palette at the top level
   const base = lvl && lvl !== '__other' ? (LOOK[lvl] || [, '#4f6bed'])[1] : null;
   // the app's own fresh palette, biggest first
-  const FRESH = ['#c6f432', '#a5b4fc', '#7dd3fc', '#fdba74', '#f9a8d4', '#5eead4', '#fcd34d', '#c4b5fd', '#cbd5e1'];   // no black: lime first, then soft pastels
-  const col = (i) => FRESH[i % FRESH.length];
+  const col = (i) => CHART[i % CHART.length];   // the app's chart palette (see catColor): lime first, then soft pastels
   // a half donut: categories run left → over the top → right, the total sits under the arch
   const hArc = (a0, a1, r0, r1) => { const P = (an, r) => [(140 + r * Math.sin(an)).toFixed(2), (140 - r * Math.cos(an)).toFixed(2)];
     const [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [x2, y2] = P(a1, r0), [x3, y3] = P(a0, r0);
@@ -3771,7 +3770,7 @@ function renderOverview(rows, spend) {
     return `<div class="cell crow ${S.openCats[c] ? 'open' : ''}" data-cat="${esc(c)}" ${selOn() && !selCatSet().has(c) ? 'style="opacity:.4"' : ''}>
       ${icon(c)}
       <div class="mid"><div class="t1"><span>${esc(c)}</span>${flags}</div>
-        <div class="mbar${bud ? ' ml' : ''}" style="--c:${(LOOK[c] || [, '#8e8e93'])[1]}"${bud ? ` role="img" aria-label="${esc(c)}: ${m(v, false)} of ${m(bud, false)}"` : ''}><i class="${over ? 'over' : near ? 'near' : ''}" style="width:${Math.min(100, v / (bud || scale) * 100)}%"></i>${bud && !over ? `<b style="left:${Math.min(100, bud / scale * 100)}%"></b>` : ''}</div>
+        <div class="mbar${bud ? ' ml' : ''}" style="--c:${catColor(c)}"${bud ? ` role="img" aria-label="${esc(c)}: ${m(v, false)} of ${m(bud, false)}"` : ''}><i class="${over ? 'over' : near ? 'near' : ''}" style="width:${Math.min(100, v / (bud || scale) * 100)}%"></i>${bud && !over ? `<b style="left:${Math.min(100, bud / scale * 100)}%"></b>` : ''}</div>
         <div class="t3 num">${(() => { const vt = selOn() ? '' : vsTag(v, usualOf(t => t.cat === c)); return vt ? vt + ' · ' : ''; })()}${Object.entries(byCat[c].subs).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([s2, a2]) => esc(s2 || 'General') + ' ' + m(a2, false)).join(' · ') || (bud ? 'nothing spent yet' : '')}</div></div>
       <div class="end num">${bud ? `<span style="color:${over ? 'var(--crit)' : near ? 'var(--warn)' : 'var(--good)'}">${m(Math.abs(bud - v), false)} ${over ? 'over' : 'left'}</span><small class="dim">${m(v, false)} of ${m(bud, false)}</small>` : `${m(v, false)}<small class="dim">no budget · ${byCat[c].n} pmt</small>`}</div>
       <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
@@ -4713,7 +4712,7 @@ function renderFlow(rows) {
   const midKey = (t) => isAside(t) ? (t.sub && t.sub !== 'General' ? t.sub : t.cat) : (kindLabel[kindOf(t.cat)] || t.cat);
   const aside = new Set(out.filter(isAside).map(midKey));
   const spendM = top(group(out.filter(t => !isAside(t)), midKey), aside.size > 2 ? 7 : 9, 'Other');
-  let M = spendM.map(([k, v], i) => ({ k, v, c: (LOOK[k] || [])[1] || DN_COLORS[i % DN_COLORS.length] }))
+  let M = spendM.map(([k, v], i) => ({ k, v, c: catColor(k, i) }))
     .concat(group(out.filter(isAside), midKey).map(([k, v]) => ({ k, v, c: '#30d158', aside: true })));
   // your monthly pay: whatever you didn't pay out is shown as what's left
   const pay = S.range === 'month' ? Number(S.data.pay || 0) : 0;
@@ -4784,7 +4783,7 @@ function posterData(mo) {
   const a = mo.getTime(), b = addMonths(mo, 1).getTime();
   const sp = S.data.tx.filter(t => t.ts >= a && t.ts < b && isSpend(t) && t.amount > 0);
   const cats = {}; sp.forEach(t => { const c = cats[t.cat] = cats[t.cat] || { v: 0, subs: {} }; c.v += t.amount; const k = t.sub && t.sub !== 'General' ? t.sub : t.cat; c.subs[k] = (c.subs[k] || 0) + t.amount; });
-  const list = Object.entries(cats).map(([k, c], i) => ({ k, v: c.v, col: (LOOK[k] || [])[1] || DN_COLORS[i % DN_COLORS.length], e: (LOOK[k] || ['•'])[0], subs: Object.entries(c.subs).sort((x, y) => y[1] - x[1]) })).sort((x, y) => y.v - x.v);
+  const list = Object.entries(cats).map(([k, c], i) => ({ k, v: c.v, col: catColor(k, i), e: (LOOK[k] || ['•'])[0], subs: Object.entries(c.subs).sort((x, y) => y[1] - x[1]) })).sort((x, y) => y.v - x.v);
   const shops = {}; sp.forEach(t => { const k = t.where || t.what; if (k) shops[k] = (shops[k] || 0) + t.amount; });
   const top = Object.entries(shops).sort((x, y) => y[1] - x[1])[0];
   return { mo, list, total: sp.reduce((x, t) => x + t.amount, 0), n: sp.length, top };
@@ -5348,7 +5347,7 @@ function raceDraw(D, cum, label, leaderNote) {
   D.cats.forEach((k, i) => {
     let el = box.querySelector(`[data-rc="${CSS.escape(k)}"]`);
     if (!el) { el = document.createElement('div'); el.className = 'rr'; el.dataset.rc = k;
-      el.innerHTML = `<span class="ic2">${(LOOK[k] || ['•'])[0]}</span><div class="tr"><div class="rbar" style="background:${(LOOK[k] || [])[1] || DN_COLORS[i % DN_COLORS.length]}"></div><span class="rlb">${esc(k)}</span><span class="rvl"></span></div>`; box.appendChild(el); }
+      el.innerHTML = `<span class="ic2">${(LOOK[k] || ['•'])[0]}</span><div class="tr"><div class="rbar" style="background:${catColor(k, i)}"></div><span class="rlb">${esc(k)}</span><span class="rvl"></span></div>`; box.appendChild(el); }
     const rank = rows.findIndex(r => r[0] === k), v = cum[k] || 0, w = v / max * 78;
     el.style.transform = `translateY(${Math.min(rank, RACE_N) * RACE_H}px)`; el.style.opacity = rank < RACE_N && v > 0 ? 1 : 0;
     el.querySelector('.rbar').style.width = w + '%';
@@ -6141,7 +6140,18 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && te
 document.documentElement.dataset.theme = 'light';
 try { const th = localStorage.getItem('theme'); if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th; } catch (e) {}
 // the iPhone status bar (clock, battery) takes this colour in the installed app: keep it the same as the app's background
-function catColor(c, i) { return (LOOK[c] || [])[1] || DN_COLORS[(i || 0) % DN_COLORS.length]; }
+// ---------- chart colours: one palette, one rule ----------
+// A category keeps the same colour in every chart: its place in this period's spending (biggest = lime, then the soft
+// pastels), exactly as in the Spending donut. Categories outside the top get the quiet grey.
+const CHART = ['#c6f432', '#a5b4fc', '#7dd3fc', '#fdba74', '#f9a8d4', '#5eead4', '#fcd34d', '#c4b5fd', '#cbd5e1'];
+function catRank() {
+  const key = S.data ? S.data.tx.length + '|' + S.range + '|' + (+S.month) : '';
+  if (S._rk && S._rk.key === key) return S._rk.map;
+  const [a, b] = periodBounds(), sum = {}; (S.data ? S.data.tx : []).forEach(t => { if (t.ts >= +a && t.ts < +b && isSpend(t)) sum[t.cat] = (sum[t.cat] || 0) + t.amount; });
+  const map = {}; Object.entries(sum).sort((x, y) => y[1] - x[1]).forEach(([c], i) => { map[c] = i; });
+  S._rk = { key, map }; return map;
+}
+function catColor(c) { const r = catRank()[c]; return CHART[r != null ? Math.min(r, CHART.length - 1) : CHART.length - 1]; }
 const darkMode = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
 function syncThemeColor() { const mt = document.getElementById('themeColor'); if (mt) mt.setAttribute('content', darkMode() ? '#0d0e11' : '#eceef1'); }
 syncThemeColor();
