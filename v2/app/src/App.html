@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Budget</title>
 <style>
 /* ================= BUDCE DESIGN SYSTEM — the one place for tokens (Dec 2026) =================
@@ -23,10 +23,10 @@
   --primary: #111214; --primary-ink: #ffffff; --secondary: var(--fill); --secondary-ink: var(--text);
   --accent: var(--primary); --accent-ink: var(--primary-ink); --disabled: rgba(17,18,20,.12);
   /* status — always paired with a sign, word or icon, never colour alone */
-  --success: #1a8a4a; --warning: #b86a00; --error: #d93b40; --info: #2f6fdb;
-  --good: var(--success); --warn: #e8890c; --crit: var(--error);
+  --success: #157a40; --warning: #a86100; --error: #d12f35; --info: #2f6fdb;
+  --good: var(--success); --warn: #a86100; --crit: var(--error);
   /* money: income is green with a "+", spending is plain ink with a "−"; lime is the brand, not "good" */
-  --pos: #1a8a4a; --neg: var(--text); --over: #d93b40;
+  --pos: #157a40; --neg: var(--text); --over: #d12f35;
   /* charts & tracks */
   --s1: #111214; --s2: #f5a25d; --track: rgba(17,18,20,.08); --pace: rgba(17,18,20,.4);
   --chart: #c6f432, #a5b4fc, #7dd3fc, #fdba74, #f9a8d4, #5eead4, #fcd34d, #c4b5fd, #cbd5e1;
@@ -349,12 +349,13 @@ body.v-home header .search, body.v-home header .pills, body.v-home header .seg {
 
 .swa button span { font-size: var(--fs-lg); line-height: 1; } .swa button span svg { width: 20px; height: 20px; display: block; }
 .ic.lic { background: var(--ic-bg) !important; color: var(--text); } .ic.lic svg { width: 20px; height: 20px; }
-.swa .spl { background: var(--warn); }
+.swa .spl { background: #a86100; }
 .swr.full-r .swa.r { left: 0; } .swr.full-r .swa.r button:not(.del) { width: 0; overflow: hidden; padding: 0; font-size: 0; }
 .swr.full-r .swa.r .del { flex: 1; align-items: flex-end; padding-right: 22px; } .swr.full-l .swa.l { right: 0; }
 .swr.full-l .swa.l button:not(.cat) { width: 0; overflow: hidden; padding: 0; font-size: 0; } .swr.full-l .swa.l .cat { flex: 1; align-items: flex-start; padding-left: 22px; }
 .swa button { border: 0; color: #fff; font-size: var(--fs-sm); font-weight: 600; width: 76px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: width .22s var(--ease), padding .22s; }
-.swa .del { background: var(--crit); } .swa .one { background: var(--purple); } .swa .cat { background: var(--accent); } .swa .oth { background: #5ac8fa; }
+/* swipe actions: fixed colours with readable labels in both themes (AA) */
+.swa .del { background: #d12f35; } .swa .one { background: #8944ab; } .swa .cat { background: var(--primary); color: var(--primary-ink); } .swa .oth { background: #5ac8fa; color: #111214; }
 .chips2 { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 0; }
 .chip2 { border: 0; border-radius: var(--r-pill); padding: 8px 14px; font-size: var(--fs-md); background: var(--sheet-group); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; color: var(--text); }
 .form .chip2 { background: var(--fill); }
@@ -707,7 +708,7 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s var(--e
 
 
 
-#explore .ex-jump { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--edge)) var(--space-2); padding: 0 var(--edge); }
+#explore .ex-jump { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-2); }   /* every group in sight: they wrap instead of hiding off the edge */
 #explore .ex-jump::-webkit-scrollbar { display: none; }
 #explore .ex-jump button { flex: none; border: 0; min-height: 40px; padding: 8px 13px; border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--sh-card); color: var(--text); font: 500 var(--t-2) var(--font-ui); cursor: pointer; }
 #explore .st-sec { display: none; } #explore .st-grp[hidden] { display: none; } #explore .ex-jump { margin-bottom: var(--space-3); }
@@ -928,7 +929,7 @@ body.locked #sheet, body.locked #scrim, body.shield #sheet { filter: blur(26px);
 @keyframes jarW { to { transform: translateX(60px); } }
 .jar-liq { transition: transform .1s linear; } .jar.full .jar-g { stroke: var(--jc); stroke-opacity: 1; }
 .jar:active .jar-liq { animation: jarSlosh .9s ease-out; } @keyframes jarSlosh { 20% { transform: rotate(9deg); } 45% { transform: rotate(-6deg); } 70% { transform: rotate(3deg); } }
-.jar-p { position: absolute; top: 58px; left: 0; right: 0; font: 700 var(--t-body) var(--font-num); color: #111214; }
+.jar-p { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: var(--r-pill); background: var(--surface); font: 700 var(--t-label) var(--font-num); color: var(--text); }
 .jar-n { font-weight: 600; font-size: var(--fs-md); margin-top: 6px; } .jar-v { font-size: var(--fs-sm); } .jar-v span, .jar-d { color: var(--text-2); font-size: var(--fs-xs); }
 /* L1 to review */
 .rv-ok { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; margin-left: 10px; background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); font: 700 var(--fs-lg)/1 var(--font-ui); cursor: pointer; }
@@ -940,20 +941,44 @@ body.locked #sheet, body.locked #scrim, body.shield #sheet { filter: blur(26px);
 .shp-kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 6px 16px 0; } .shp-kv div { background: var(--surface); border-radius: var(--r-lg); padding: 12px; }
 .shp-kv small { display: block; color: var(--text-2); font-size: var(--fs-xs); } .shp-kv b { font-size: var(--fs-xl); font-weight: 700; } .shp-kv i { display: block; font-style: normal; font-size: var(--fs-xs); margin-top: 2px; }
 .shp-facts { margin: 10px 16px 0; background: var(--surface); border-radius: var(--r-lg); padding: 4px 14px; } .shp-facts div { padding: 10px 0; border-top: .5px solid var(--sep); font-size: var(--fs-md); } .shp-facts div:first-child { border-top: 0; }
-/* B3 laptop and tablet: two columns of cards, the hero and headers across */
+/* ---------- wide screens: explicit grids, no flowing columns ----------
+   tablet (≥900): every screen is a 12-column grid with fixed places for its cards; laptop (≥1024): the bottom bar
+   becomes a sidebar on the left. Mobile keeps the one-column flow and the floating bar. */
+.fab-l { display: none; }
 @media (min-width: 900px) {
-  .wrap { max-width: 1160px; padding: 0 28px; }
-  .view:not([hidden]) { column-count: 2; column-gap: 22px; }
-  .view > * { break-inside: avoid; -webkit-column-break-inside: avoid; }
-  .view > :not(.card), .view > .hero, .view > .gs, .view > #reviewCard { column-span: all; }
+  .wrap { max-width: 1120px; padding: 0 var(--space-7); }
+  .view:not([hidden]) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--space-6); row-gap: var(--space-4); align-items: start; }
+  .view:not([hidden]) > * { grid-column: 1 / -1; min-width: 0; margin-top: 0 !important; }
   .sheet { max-width: 720px; }
   .dock .wrap { max-width: 680px; }
-  /* Home on a wide screen: the money summary and the small tiles sit in the flow of the two columns, not stretched across */
-  #v-overview > #heroCard, #v-overview > #homeMinis { column-span: none; }
-  #v-overview > #heroCard { margin-top: 0 !important; }
   .nh { max-width: none; }
+  /* Home: the month on the left with the latest payments under it; small tiles and other cards on the right */
+  #v-overview > * { grid-column: 8 / 13; }
+  #v-overview > #heroCard { grid-column: 1 / 8; grid-row: 1; }
+  #v-overview > #homeMinis { grid-row: 1; }
+  #v-overview > #feedCard { grid-column: 1 / 8; grid-row: 2 / span 6; }
+  #v-overview > #editHome { grid-column: 1 / -1; }
+  /* Spending: the chart beside the budgets, stories across, Explore beside groceries */
+  #v-trends > #dnCard { grid-column: 1 / 7; } #v-trends > #budCard { grid-column: 7 / 13; }
+  #v-trends:not([hidden]) { grid-auto-flow: row dense; } #v-trends > #storyRow { grid-row: 2; }
+  #v-trends > #explore { grid-column: 1 / 8; } #v-trends > #shopsLink { grid-column: 8 / 13; }
+  /* Plan: budget and this week beside the goals; the tools beside the chosen tool */
+  #v-plan > #planTop { grid-column: 1 / 7; } #v-plan > #goalsCard { grid-column: 7 / 13; }
+  #v-plan > #planTools { grid-column: 1 / 6; } #v-plan > :is(#wishCard, #yearlyCard, #tripCard, #chalPlan, #worthCard, #owedCard) { grid-column: 6 / 13; }
+  /* Payments: one ledger of comfortable reading width */
+  #v-tx > * { grid-column: 2 / 12; }
 }
-@media (min-width: 1400px) { .wrap { max-width: 1440px; } #v-trends:not([hidden]), #v-plan:not([hidden]) { column-count: 3; } }
+@media (min-width: 1024px) {
+  body { padding-left: 248px; padding-bottom: var(--space-8); }
+  .dock { top: 0; bottom: 0; right: auto; width: 232px; padding: var(--space-4); }
+  .dock .wrap { max-width: none; height: 100%; padding: 0; display: block; }
+  .tabs { flex-direction: column; align-items: stretch; height: 100%; border-radius: var(--r-card); padding: var(--space-4) var(--space-3); gap: var(--space-1); }
+  .tab { width: auto; height: 48px; flex-direction: row; justify-content: flex-start; gap: var(--space-3); padding: 0 var(--space-4); font-size: var(--t-body); border-radius: var(--r-tile); }
+  .tab .badge { position: static; margin-left: auto; }
+  .fab { order: -1; width: auto; height: 52px; margin: 0 0 var(--space-4); border-radius: var(--r-btn); display: flex; gap: var(--space-2); justify-content: center; box-shadow: none; }
+  .fab-l { display: inline; color: #111214; font: 600 var(--t-body) var(--font-ui); }
+  .fab svg { width: 22px; height: 22px; }
+}
 /* B4 accessibility: a visible focus ring for keyboard users, bigger targets */
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; border-radius: var(--r-ctl); }
 button, .cell, .st-row, .chip2 { -webkit-tap-highlight-color: transparent; }
@@ -1066,7 +1091,7 @@ body.spot-on { overflow: hidden; }
 @font-face{font-family:'Inter Tight';font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-tight-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
 .rnd { font-family: var(--font-num); }
-html, body { margin: 0; color: var(--text); font: var(--t-body)/1.35 var(--font-ui); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; font-family: var(--font-ui); letter-spacing: -0.005em; background: var(--bg); }
+html, body { margin: 0; color: var(--text); font: var(--t-body)/1.35 var(--font-ui); font-variant-numeric: tabular-nums;   /* every amount and date lines up digit for digit */ -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; font-family: var(--font-ui); letter-spacing: -0.005em; background: var(--bg); }
 /* cards: solid surface, a hairline edge, no blur, no shadow (only floating things cast one) */
 .card, .stat, .fixme { background: var(--surface); box-shadow: var(--sh-card); }
 .card { background: var(--surface); padding: 18px; margin-top: 14px; border-radius: var(--r-card); }
@@ -1393,6 +1418,7 @@ button.cc, .trust, .chip-btn { position: relative; } button.cc::after, .trust::a
 .pt-tools button[aria-selected="true"] .pt-ic { background: var(--lime); color: #111214; }
 /* Home card: the vs-last-month chip and "Only your family sees this" share one line */
 .hero-chips { justify-content: space-between; flex-wrap: wrap; row-gap: var(--space-2); } .hero-chips .trust { padding: 0; white-space: nowrap; flex: none; }   /* one line when it fits; the privacy note drops below in longer languages */ .hero-chips #heroCmp .cc { white-space: nowrap; } .hero-chips .trust i { display: none; }
+#sheet:focus { outline: none; }
 </style>
 </head>
 <body>
@@ -1686,7 +1712,7 @@ button.cc, .trust, .chip-btn { position: relative; } button.cc::after, .trust::a
     <div class="tabs glass lg" role="tablist" id="tabBar"><i class="lens" id="tabLens" aria-hidden="true"></i>
       <button class="tab" role="tab" data-v="overview" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Home<span class="badge" id="reviewBadge" hidden></span></button>
       <button class="tab" role="tab" data-v="trends" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Spending</button>
-      <button class="fab press" id="addBtn" aria-label="Add cash payment"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="fab press" id="addBtn" aria-label="Add payment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fab-l">Add payment</span></button>
       <button class="tab" role="tab" data-v="plan" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>Plan</button>
       <button class="tab" role="tab" data-v="tx" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>Payments</button>
     </div>
@@ -2474,7 +2500,8 @@ function renderPlanTop() {
   out.push(`<div class="pt-h"><b>Bills this week</b><a href="#" id="ptCal">Calendar</a></div>
     <div class="card pt-week">${days.map((d, i) => `<div class="pt-d${i ? '' : ' on'}"><small>${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]}</small><b class="num">${d.getDate()}</b><i class="${has(d) ? 'dot' : ''}"></i></div>`).join('')}</div>
     ${bills.length ? `<div class="card pt-bills">${bills.slice(0, 3).map(b => `<div class="pt-bl"><span data-notr>${esc(b.label)}</span><small>${new Date(b.next).getDate()} ${MONTHS[new Date(b.next).getMonth()]}</small><b class="num">${m(b.amount || b.last.amount, false)}</b></div>`).join('')}</div>` : `<div class="note" style="margin:8px 4px 0">No bills due this week</div>`}`);
-  const T = [['wiBtn', 'lightbulb', 'What if…'], ['wishCard', 'gift', 'Wishlist'], ['yearlyCard', 'calendar-days', 'Yearly costs'], ['tripCard', 'plane', 'Trips'], ['chalPlan', 'flag-triangle-right', 'Challenges'], ['worthCard', 'landmark', 'Net worth']];
+  // grouped as commitments (yearly, wishlist) · goals (trips, challenges) · wealth (net worth) · and the what-if calculator
+  const T = [['yearlyCard', 'calendar-days', 'Yearly costs'], ['wishCard', 'gift', 'Wishlist'], ['tripCard', 'plane', 'Trips'], ['chalPlan', 'flag-triangle-right', 'Challenges'], ['worthCard', 'landmark', 'Net worth'], ['wiBtn', 'lightbulb', 'What if…']];
   el.innerHTML = out.join('');
   let tl = $('planTools'); if (!tl) { tl = document.createElement('div'); tl.id = 'planTools'; }
   // More tools are tabs: the chosen tool's card shows under them, the others wait (What if… opens its own sheet)
@@ -3829,7 +3856,11 @@ function allCats() {
 }
 function openSheet(html) { const sh = $('sheet'), was = sh.classList.contains('on'); sh.classList.remove('half'); $('sheetBody').onclick = null; $('sheetBody').oninput = null; $('sheetBody').innerHTML = html; sh.scrollTop = 0;
   if (!was) { sh.classList.add('enter'); clearTimeout(S._shT); S._shT = setTimeout(() => sh.classList.remove('enter'), 700); }
-  sh.classList.add('on'); $('scrim').classList.add('on'); }
+  sh.classList.add('on'); $('scrim').classList.add('on');
+  // keyboard & screen readers: remember who opened it, move focus into the sheet (not into a field: no surprise keyboard)
+  if (!was) { const ae = document.activeElement; S._opener = ae && ae !== document.body && !sh.contains(ae) ? ae : null; }
+  sh.setAttribute('tabindex', '-1'); const nt = sh.querySelector('.navbar .nt, h2, h1'); if (nt) { nt.id = nt.id || 'sheetTitle'; sh.setAttribute('aria-labelledby', nt.id); } else sh.removeAttribute('aria-labelledby');
+  requestAnimationFrame(() => { if (sh.classList.contains('on') && !sh.contains(document.activeElement)) sh.focus({ preventScroll: true }); }); }
 // ---------- vs last month: this month so far against the SAME days of last month (or of the last 3 months), and where the difference comes from ----------
 function mtdWin(k) {   // k months back, from the 1st up to the same day and hour as now (capped at that month's end)
   const now = new Date(), s = startOfMonth(now), ps = addMonths(s, -k), pe = addMonths(s, -k + 1);
@@ -3883,7 +3914,8 @@ function openCompare(mode) {
 }
 window.openCompare = openCompare;
 
-function closeSheet() { $('sheet').classList.remove('on', 'half'); $('scrim').classList.remove('on'); }
+function closeSheet() { $('sheet').classList.remove('on', 'half'); $('scrim').classList.remove('on');
+  const o = S._opener; S._opener = null; if (o && o.isConnected && document.activeElement && $('sheet').contains(document.activeElement)) try { o.focus({ preventScroll: true }); } catch (e) {} }
 // R3: the tapped row/card grows into the sheet (Safari 18 view transitions); elsewhere it just slides up as before
 const canVT = () => !!document.startViewTransition && !CALM();
 function morphOpen(src, open) {
@@ -3891,9 +3923,29 @@ function morphOpen(src, open) {
   const sh = $('sheet'), sc = $('scrim');
   src.style.viewTransitionName = 'morph';
   const t = document.startViewTransition(() => { src.style.viewTransitionName = ''; sh.classList.add('vt-now'); sc.classList.add('vt-now'); open(); sh.style.viewTransitionName = 'morph'; });
+  t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {});   // a newer transition may skip this one: that's fine, not an error
   t.finished.finally(() => { sh.style.viewTransitionName = ''; sh.classList.remove('vt-now'); sc.classList.remove('vt-now'); });
 }
 $('scrim').onclick = closeSheet;
+// ---------- accessibility layer ----------
+// Rows and tiles that act like buttons (payments, legend rows, settings rows, jars, form rows) get a button role and a
+// keyboard stop; Enter or Space taps them. Tab stays inside an open sheet.
+const A11Y_TAP = '.cell[data-row], .dnrow, .st-row, .jar, .fr[id], .hmini, .pt-week [data-bill], .lst-row';
+function a11yMark(root) {
+  (root || document).querySelectorAll(A11Y_TAP).forEach(el => {
+    if (el.hasAttribute('role') || el.matches('button, a, .plain, [style*="cursor:default"], [style*="cursor: default"]')) return;
+    el.setAttribute('role', 'button'); if (el.tabIndex < 0) el.tabIndex = 0; });
+}
+{ let q = 0; new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; a11yMark(); }); }).observe(document.body, { childList: true, subtree: true }); }
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if ((e.key === 'Enter' || e.key === ' ') && t && t.getAttribute && t.getAttribute('role') === 'button' && !t.matches('button, a, input, select, textarea')) { e.preventDefault(); t.click(); return; }
+  if (e.key === 'Tab' && $('sheet').classList.contains('on')) {
+    const f = [...$('sheet').querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return; const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === $('sheet'))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+});
 
 // ---------- Review as a card stack ----------
 const toSort = () => S.data.tx.filter(t => t.cat === 'Uncategorized' && t.type === 'expense' && !t.pending).sort((a, b) => b.ts - a.ts);
@@ -4468,7 +4520,7 @@ window.addEventListener('unhandledrejection', (e) => { const r = e.reason, m = S
 function showView(v, fromBack) {
   if (canVT() && S.view && S.view !== v && !$('sheet').classList.contains('on')) {
     document.documentElement.dataset.vtDir = (TAB_ORDER.indexOf(v) < TAB_ORDER.indexOf(S.view) || fromBack) ? 'back' : 'fwd';
-    const t = document.startViewTransition(() => { S._vtTab = true; try { showViewNow(v, fromBack); } finally { S._vtTab = false; } }); t.finished.finally(() => { delete document.documentElement.dataset.vtDir; }); return;
+    const t = document.startViewTransition(() => { S._vtTab = true; try { showViewNow(v, fromBack); } finally { S._vtTab = false; } }); t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {}); t.finished.finally(() => { delete document.documentElement.dataset.vtDir; }); return;
   }
   showViewNow(v, fromBack);
 }

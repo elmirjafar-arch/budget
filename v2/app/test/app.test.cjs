@@ -309,6 +309,20 @@ const srv = http.createServer((q, s) => {
       const kept = [...row.querySelectorAll('[data-cat]')].some(b => b.dataset.cat === far.dataset.cat && b.classList.contains('on')) && document.querySelector('#aCatsAll').hidden;
       closeSheet(); setExTab(0); localStorage.removeItem('v2-pttab'); return { ex, pt, tiles, scrolls, open, kept }; });
     assert(r.ex.join() === 'false,false,true,false,false' && r.pt.join() === 'false,true' && r.tiles <= 5 && !r.scrolls && r.open && r.kept, 'tabs in Explore and More tools; Add: short category row + More: ' + JSON.stringify(r)); await page.waitForTimeout(400); }
+  // accessibility: zoom allowed; a payment row is a keyboard button (Enter opens it), Escape closes, focus comes back
+  { const vp = await page.getAttribute('meta[name="viewport"]', 'content');
+    await page.evaluate(() => showView('tx')); await page.waitForTimeout(500);
+    const row = await page.$('#txList .cell[role="button"][tabindex="0"]'); await row.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+    const opened = await page.evaluate(() => $('sheet').classList.contains('on') && $('sheet').contains(document.activeElement));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    const back = await page.evaluate(() => !$('sheet').classList.contains('on') && document.activeElement && document.activeElement.matches('.cell'));
+    assert(!/maximum-scale|user-scalable=no/.test(vp) && row && opened && back, 'a11y: zoom allowed, rows work with the keyboard, Escape closes and focus returns: ' + JSON.stringify({ vp, opened, back })); }
+  // laptop: explicit grid (no flowing columns) and the bar becomes a sidebar
+  { await page.setViewportSize({ width: 1280, height: 900 }); await page.evaluate(() => showView('overview')); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => ({ grid: getComputedStyle($('v-overview')).display, cols: getComputedStyle($('v-overview')).columnCount,
+      side: Math.round(document.querySelector('.tabs').getBoundingClientRect().height) > 400, heroLeft: $('heroCard').getBoundingClientRect().left < $('homeMinis').getBoundingClientRect().left }));
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
+    assert(r.grid === 'grid' && r.cols === 'auto' && r.side && r.heroLeft, 'laptop: Home is a two-column grid and the tabs are a sidebar: ' + JSON.stringify(r)); }
   // Settings → Text size grows every text together; the edit sheet offers everything a swipe does
   { const r = await page.evaluate(async () => { const h = () => parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize);
       const a = h(); setTextSize('xl'); const b = h(); setTextSize(''); const c = h();

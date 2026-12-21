@@ -20,6 +20,11 @@ The app always sets `data-theme="light" | "dark"`, so there are no `prefers-colo
 - Every swipe action is also a button in the payment's sheet.
 - 37 `!important` rules remain: each was tested in the browser and still changes the result; fold them in when those
   components are next touched.
+- Layout: phones keep one column and the floating bar. ≥900px every screen is an explicit 12-column grid with fixed
+  places per card (no CSS columns); ≥1024px the bar becomes a left sidebar with an "Add payment" button on top.
+- Accessibility layer: zoom allowed (no maximum-scale); tappable rows get role=button + keyboard stop, Enter/Space taps;
+  sheets take focus, keep Tab inside, Escape closes, focus returns to what opened them. Text colours checked for AA
+  in light and dark (success #157a40, warning #a86100 in light).
 - Shared family: every payment row shows who paid (initial on the icon); the add screen shows the payer; family setup
   says plainly that all payments are shared and there are no private payments.
 
