@@ -296,6 +296,19 @@ const srv = http.createServer((q, s) => {
       groups: [...document.querySelectorAll('#explore .st-sec')].map(x => x.id),
       solid: getComputedStyle(document.querySelector('.card')).backdropFilter }));
     assert(r.labels.length === 4 && r.labels.every(Boolean) && r.jumps === 5 && r.groups.join() === 'exg0,exg1,exg2,exg3,exg4' && (r.solid === 'none' || !r.solid), 'redesign: labelled bottom bar, Explore in five groups, solid cards: ' + JSON.stringify(r)); }
+  // Explore and Plan's More tools are tabs (one group / one tool at a time); Add shows 4 categories + More, no sideways scroll
+  { const r = await page.evaluate(async () => { const w = (t) => new Promise(x => setTimeout(x, t));
+      showView('trends'); await w(400); document.querySelector('#explore [data-jump="2"]').click(); await w(100);
+      const ex = [...document.querySelectorAll('#explore .st-grp[data-g]')].map(g => !g.hidden);
+      showView('plan'); await w(500); document.querySelector('[data-pt="worthCard"]').click(); await w(200);
+      const pt = ['wishCard', 'worthCard'].map(id => getComputedStyle(document.getElementById(id)).display !== 'none');
+      showView('overview'); await w(300); openAdd(); await w(500);
+      const row = document.querySelector('#aCats'), tiles = row.querySelectorAll('.ad-cat').length, scrolls = row.scrollWidth > row.clientWidth + 1;
+      document.querySelector('#aMore').click(); const open = !document.querySelector('#aCatsAll').hidden;
+      const far = [...document.querySelectorAll('#aCatsAll [data-cat]')].pop(); far.click(); await w(100);
+      const kept = [...row.querySelectorAll('[data-cat]')].some(b => b.dataset.cat === far.dataset.cat && b.classList.contains('on')) && document.querySelector('#aCatsAll').hidden;
+      closeSheet(); setExTab(0); localStorage.removeItem('v2-pttab'); return { ex, pt, tiles, scrolls, open, kept }; });
+    assert(r.ex.join() === 'false,false,true,false,false' && r.pt.join() === 'false,true' && r.tiles <= 5 && !r.scrolls && r.open && r.kept, 'tabs in Explore and More tools; Add: short category row + More: ' + JSON.stringify(r)); await page.waitForTimeout(400); }
   // Settings → Text size grows every text together; the edit sheet offers everything a swipe does
   { const r = await page.evaluate(async () => { const h = () => parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize);
       const a = h(); setTextSize('xl'); const b = h(); setTextSize(''); const c = h();

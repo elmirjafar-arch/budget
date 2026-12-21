@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.21-4c82575">
+<meta name="app-version" content="2026.12.21-d2a4fbf">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -722,8 +722,9 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s var(--e
 
 #explore .ex-jump { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--edge)) var(--space-2); padding: 0 var(--edge); }
 #explore .ex-jump::-webkit-scrollbar { display: none; }
-#explore .ex-jump button { flex: none; border: 0; min-height: 40px; padding: 8px 16px; border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--sh-card); color: var(--text); font: 500 var(--t-2) var(--font-ui); cursor: pointer; }
-#explore .st-sec { margin-left: 4px; scroll-margin-top: 96px; } #explore .st-grp { margin-left: 0; margin-right: 0; }
+#explore .ex-jump button { flex: none; border: 0; min-height: 40px; padding: 8px 13px; border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--sh-card); color: var(--text); font: 500 var(--t-2) var(--font-ui); cursor: pointer; }
+#explore .st-sec { display: none; } #explore .st-grp[hidden] { display: none; } #explore .ex-jump { margin-bottom: var(--space-3); }
+#explore .ex-jump button[aria-selected="true"] { background: var(--primary); color: var(--primary-ink); box-shadow: none; } #explore .st-grp { margin-left: 0; margin-right: 0; }
 #page { position: fixed; inset: 0; z-index: 11; background: var(--bg); transform: translateX(100%); transition: transform .38s var(--ease); display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0,0,0,.08); }
 #page.on { transform: none; } #page[hidden] { display: none; }
 .pg-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: calc(env(safe-area-inset-top) + 6px) 8px 6px; position: relative; z-index: 2; transition: background .2s; }
@@ -1100,6 +1101,7 @@ html, body { margin: 0; color: var(--text); font: var(--t-body)/1.35 var(--font-
 .who.o { background: #ffd6de; color: #111214; }
 .ad-by { display: inline-flex; align-items: center; gap: 6px; } .ad-by .who { position: static; box-shadow: none; width: 20px; height: 20px; }
 :root[data-theme="dark"] .who { background: #f4f5f7; color: #111214; } :root[data-theme="dark"] .who.o { background: #ffb8c6; }
+.hero-stats[hidden] { display: none; }
 .hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--divider); }
 .hero-stats small { display: block; font-size: var(--t-meta); line-height: var(--lh-meta); color: var(--text-2); }
 .hero-stats b { display: block; margin-top: 2px; font: 600 var(--t-body)/1.3 var(--font-num); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1328,9 +1330,11 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 .ad-nav { align-items: center; } .ad-nav .ad-seg { margin: 0; } .ad-nav .ad-seg button { padding: 6px 14px; }
  .ad-amt #aAmt, .ad-ghost { font-size: 56px; }
 
-#aCats { display: flex; gap: 4px; overflow-x: auto; padding: 2px 12px 4px; scrollbar-width: none; scroll-snap-type: x proximity; } #aCats::-webkit-scrollbar { display: none; }
-#aCats .ad-cat { flex: 0 0 74px; scroll-snap-align: start; padding: 4px 0; }
-#aCats .ad-ic, #aCatsAll .ad-ic { width: 48px; height: 48px; border-radius: 50%; }
+/* categories: the four you use most and More, one row that never scrolls; More opens all of them as a grid */
+#aCats, #aCatsAll { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 2px 12px 4px; overflow: visible; }
+#aCatsAll { max-height: 34vh; overflow-y: auto; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--divider); } #aCatsAll[hidden] { display: none; }
+#aCats .ad-cat, #aCatsAll .ad-cat { min-width: 0; padding: 4px 0; }
+#aCats .ad-ic, #aCatsAll .ad-ic { width: 40px; height: 40px; border-radius: 50%; }
 
 .ad-subs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 16px 0; scrollbar-width: none; padding-top: 4px; }
 
@@ -1350,7 +1354,7 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 .ad-pad .ad-go:disabled { opacity: .25; }
 .ad-what { display: block; width: calc(100% - 64px); border: 0; background: none; text-align: center; font: 500 var(--fs-lg) var(--font-ui); padding: 6px 0; outline: none; color: var(--text); margin-bottom: 8px; font-size: 17px; margin: 2px auto 14px; }
 .ad-amt { display: flex; justify-content: center; align-items: baseline; gap: 6px; font-weight: 700; letter-spacing: -.02em; padding: 14px 16px 0; padding-top: 22px; }
-#aCats .ad-ic { background: var(--fill) !important; } #aCats .ad-ic .g, #aCatsAll .ad-ic .g { width: 23px; height: 23px; }
+#aCats .ad-ic { background: var(--fill) !important; } #aCats .ad-ic .g, #aCatsAll .ad-ic .g { width: 20px; height: 20px; }
 .ad-cat.on .ad-ic { transform: scale(1.06); background: color-mix(in srgb, var(--c) 22%, transparent) !important; box-shadow: 0 0 0 2px var(--text); }
 .ad-cn { text-align: center; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; max-width: 72px; font-size: 11px; line-height: 1.15; -webkit-line-clamp: 2; min-height: 2.3em; color: var(--text-2); }
 /* icons: one style everywhere · ink line icon on a soft lime circle; the chosen one is solid lime */
@@ -1399,6 +1403,9 @@ button.cc, .trust, .chip-btn { position: relative; } button.cc::after, .trust::a
 .e-split { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); text-decoration: none; font-weight: 600; } .e-split svg { width: 18px; height: 18px; }
 .form .fr > span:has(small) { flex: 1 1 50%; min-width: 0; }   /* a label with a hint may wrap, so the value beside it stays whole */
 .form .fr select { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 64%; }
+.pt-off { display: none !important; }
+.pt-tools button[aria-selected="true"] { background: var(--primary); color: var(--primary-ink); box-shadow: none; }
+.pt-tools button[aria-selected="true"] .pt-ic { background: var(--lime); color: #111214; }
 </style>
 </head>
 <body>
@@ -2483,15 +2490,26 @@ function renderPlanTop() {
   const T = [['wiBtn', 'lightbulb', 'What if…'], ['wishCard', 'gift', 'Wishlist'], ['yearlyCard', 'calendar-days', 'Yearly costs'], ['tripCard', 'plane', 'Trips'], ['chalPlan', 'flag-triangle-right', 'Challenges'], ['worthCard', 'landmark', 'Net worth']];
   el.innerHTML = out.join('');
   let tl = $('planTools'); if (!tl) { tl = document.createElement('div'); tl.id = 'planTools'; }
-  tl.innerHTML = `<div class="pt-h"><b>More tools</b></div><div class="pt-tools">${T.map(([id, g, t]) => `<button class="press" data-pt="${id}"><span class="pt-ic">${glyph(g, 'currentColor')}</span>${t}</button>`).join('')}</div>`;
+  // More tools are tabs: the chosen tool's card shows under them, the others wait (What if… opens its own sheet)
+  const pick = ptTab();
+  tl.innerHTML = `<div class="pt-h"><b>More tools</b></div><div class="pt-tools" role="tablist" aria-label="More tools">${T.map(([id, g, t]) => `<button class="press" data-pt="${id}"${id === 'wiBtn' ? '' : ` role="tab" aria-selected="${id === pick}"`}><span class="pt-ic">${glyph(g, 'currentColor')}</span>${t}</button>`).join('')}</div>`;
   if ($('goalsCard')) { if (el.nextElementSibling !== $('goalsCard')) el.after($('goalsCard')); $('goalsCard').after(tl); }
+  { let prev = tl; ['wishCard', 'yearlyCard', 'tripCard', 'chalPlan', 'worthCard', 'owedCard'].forEach(id => { const c = $(id); if (!c || !prev.parentNode) return; if (prev.nextElementSibling !== c) prev.after(c); prev = c; }); }
   tl.onclick = (e) => el.onclick(e);
   el.onclick = (e) => { const b = e.target.closest('button, a'); if (!b) return; e.preventDefault();
     if (b.id === 'ptBud') return $('planBudgets').click();
     if (b.id === 'ptCal') return openBillsCal();
     const id = b.dataset.pt; if (!id) return; if (id === 'wiBtn') return $('wiBtn').click();
-    const c = $(id); if (c) { c.classList.add('pt-show'); c.scrollIntoView({ behavior: CALM() ? 'auto' : 'smooth', block: 'start' }); } };
+    haptic(); setPtTab(id); };
+  showPtTab();
 }
+const PT_CARDS = { wishCard: ['wishCard'], yearlyCard: ['yearlyCard'], tripCard: ['tripCard'], chalPlan: ['chalPlan'], worthCard: ['worthCard', 'owedCard'] };
+function ptTab() { try { const v = localStorage.getItem('v2-pttab'); return PT_CARDS[v] ? v : 'wishCard'; } catch (e) { return 'wishCard'; } }
+function showPtTab() { const pick = ptTab();
+  Object.entries(PT_CARDS).forEach(([k, ids]) => ids.forEach(id => { const el = $(id); if (el) el.classList.toggle('pt-off', k !== pick); }));
+  document.querySelectorAll('#planTools [data-pt][role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pt === pick))); }
+function setPtTab(id) { try { localStorage.setItem('v2-pttab', id); } catch (e) {} showPtTab();
+  const tl = $('planTools'), c = $(id); if (tl && c && c.getBoundingClientRect().top > innerHeight - 160) c.scrollIntoView({ behavior: CALM() ? 'auto' : 'smooth', block: 'nearest' }); }
 function renderPlan() {
   renderPlanTop();
   renderWish();
@@ -3487,7 +3505,7 @@ function renderOverview(rows, spend) {
     fill.style.width = Math.min(100, total / budget * 100) + '%';
     fill.style.background = total > budget ? 'var(--crit)' : 'var(--s1)';
     pace.hidden = !isCurrent; pace.style.left = (pfrac * 100) + '%';
-    $('heroLeft').textContent = '';
+    $('heroLeft').textContent = m(budget, false);   // the budget at the end of the bar's line
     $('heroPace').textContent = !isCurrent ? '' : usualShare != null ? 'Usually ' + Math.round(pfrac * 100) + '% spent by today' : 'Today · ' + Math.round(frac * 100) + '% of ' + (S.range === 'month' ? 'month' : 'period');
     const expected = budget * pfrac;
     st.hidden = false;
@@ -3499,10 +3517,10 @@ function renderOverview(rows, spend) {
     bar.style.display = 'none'; pace.hidden = true; $('heroLeft').textContent = ''; $('heroPace').textContent = ''; st.hidden = true;
   }
   { const cc = $('heroCmp'), h = selOn() ? '' : cmpChipHtml('heroCmpB'); cc.hidden = !h; cc.className = ''; cc.innerHTML = h; }
-  { const sp2 = isCurrent && S.range === 'month' && !selOn() ? safePlan() : null; $('heroDay').hidden = true;
+  { const sp2 = isCurrent && S.range === 'month' && !selOn() ? safePlan() : null; { const dc = $('heroDay'); dc.hidden = !sp2 || sp2.perDay <= 0; if (sp2) dc.innerHTML = `<span>≈ ${m(sp2.perDay, false)}</span> <span>a day</span>`; }
     // under the bar: the two other numbers of the month, and what you can spend a day (same figures as before, just laid out)
     const hs = $('heroStats'), cell = (k, v, cls) => `<div><small>${k}</small><b${cls ? ` class="${cls}"` : ''}>${v}</b></div>`;
-    hs.hidden = !budget;
+    hs.hidden = true;   // Elmir: the big number and the budget at the end of the bar say enough — no extra row
     if (budget) hs.innerHTML = cell('Budget', m(budget, false)) + (showLeft ? cell('Spent', m(total, false)) : cell(total > budget ? 'Over' : 'Left', m(Math.abs(budget - total), false), total > budget ? 'over' : ''))
       + (sp2 && sp2.perDay > 0 ? cell('Per day', '≈ ' + m(sp2.perDay, false)) : ''); }
   renderMinis();
@@ -4083,8 +4101,8 @@ function openAdd(pre) {
   let pay = 'Cash'; try { pay = localStorage.getItem('lastPay') || 'Cash'; } catch (e) {}
   if (pay !== 'Cash' && cards.indexOf(pay) === -1) pay = 'Cash';
   const st = { amt: '', inc: false, cat: '', sub: '', catByHand: false, when: null, pay, by: myBy(), note: '', panel: '', more: false };
-  const tops = topCats(7), quick = quickAdds().slice(0, 5);
-  const others = allCats().filter(c => tops.indexOf(c) === -1 && !/^(Uncategorized|Transfers|Own transfer|Income|Family transfers|Cash)$/.test(c));
+  const tops = topCats(4), quick = quickAdds().slice(0, 5);
+  const others = allCats().filter(c => !/^(Uncategorized|Transfers|Own transfer|Income|Family transfers|Cash)$/.test(c));
   // category names: "Home" the category is not "Home" the screen
   const CAT_WORD = { Home: { az: 'Ev', ru: 'Дом' } };
   const catName = (c) => (CAT_WORD[c] && CAT_WORD[c][LANG]) || (typeof i18nText === 'function' && i18nText(c)) || c;
@@ -4094,7 +4112,7 @@ function openAdd(pre) {
     <div class="ad-live" id="aLive" hidden></div>
     <input id="aWhat" class="ad-what" autocomplete="off" placeholder="What was it? (optional)">
     
-    <div id="aCatWrap"><div class="ad-cats" id="aCats">${tops.map(catTile).join('')}<button type="button" class="ad-cat press" id="aMore"><span class="ad-ic" style="--c:#8e8e93">${glyph('ellipsis', '#8e8e93')}</span><span class="ad-cn">More</span></button></div>
+    <div id="aCatWrap"><div class="ad-cats" id="aCats">${tops.map(catTile).join('')}<button type="button" class="ad-cat press" id="aMore" aria-expanded="false" aria-controls="aCatsAll"><span class="ad-ic" style="--c:#8e8e93">${glyph('ellipsis', '#8e8e93')}</span><span class="ad-cn">More</span></button></div>
       <div class="ad-cats" id="aCatsAll" hidden>${others.map(catTile).join('')}</div>
       <div class="ad-subs" id="aSubs"></div></div>
     <div class="ad-pills" id="aPills"></div>
@@ -4118,6 +4136,8 @@ function openAdd(pre) {
       } else lv.hidden = true; }
     $('aAmtBox').classList.toggle('empty', !st.amt); $('aAmtBox').classList.toggle('inc', st.inc);
     $('aCatWrap').hidden = st.inc;
+    { const row = $('aCats'), tiles = [...row.querySelectorAll('[data-cat]')];   // a pick from the full list shows in the short row
+      if (st.cat && !tiles.some(b => b.dataset.cat === st.cat) && tiles.length) { const last = tiles[tiles.length - 1]; last.outerHTML = catTile(st.cat); } }
     document.querySelectorAll('#aCatWrap [data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === st.cat));
     const subs = st.cat ? ((S.data.subs || {})[st.cat] || []).filter(x => x !== 'General') : [];
     $('aSubs').innerHTML = subs.length ? subs.map(x => `<button type="button" class="chip2 ${x === st.sub ? 'on' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('') : '';
@@ -4177,8 +4197,11 @@ function openAdd(pre) {
       else if (!(v.includes('.') && v.split('.')[1].length >= 2) && v.replace('.', '').length < 9) v = v === '0' ? k : v + k;
       st.amt = v; return paint(); }
     if (t.dataset.inc) { st.inc = t.dataset.inc === '1'; $('aSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === t))); return paint(); }
-    if (t.dataset.cat) { haptic(); if (st.cat === t.dataset.cat) { st.cat = ''; st.catByHand = false; } else { st.cat = t.dataset.cat; st.catByHand = true; } st.sub = ''; return paint(); }
-    if (t.id === 'aMore') { $('aCatsAll').hidden = !$('aCatsAll').hidden; t.querySelector('.ad-cn').textContent = $('aCatsAll').hidden ? 'More' : 'Less'; return; }
+    if (t.dataset.cat) { haptic(); if (st.cat === t.dataset.cat) { st.cat = ''; st.catByHand = false; } else { st.cat = t.dataset.cat; st.catByHand = true; } st.sub = '';
+      // picked from the full list: close it, and the pick takes the last place in the short row so it stays in sight
+      if (t.closest('#aCatsAll')) { $('aCatsAll').hidden = true; $('aMore').querySelector('.ad-cn').textContent = 'More'; $('aMore').setAttribute('aria-expanded', 'false'); }
+      return paint(); }
+    if (t.id === 'aMore') { haptic(); $('aCatsAll').hidden = !$('aCatsAll').hidden; t.querySelector('.ad-cn').textContent = $('aCatsAll').hidden ? 'More' : 'Less'; t.setAttribute('aria-expanded', String(!$('aCatsAll').hidden)); return; }
     if (t.dataset.sub) { st.sub = st.sub === t.dataset.sub ? '' : t.dataset.sub; return paint(); }
     if (t.dataset.qa) { const x = quick[+t.dataset.qa]; haptic(); st.amt = String(x.amount); $('aWhat').value = x.label; if (x.cat) { st.cat = x.cat; st.catByHand = true; } st.sub = ''; return paint(); }
     if (t.dataset.p === 'more') { st.more = true; return paint(); }
@@ -7413,6 +7436,11 @@ const PAGES = [
     ['prices', '🏷️', 'Prices', 'What got pricier at your shops', ['pwMini']],
   ]],
 ];
+// Explore: the group buttons are tabs · only the chosen group's list shows (remembered on this phone)
+function exTab() { try { const v = Number(localStorage.getItem('v2-extab')); return v >= 0 && v < PAGES.length ? v : 0; } catch (e) { return 0; } }
+function setExTab(i) { try { localStorage.setItem('v2-extab', String(i)); } catch (e) {}
+  document.querySelectorAll('#explore [data-jump]').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.jump === i)));
+  document.querySelectorAll('#explore .st-grp[data-g]').forEach(g => { g.hidden = +g.dataset.g !== i; }); }
 (function initLayout() {
   const v = $('v-trends'), stash = document.createElement('div'); stash.id = 'stash'; stash.hidden = true;
   // stories row
@@ -7421,8 +7449,8 @@ const PAGES = [
   st.onclick = (e) => { const b = e.target.closest('[data-story]'); if (b) { haptic(); STORIES[+b.dataset.story][3](); } };
   // explore list
   const ex = document.createElement('div'); ex.id = 'explore';
-  ex.innerHTML = '<h2 class="ex-h">Explore</h2>' + `<div class="ex-jump" role="navigation" aria-label="Explore">${PAGES.map(([g], i) => `<button class="press" data-jump="${i}">${g}</button>`).join('')}</div>` + PAGES.map(([g, rows], gi) => `<div class="st-sec" id="exg${gi}">${g}</div><div class="st-grp">${rows.map(r => `<div class="st-row" data-page="${r[0]}">${PAGE_IC[r[0]] ? tile(PAGE_IC[r[0]][0], PAGE_IC[r[0]][1]) : `<div class="ic" style="background:var(--fill)">${r[1]}</div>`}<div class="tx">${r[2]}<small>${r[3]}</small></div><svg width="8" height="14" viewBox="0 0 8 14" style="opacity:.35"><path d="M1 1l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>`).join('')}</div>`).join('');
-  ex.onclick = (e) => { const j = e.target.closest('[data-jump]'); if (j) { haptic(); const h = $('exg' + j.dataset.jump); if (h) window.scrollTo({ top: h.getBoundingClientRect().top + scrollY - 96, behavior: CALM() ? 'auto' : 'smooth' }); return; } const r = e.target.closest('[data-page]'); if (r) openPage(r.dataset.page); };
+  ex.innerHTML = '<h2 class="ex-h">Explore</h2>' + `<div class="ex-jump" role="tablist" aria-label="Explore">${PAGES.map(([g], i) => `<button class="press" role="tab" data-jump="${i}" aria-selected="${i === exTab()}" aria-controls="exg${i}">${g}</button>`).join('')}</div>` + PAGES.map(([g, rows], gi) => `<div class="st-sec" id="exg${gi}">${g}</div><div class="st-grp" role="tabpanel" data-g="${gi}"${gi === exTab() ? '' : ' hidden'}>${rows.map(r => `<div class="st-row" data-page="${r[0]}">${PAGE_IC[r[0]] ? tile(PAGE_IC[r[0]][0], PAGE_IC[r[0]][1]) : `<div class="ic" style="background:var(--fill)">${r[1]}</div>`}<div class="tx">${r[2]}<small>${r[3]}</small></div><svg width="8" height="14" viewBox="0 0 8 14" style="opacity:.35"><path d="M1 1l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>`).join('')}</div>`).join('');
+  ex.onclick = (e) => { const j = e.target.closest('[data-jump]'); if (j) { haptic(); setExTab(+j.dataset.jump); return; } const r = e.target.closest('[data-page]'); if (r) openPage(r.dataset.page); };
   const keep = new Set(['dnCard', 'budCard', 'shopsLink']);
   [...v.children].forEach(el => { if (!keep.has(el.id)) stash.appendChild(el); });
   // Home's numbers, pace, forecast and card balances live in Spending now
