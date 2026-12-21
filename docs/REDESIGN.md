@@ -27,11 +27,11 @@ The app always sets `data-theme="light" | "dark"`, so there are no `prefers-colo
   in light and dark (success #157a40, warning #a86100 in light).
 - Signature — the Month Line: one line is the whole budget. Ink = spent (split by who paid: ink for you, rose for the
   other person, with initials), hatched = bills still to come this month, lime = free, a white notch = where you usually
-  are by today. Used on Home, Plan's month budget, budget-by-category rows, the add-payment budget hint, insights and
-  the welcome slides. Always with a text legend and an aria-label. Lime means "free money", never "good".
+  are by today. Elmir kept Home's bar and Plan's ring as they were (Dec 2026); the line is used in budget-by-category rows,
+  the add-payment budget hint, the insights sheet and the welcome slides. Always with a text legend and an aria-label. Lime means "free money", never "good".
 - Insights (insights()): only with evidence — over budget, ahead of budget pace (≥70% used and 15 points ahead of the
   month), the biggest rise against the same days last month (only if it also had ≥₼20 then), bills due within 7 days.
-  Home shows the top one; Spending shows up to three under "What changed".
+  Quiet by request: none on Home; on Spending one small line under the header (+n), tap → "What changed" sheet.
 - Shared family: every payment row shows who paid (initial on the icon); the add screen shows the payer; family setup
   says plainly that all payments are shared and there are no private payments.
 

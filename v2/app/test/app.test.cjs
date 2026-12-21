@@ -320,7 +320,7 @@ const srv = http.createServer((q, s) => {
   // laptop: explicit grid (no flowing columns) and the bar becomes a sidebar
   { await page.setViewportSize({ width: 1280, height: 900 }); await page.evaluate(() => showView('overview')); await page.waitForTimeout(500);
     const r = await page.evaluate(() => ({ grid: getComputedStyle($('v-overview')).display, cols: getComputedStyle($('v-overview')).columnCount,
-      side: Math.round(document.querySelector('.tabs').getBoundingClientRect().height) > 400, heroLeft: $('heroCard').getBoundingClientRect().left < $('homeMinis').getBoundingClientRect().left }));
+      side: Math.round(document.querySelector('.tabs').getBoundingClientRect().height) > 400, heroLeft: $('heroCard').getBoundingClientRect().width < $('v-overview').getBoundingClientRect().width * 0.7 /* the hero sits in the left column, not across */ }));
     await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
     assert(r.grid === 'grid' && r.cols === 'auto' && r.side && r.heroLeft, 'laptop: Home is a two-column grid and the tabs are a sidebar: ' + JSON.stringify(r)); }
   // functional QA of the everyday flows: delete + undo, theme switch, search, a new goal, a new bill, the app's own confirm
@@ -338,13 +338,13 @@ const srv = http.createServer((q, s) => {
       const p = ask('QA?'); await w(100); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); out.askEsc = (await p) === false;
       return out; });
     assert(Object.values(r).every(Boolean), 'everyday flows: delete+undo, theme, search, new goal, new bill, own confirm dialog: ' + JSON.stringify(r)); await page.waitForTimeout(400); }
-  // the Month Line (signature) speaks: Home's line has a text alternative; insights only come with evidence; Plan uses the same line
+  // insights: only with evidence, one quiet line on Spending (none on Home), the sheet lists them; Explore pages open from anywhere
   { const r = await page.evaluate(async () => { const w = (t) => new Promise(x => setTimeout(x, t)); showView('overview'); await w(400);
-      const bar = $('heroBar'), lab = bar.getAttribute('aria-label') || '';
-      const ins = insights(); const ok = ins.every(x => x.t && x.d);
-      showView('plan'); await w(400); const plan = !!document.querySelector('#ptBud .mline');
-      showView('overview'); return { line: bar.classList.contains('mline'), lab: /Budget .* spent/.test(lab), ok, plan }; });
-    assert(r.line && r.lab && r.ok && r.plan, 'Month Line on Home and Plan with a text alternative; insights carry their evidence: ' + JSON.stringify(r)); }
+      const home = !document.querySelector('#v-overview #insSpend, #v-overview .ins'); const ins = insights(); const ok = ins.every(x => x.t && x.d);
+      showView('trends'); await w(400); const q = $('insSpend'); const quiet = !q || q.hidden || q.tagName === 'BUTTON';
+      showView('overview'); await w(300); openPage('trends'); await w(900); const drawn = !!document.querySelector('#pgBody svg'); closePage(); showView('overview'); await w(300); render(); await w(300);
+      return { home, ok, quiet, drawn, minis: $('homeMinis').offsetWidth }; });
+    assert(Object.values(r).every(Boolean), 'insights quiet and evidence-based; Explore pages draw when opened from Home: ' + JSON.stringify(r)); }
   // Settings → Text size grows every text together; the edit sheet offers everything a swipe does
   { const r = await page.evaluate(async () => { const h = () => parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize);
       const a = h(); setTextSize('xl'); const b = h(); setTextSize(''); const c = h();
