@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.21-5edb8ad">
+<meta name="app-version" content="2026.12.21-c946f7c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -726,11 +726,12 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s var(--e
 
 
 
-#explore .ex-jump { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-2); }   /* every group in sight: they wrap instead of hiding off the edge */
+/* Explore's five groups: one segmented row, equal widths, all in sight in every language (no wrap, no sideways scroll) */
+#explore .ex-jump { display: flex; gap: 0; margin: 0 0 var(--space-3); padding: 3px; border-radius: var(--r-pill); background: var(--fill); }
 #explore .ex-jump::-webkit-scrollbar { display: none; }
-#explore .ex-jump button { flex: none; border: 0; min-height: 40px; padding: 8px 13px; border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--sh-card); color: var(--text); font: 500 var(--t-2) var(--font-ui); cursor: pointer; }
+#explore .ex-jump button { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 6px; border: 0; border-radius: var(--r-pill); background: none; box-shadow: none; color: var(--text-2); font: 600 var(--t-label) var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 #explore .st-sec { display: none; } #explore .st-grp[hidden] { display: none; } #explore .ex-jump { margin-bottom: var(--space-3); }
-#explore .ex-jump button[aria-selected="true"] { background: var(--primary); color: var(--primary-ink); box-shadow: none; } #explore .st-grp { margin-left: 0; margin-right: 0; }
+#explore .ex-jump button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--sh-ctl); } #explore .st-grp { margin-left: 0; margin-right: 0; }
 #page { position: fixed; inset: 0; z-index: 11; background: var(--bg); transform: translateX(100%); transition: transform .38s var(--ease); display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0,0,0,.08); }
 #page.on { transform: none; } #page[hidden] { display: none; }
 .pg-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: calc(env(safe-area-inset-top) + 6px) 8px 6px; position: relative; z-index: 2; transition: background .2s; }
