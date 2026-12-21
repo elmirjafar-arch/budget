@@ -26,6 +26,8 @@ function screen(html) {
 const STEPS = (n) => `<div class="stp">${['Account', 'Family', 'Your phone'].map((t, i) => `<span class="${i < n ? 'on' : ''} ${i === n - 1 ? 'cur' : ''}"><b>${i + 1}</b>${t}</span>`).join('<i></i>')}</div>`;
 // the app's mark: a budget ring closing, in a rounded tile
 const MARK = (sz = 44) => `<svg class="mark" width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111214"/><circle cx="32" cy="32" r="17" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7"/><circle cx="32" cy="32" r="17" fill="none" stroke="#c6f432" stroke-width="7" stroke-linecap="round" stroke-dasharray="80 107" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4.5" fill="#fff"/></svg>`;
+// line icons from the app's Lucide set (glyph() lives in App.html)
+const G = (n) => (typeof glyph === 'function' ? glyph(n, 'currentColor') : '');
 const BRAND = `<div class="brand">${MARK(34)}<span>Budget</span></div>`;
 const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return l ? `<i style="background:color-mix(in srgb, ${l[1]} 18%, transparent)">${l[0]}</i>` : '<i></i>'; };
 const ROW = (cat, _bg, t, s, a) => `<div class="wa-row">${catIc(cat)}<div><b>${t}</b><small>${s}</small></div><em class="num">${a}</em></div>`;
@@ -207,9 +209,9 @@ async function openFamily() {
   const keys = await V2.myKeys().catch(() => []);
   const old = V2.oldSheetConfig();
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Family & shortcuts</div><button id="fmDone">Done</button></div>
-    <div class="fm-quick"><button id="fmSpot">🔍<span>Search</span></button><button id="fmRc">🧾<span>Receipt</span></button><button id="fmTheme">🌓<span>Light / dark</span></button><button id="fmSync">↻<span>Refresh</span></button></div>
-    <div class="form" style="margin-top:14px"><div class="fr" id="fmSettings" style="cursor:pointer"><span>⚙️ Settings</span><span style="margin-left:auto;color:var(--text-2);font-size:14px">cards, categories, shop rules</span></div>
-      <div class="fr" id="fmHelp" style="cursor:pointer"><span>❓ Help & FAQ</span><span style="margin-left:auto;color:var(--text-2);font-size:14px">how-tos, tour</span></div></div>
+    <div class="fm-quick"><button id="fmSpot">${G('search')}<span>Search</span></button><button id="fmRc">${G('receipt-text')}<span>Receipt</span></button><button id="fmTheme">${G('moon')}<span>Light / dark</span></button><button id="fmSync">${G('refresh-cw')}<span>Refresh</span></button></div>
+    <div class="form" style="margin-top:14px"><div class="fr" id="fmSettings" style="cursor:pointer"><span class="fm-l">${G('settings')}<span>Settings</span></span><span style="margin-left:auto;color:var(--text-2);font-size:14px">cards, categories, shop rules</span></div>
+      <div class="fr" id="fmHelp" style="cursor:pointer"><span class="fm-l">${G('circle-help')}<span>Help & FAQ</span></span><span style="margin-left:auto;color:var(--text-2);font-size:14px">how-tos, tour</span></div></div>
     <div class="ghead">Family</div>
     <div class="form">${(f.members || []).map(m => `<div class="fr"><span>${esc(m.person)}${m.person === f.person ? ' (you)' : ''}</span><span style="margin-left:auto;color:var(--text-2)">${m.role === 'owner' ? 'owner' : 'member'}</span></div>`).join('')}
       <div class="fr" id="fmInvite" style="color:var(--accent);cursor:pointer">＋ Invite someone</div></div>

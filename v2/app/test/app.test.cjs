@@ -274,8 +274,8 @@ const srv = http.createServer((q, s) => {
     const r = await page.evaluate(() => { const a = startOfMonth(S.month).getTime(), b = addMonths(startOfMonth(S.month), 1).getTime();
       const hers = S.data.tx.filter(t => t.ts >= a && t.ts < b && isSpend(t) && t.by === 'Wife').reduce((x, t) => x + t.amount, 0);
       const shown = Number((document.querySelector('#dnCenter b') || {}).textContent.replace(/[^0-9.]/g, ''));
-      return { by: S.by, hers: Math.round(hers), shown: Math.round(shown) }; });
-    assert(has && r.by === 'Wife' && Math.abs(r.hers - r.shown) <= 1, 'Spending: the partner switch shows only her spending: ' + JSON.stringify(r));
+      return { by: S.by, hers: Math.round(hers), shown: Math.round(shown), chip: !!document.querySelector('#nhWhoX'), sameAsPayments: !!document.querySelector('.nh-t #nhPer') }; });
+    assert(has && r.by === 'Wife' && Math.abs(r.hers - r.shown) <= 1 && r.chip && r.sameAsPayments, 'Spending: filter button like Payments, the partner shows only her spending, as a chip with ✕: ' + JSON.stringify(r));
     await page.evaluate(() => { S.by = ''; }); await page.waitForTimeout(400); await page.evaluate(() => showView('overview')); await page.waitForTimeout(600); }
   // the onboarding answers become budgets, a bill and a goal when a family is created
   await page.evaluate(() => { localStorage.setItem('v2-ob', JSON.stringify({ done: true, who: 'kids', spend: 3000, fixed: { kg: 800 }, goal: 'trip', goalAmt: 1200, goalMonths: 6 })); return window.obApply(); });
