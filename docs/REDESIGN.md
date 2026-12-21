@@ -13,6 +13,13 @@ The app always sets `data-theme="light" | "dark"`, so there are no `prefers-colo
 - Corners: card 24, tile 16, input 14, button 16. Cards: solid surface + hairline, no blur, no shadow.
   Blur and shadow only on floating things (bottom bar, sheets, menus, top bar when scrolled).
 - Bottom bar: ink pill, icon + label for Home · Spending · Plan · Payments, the lime ＋ in the middle; chosen tab lime.
+- Text size: Settings → Feel → Text size (Like my iPhone · Standard · Large · Larger). Every type token is multiplied by
+  `--ts`; "Like my iPhone" reads the iPhone's Text Size through the `-apple-system-body` font (17px = 1.0) and is the
+  default on iPhone. Body text is 16px.
+- Motion: iPhone's Reduce Motion stops all animation; repeated things (jar waves) move briefly, then stay still.
+- Every swipe action is also a button in the payment's sheet.
+- 37 `!important` rules remain: each was tested in the browser and still changes the result; fold them in when those
+  components are next touched.
 - Shared family: every payment row shows who paid (initial on the icon); the add screen shows the payer; family setup
   says plainly that all payments are shared and there are no private payments.
 
