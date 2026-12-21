@@ -7,8 +7,8 @@ if (V2.SANDBOX) (document.readyState === 'loading' ? (f) => addEventListener('DO
   b.style.cssText = 'position:fixed;z-index:9999;top:calc(env(safe-area-inset-top) + 2px);left:50%;transform:translateX(-50%);background:#ff8a00;color:#fff;font:700 10px/1 -apple-system,sans-serif;letter-spacing:.08em;padding:5px 9px;border:0;border-radius:99px';
   const paint = () => { const n = V2.sandboxCount(); b.textContent = n ? 'TEST · ' + n : 'TEST'; };
   paint(); setInterval(paint, 3000);
-  b.onclick = () => { const n = V2.sandboxCount();
-    if (confirm(n ? 'This is the test app. Your real data is never changed here.\n\n' + n + ' test change(s) are kept on this phone. Throw them away and start again from your real data?' : 'This is the test app. Your real data is never changed here: edits stay on this phone.')) { if (n) V2.sandboxReset(); } };
+  b.onclick = async () => { const n = V2.sandboxCount();
+    if (await ask(n ? 'This is the test app. Your real data is never changed here.\n\n' + n + ' test change(s) are kept on this phone. Throw them away and start again from your real data?' : 'This is the test app. Your real data is never changed here: edits stay on this phone.')) { if (n) V2.sandboxReset(); } };
   document.body.appendChild(b);
 });
 const $ = (id) => document.getElementById(id);
@@ -261,7 +261,7 @@ async function openFamily() {
     const d = ev.target.closest('[data-scdel]');
     if (d) { const l = V2.familyShortcuts(); l.splice(+d.dataset.scdel, 1); try { await V2.setFamilyShortcuts(l); openFamily(); } catch (x) { toast(x); } return; }
     const b = ev.target.closest('[data-revoke]'); if (!b) return;
-    if (!confirm('Turn off this key? Shortcuts using it will stop recording.')) return;
+    if (!(await ask('Turn off this key? Shortcuts using it will stop recording.', { ok: 'Turn off', danger: true }))) return;
     try { await V2.revokeKey(b.dataset.revoke); toast('Turned off'); openFamily(); } catch (x) { toast(x); }
   };
   $('fmImport').onclick = () => importSheet(old);

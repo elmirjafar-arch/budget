@@ -323,6 +323,21 @@ const srv = http.createServer((q, s) => {
       side: Math.round(document.querySelector('.tabs').getBoundingClientRect().height) > 400, heroLeft: $('heroCard').getBoundingClientRect().left < $('homeMinis').getBoundingClientRect().left }));
     await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
     assert(r.grid === 'grid' && r.cols === 'auto' && r.side && r.heroLeft, 'laptop: Home is a two-column grid and the tabs are a sidebar: ' + JSON.stringify(r)); }
+  // functional QA of the everyday flows: delete + undo, theme switch, search, a new goal, a new bill, the app's own confirm
+  { const r = await page.evaluate(async () => { const w = (t) => new Promise(x => setTimeout(x, t)); const out = {};
+      const t = S.data.tx.find(x => x.type === 'expense'), n0 = S.data.tx.length;
+      await deleteWithUndo(t); out.deleted = S.data.tx.length === n0 - 1; document.getElementById('undoGo').click(); await w(1500);
+      out.undone = S.data.tx.some(x => x.row === t.row);
+      const th0 = document.documentElement.dataset.theme; $('themeBtn').click(); await w(200); out.theme = document.documentElement.dataset.theme !== th0; $('themeBtn').click(); await w(200);
+      openSpot(); await w(300); const q = $('spQ'); q.value = label(t).slice(0, 4); q.dispatchEvent(new Event('input')); await w(500);
+      out.search = !!document.querySelector('#spot .sp-it, #spot .cell'); closeSpot(); await w(300);
+      const g0 = (S.data.goals || []).length; openGoal(); await w(300); $('gName').value = 'QA goal'; $('gAmt').value = '500'; $('gSave').click(); await w(1500);
+      out.goal = (S.data.goals || []).length === g0 + 1;
+      openBillEdit(); await w(300); $('beName').value = 'QA bill'; $('beAmt').value = '20'; $('beSave').click(); await w(1500);
+      out.bill = V2.billSettings().bills.some(b => b.name === 'QA bill'); closeSheet(); await w(300);
+      const p = ask('QA?'); await w(100); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); out.askEsc = (await p) === false;
+      return out; });
+    assert(Object.values(r).every(Boolean), 'everyday flows: delete+undo, theme, search, new goal, new bill, own confirm dialog: ' + JSON.stringify(r)); await page.waitForTimeout(400); }
   // Settings → Text size grows every text together; the edit sheet offers everything a swipe does
   { const r = await page.evaluate(async () => { const h = () => parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize);
       const a = h(); setTextSize('xl'); const b = h(); setTextSize(''); const c = h();
