@@ -338,6 +338,13 @@ const srv = http.createServer((q, s) => {
       const p = ask('QA?'); await w(100); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); out.askEsc = (await p) === false;
       return out; });
     assert(Object.values(r).every(Boolean), 'everyday flows: delete+undo, theme, search, new goal, new bill, own confirm dialog: ' + JSON.stringify(r)); await page.waitForTimeout(400); }
+  // the Month Line (signature) speaks: Home's line has a text alternative; insights only come with evidence; Plan uses the same line
+  { const r = await page.evaluate(async () => { const w = (t) => new Promise(x => setTimeout(x, t)); showView('overview'); await w(400);
+      const bar = $('heroBar'), lab = bar.getAttribute('aria-label') || '';
+      const ins = insights(); const ok = ins.every(x => x.t && x.d);
+      showView('plan'); await w(400); const plan = !!document.querySelector('#ptBud .mline');
+      showView('overview'); return { line: bar.classList.contains('mline'), lab: /Budget .* spent/.test(lab), ok, plan }; });
+    assert(r.line && r.lab && r.ok && r.plan, 'Month Line on Home and Plan with a text alternative; insights carry their evidence: ' + JSON.stringify(r)); }
   // Settings → Text size grows every text together; the edit sheet offers everything a swipe does
   { const r = await page.evaluate(async () => { const h = () => parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize);
       const a = h(); setTextSize('xl'); const b = h(); setTextSize(''); const c = h();
