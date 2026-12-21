@@ -4,3 +4,4 @@ node_modules/
 .env.*
 *.local
 .vercel
+v2/tools/_m.cjs
