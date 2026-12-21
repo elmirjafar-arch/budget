@@ -304,9 +304,9 @@ const srv = http.createServer((q, s) => {
       const pt = ['wishCard', 'worthCard'].map(id => getComputedStyle(document.getElementById(id)).display !== 'none');
       showView('overview'); await w(300); openAdd(); await w(500);
       const row = document.querySelector('#aCats'), tiles = row.querySelectorAll('.ad-cat').length, scrolls = row.scrollWidth > row.clientWidth + 1;
-      document.querySelector('#aMore').click(); const open = !document.querySelector('#aCatsAll').hidden;
+      document.querySelector('#aMore').click(); const open = !document.querySelector('#aCatsAll').hidden && getComputedStyle($('aPad')).display === 'none';
       const far = [...document.querySelectorAll('#aCatsAll [data-cat]')].pop(); far.click(); await w(100);
-      const kept = [...row.querySelectorAll('[data-cat]')].some(b => b.dataset.cat === far.dataset.cat && b.classList.contains('on')) && document.querySelector('#aCatsAll').hidden;
+      const kept = [...row.querySelectorAll('[data-cat]')].some(b => b.dataset.cat === far.dataset.cat && b.classList.contains('on')) && document.querySelector('#aCatsAll').hidden && getComputedStyle($('aPad')).display !== 'none';
       closeSheet(); setExTab(0); localStorage.removeItem('v2-pttab'); return { ex, pt, tiles, scrolls, open, kept }; });
     assert(r.ex.join() === 'false,false,true,false,false' && r.pt.join() === 'false,true' && r.tiles <= 5 && !r.scrolls && r.open && r.kept, 'tabs in Explore and More tools; Add: short category row + More: ' + JSON.stringify(r)); await page.waitForTimeout(400); }
   // accessibility: zoom allowed; a payment row is a keyboard button (Enter opens it), Escape closes, focus comes back

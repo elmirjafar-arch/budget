@@ -1443,6 +1443,9 @@ button.cc, .trust, .chip-btn { position: relative; } button.cc::after, .trust::a
 .ask-btns button { min-height: var(--h-btn); border: 0; border-radius: var(--r-btn); font: 600 var(--t-body) var(--font-ui); cursor: pointer; background: var(--fill); color: var(--text); }
 .ask-btns .ask-ok { background: var(--primary); color: var(--primary-ink); } .ask-btns .ask-ok.danger { background: #d12f35; color: #fff; }
 :root[data-theme="dark"] .ask { background: rgba(0,0,0,.6); } :root[data-theme="dark"] .ask-box { background: var(--surface-3); }
+/* Add payment: while all categories are open they take the keypad's place (the keypad comes back once one is picked) */
+.cats-open #aPad, #sheetBody.cats-open .ad-pills { display: none; }
+.cats-open #aCatsAll { max-height: 46vh; }
 </style>
 </head>
 <body>
@@ -3880,7 +3883,7 @@ function allCats() {
   S.data.tx.forEach(t => t.cat && s.add(t.cat));
   return [...s].sort();
 }
-function openSheet(html) { const sh = $('sheet'), was = sh.classList.contains('on'); sh.classList.remove('half'); $('sheetBody').onclick = null; $('sheetBody').oninput = null; $('sheetBody').innerHTML = html; sh.scrollTop = 0;
+function openSheet(html) { const sh = $('sheet'), was = sh.classList.contains('on'); $('sheetBody').classList.remove('cats-open'); sh.classList.remove('half'); $('sheetBody').onclick = null; $('sheetBody').oninput = null; $('sheetBody').innerHTML = html; sh.scrollTop = 0;
   if (!was) { sh.classList.add('enter'); clearTimeout(S._shT); S._shT = setTimeout(() => sh.classList.remove('enter'), 700); }
   sh.classList.add('on'); $('scrim').classList.add('on');
   // keyboard & screen readers: remember who opened it, move focus into the sheet (not into a field: no surprise keyboard)
@@ -4278,9 +4281,9 @@ function openAdd(pre) {
     if (t.dataset.inc) { st.inc = t.dataset.inc === '1'; $('aSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === t))); return paint(); }
     if (t.dataset.cat) { haptic(); if (st.cat === t.dataset.cat) { st.cat = ''; st.catByHand = false; } else { st.cat = t.dataset.cat; st.catByHand = true; } st.sub = '';
       // picked from the full list: close it, and the pick takes the last place in the short row so it stays in sight
-      if (t.closest('#aCatsAll')) { $('aCatsAll').hidden = true; $('aMore').querySelector('.ad-cn').textContent = 'More'; $('aMore').setAttribute('aria-expanded', 'false'); }
+      if (t.closest('#aCatsAll')) { $('aCatsAll').hidden = true; $('sheetBody').classList.remove('cats-open'); $('aMore').querySelector('.ad-cn').textContent = 'More'; $('aMore').setAttribute('aria-expanded', 'false'); }
       return paint(); }
-    if (t.id === 'aMore') { haptic(); $('aCatsAll').hidden = !$('aCatsAll').hidden; t.querySelector('.ad-cn').textContent = $('aCatsAll').hidden ? 'More' : 'Less'; t.setAttribute('aria-expanded', String(!$('aCatsAll').hidden)); return; }
+    if (t.id === 'aMore') { haptic(); $('aCatsAll').hidden = !$('aCatsAll').hidden; $('sheetBody').classList.toggle('cats-open', !$('aCatsAll').hidden); t.querySelector('.ad-cn').textContent = $('aCatsAll').hidden ? 'More' : 'Less'; t.setAttribute('aria-expanded', String(!$('aCatsAll').hidden)); return; }
     if (t.dataset.sub) { st.sub = st.sub === t.dataset.sub ? '' : t.dataset.sub; return paint(); }
     if (t.dataset.qa) { const x = quick[+t.dataset.qa]; haptic(); st.amt = String(x.amount); $('aWhat').value = x.label; if (x.cat) { st.cat = x.cat; st.catByHand = true; } st.sub = ''; return paint(); }
     if (t.dataset.p === 'more') { st.more = true; return paint(); }
