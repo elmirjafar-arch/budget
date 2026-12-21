@@ -25,7 +25,7 @@ function screen(html) {
 // ---------- first visit: a short walkthrough of what the app does ----------
 const STEPS = (n) => `<div class="stp">${['Account', 'Family', 'Your phone'].map((t, i) => `<span class="${i < n ? 'on' : ''} ${i === n - 1 ? 'cur' : ''}"><b>${i + 1}</b>${t}</span>`).join('<i></i>')}</div>`;
 // the app's mark: a budget ring closing, in a rounded tile
-const MARK = (sz = 44) => `<svg class="mark" width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mkG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d9bff"/><stop offset="1" stop-color="#0a5cff"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#mkG)"/><circle cx="32" cy="32" r="17" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="7"/><circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="80 107" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4.5" fill="#fff"/></svg>`;
+const MARK = (sz = 44) => `<svg class="mark" width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111214"/><circle cx="32" cy="32" r="17" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7"/><circle cx="32" cy="32" r="17" fill="none" stroke="#c6f432" stroke-width="7" stroke-linecap="round" stroke-dasharray="80 107" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4.5" fill="#fff"/></svg>`;
 const BRAND = `<div class="brand">${MARK(34)}<span>Budget</span></div>`;
 const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return l ? `<i style="background:color-mix(in srgb, ${l[1]} 18%, transparent)">${l[0]}</i>` : '<i></i>'; };
 const ROW = (cat, _bg, t, s, a) => `<div class="wa-row">${catIc(cat)}<div><b>${t}</b><small>${s}</small></div><em class="num">${a}</em></div>`;
@@ -176,6 +176,7 @@ function signUpScreen() {
 function familyScreen(mode) {
   if (!mode) {
     screen(`<div class="auth">${STEPS(2)}<h2>Your family</h2><p>Everyone in a family sees and adds to the same payments.</p>
+      <div class="fam-note" role="note"><b>All payments are shared</b><span>Both of you see every payment, from either phone. There are no private payments — that is how a family budget stays honest and simple.</span></div>
       <div class="fam-ch" id="fmA"><span>🏡</span><div><b>I'm the first one</b><small>Start a new family budget, then invite the others</small></div><em>›</em></div>
       <div class="fam-ch" id="fmB"><span>✉️</span><div><b>Someone invited me</b><small>Join with the 8-character code they sent you</small></div><em>›</em></div>
       <div class="auth-foot"><button class="link sub" id="fOut">Sign out</button></div></div>`);

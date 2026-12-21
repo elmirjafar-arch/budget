@@ -289,6 +289,13 @@ const srv = http.createServer((q, s) => {
   await page.waitForTimeout(800);
   const cr = q("select count(*)||'|'||max(message)||'|'||bool_and(user_id is null and email is null) from feedback where kind='crash' and message like 'boom%'");
   assert(cr === '1|boom on card #|true', 'one anonymous crash report, card number masked: ' + cr);
+  // redesign: the bottom bar shows its labels, Spending's Explore has its five groups with jump chips, cards are solid
+  { const r = await page.evaluate(() => ({
+      labels: [...document.querySelectorAll('.tabs .tab')].map(b => parseFloat(getComputedStyle(b).fontSize) >= 11 && b.textContent.trim().length > 0),
+      jumps: document.querySelectorAll('#explore [data-jump]').length,
+      groups: [...document.querySelectorAll('#explore .st-sec')].map(x => x.id),
+      solid: getComputedStyle(document.querySelector('.card')).backdropFilter }));
+    assert(r.labels.length === 4 && r.labels.every(Boolean) && r.jumps === 5 && r.groups.join() === 'exg0,exg1,exg2,exg3,exg4' && (r.solid === 'none' || !r.solid), 'redesign: labelled bottom bar, Explore in five groups, solid cards: ' + JSON.stringify(r)); }
   // the test app (…-dev.… address): reads the real data, but its own changes stay on that phone and never reach the database
   { const hid0 = await page.evaluate(() => window.V2.family().hid);
     const auth = await page.evaluate(() => localStorage.getItem('v2-auth'));

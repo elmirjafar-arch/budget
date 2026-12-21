@@ -1,5 +1,21 @@
 # Redesign + onboarding brief
 
+## Design system (Dec 2026 · "quietly confident premium fintech") — on the test app (`dev`)
+
+One token block at the top of the `<style>` in `v2/app/src/App.html` is the only place for colours, type, space, corners,
+depth and motion. Components use the tokens; the older names (`--fs-*`, `--sp-*`, `--r-*`) are mapped onto the same scale.
+The app always sets `data-theme="light" | "dark"`, so there are no `prefers-color-scheme` blocks.
+
+- Brand: lime `#C6F432`, ink `#111214`. Lime is the brand and the chosen state, not "good". Income is green with "+".
+- Type: Inter (interface), Inter Tight (headings, money). Hero 48 · page title 30 · section 22 · card 18 · body 16 ·
+  secondary 14 · label 13 · meta 12 (`--t-*`). Money uses tabular numbers.
+- Space: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 (`--space-1…9`). Screen edge 16, card padding 20, card gap 16.
+- Corners: card 24, tile 16, input 14, button 16. Cards: solid surface + hairline, no blur, no shadow.
+  Blur and shadow only on floating things (bottom bar, sheets, menus, top bar when scrolled).
+- Bottom bar: ink pill, icon + label for Home · Spending · Plan · Payments, the lime ＋ in the middle; chosen tab lime.
+- Shared family: every payment row shows who paid (initial on the icon); the add screen shows the payer; family setup
+  says plainly that all payments are shared and there are no private payments.
+
 Status: **built and live (Dec 2026)** — glass, ink and lime (accent lime), Inter / Inter Tight self-hosted; board: https://claude.ai/artifact/6CJ5FevrhESZSRDsF7z4om. Onboarding (5 questions + Your plan) is built in `ui.js` (`onboard`, `planScreen`, `applyPlan`). Older notes below.
 
 Previous status: direction not chosen yet. Elmir agreed the current look "really looks like an iPhone settings page — no
