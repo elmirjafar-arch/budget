@@ -35,7 +35,7 @@ head = """<meta name="app-version" content="%VER%">
 <script>/* the test copy (budceaz-dev.vercel.app) calls itself "Budget TEST" on the Home Screen and wears an orange TEST tag */
 if (/-dev[.]/.test(location.hostname)) { document.title = 'Budget TEST'; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Budget TEST';
   document.documentElement.classList.add('is-dev'); }</script>
-<style>.is-dev body::after { content: 'TEST'; position: fixed; z-index: 9999; top: calc(env(safe-area-inset-top) + 2px); left: 50%; transform: translateX(-50%); background: #ff8a00; color: #fff; font: 700 10px/1 -apple-system, sans-serif; letter-spacing: .08em; padding: 4px 8px; border-radius: 99px; pointer-events: none; }</style>"""
+<style>.is-dev body::after { content: none !important; } .is-dev-x body::after { content: 'TEST'; position: fixed; z-index: 9999; top: calc(env(safe-area-inset-top) + 2px); left: 50%; transform: translateX(-50%); background: #ff8a00; color: #fff; font: 700 10px/1 -apple-system, sans-serif; letter-spacing: .08em; padding: 4px 8px; border-radius: 99px; pointer-events: none; }</style>"""
 import datetime, subprocess
 try: sha = subprocess.run(['git', '-C', here, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 except Exception: sha = ''

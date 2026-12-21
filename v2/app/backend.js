@@ -12,6 +12,65 @@ export const CONF = {
 };
 const realSb = createClient(CONF.url, CONF.key, { auth: { persistSession: true, storageKey: 'v2-auth', autoRefreshToken: true } });
 let sb = realSb;   // in the sample family this becomes an in-memory stand-in (see demo below)
+// ---------------- the test app (budceaz-dev.vercel.app): reads the family's real data, never writes it ----------------
+// Every read goes to the real database; the test app's own changes (edits, deletes, new payments, settings) are kept only
+// on this phone, in 'v2-sandbox', and laid over what the database returns. Changes made in the real app still arrive.
+export const SANDBOX = (() => { try { return /-dev[.]/.test(location.hostname); } catch (e) { return false; } })();
+const SBX_KEY = 'v2-sandbox';
+let SBX = {}; try { SBX = JSON.parse(localStorage.getItem(SBX_KEY) || '{}') || {}; } catch (e) { SBX = {}; }
+const sbxSave = () => { try { localStorage.setItem(SBX_KEY, JSON.stringify(SBX)); } catch (e) {} };
+export function sandboxCount() { return Object.values(SBX).reduce((n, t) => n + Object.keys(t).length, 0); }
+export function sandboxReset() { try { localStorage.removeItem(SBX_KEY); localStorage.removeItem('v2-db'); localStorage.removeItem('v2-cache'); localStorage.removeItem('v2-outbox'); } catch (e) {} location.reload(); }
+function sbxLay(t, rows) {   // put this phone's test changes over rows that came from the database
+  const o = SBX[t]; if (!o || !rows) return rows;
+  const one = !Array.isArray(rows), list = one ? [rows] : rows;
+  const out = list.map(r => (r && o[r.id]) ? Object.assign({}, r, o[r.id]) : r);
+  return one ? out[0] : out;
+}
+function sandboxClient() {
+  const NO = { data: null, error: { message: 'Not in the test app · try it in the real app' } };
+  class HQ {
+    constructor(t) { this.t = t; this.calls = []; this.op = 'select'; this.v = null; this.f = []; this.one = false; }
+    _c(n, a) { this.calls.push([n, a]); return this; }
+    select(...a) { return this._c('select', a); } order(...a) { return this._c('order', a); } limit(...a) { return this._c('limit', a); } range(...a) { return this._c('range', a); } not(...a) { return this._c('not', a); }
+    single() { this.one = true; return this._c('single', []); } maybeSingle() { this.one = true; return this._c('maybeSingle', []); }
+    eq(k, v) { this.f.push(r => String(r[k]) === String(v)); return this._c('eq', [k, v]); } neq(k, v) { this.f.push(r => String(r[k]) !== String(v)); return this._c('neq', [k, v]); }
+    in(k, a) { const st = new Set(a.map(String)); this.f.push(r => st.has(String(r[k]))); return this._c('in', [k, a]); }
+    is(k, v) { this.f.push(r => (r[k] == null) === (v === null)); return this._c('is', [k, v]); }
+    gt(k, v) { this.f.push(r => r[k] > v); return this._c('gt', [k, v]); } gte(k, v) { this.f.push(r => r[k] >= v); return this._c('gte', [k, v]); }
+    lt(k, v) { this.f.push(r => r[k] < v); return this._c('lt', [k, v]); } lte(k, v) { this.f.push(r => r[k] <= v); return this._c('lte', [k, v]); }
+    update(v) { this.op = 'update'; this.v = v; return this; } upsert(v) { this.op = 'upsert'; this.v = [].concat(v); return this; } insert(v) { return this.upsert(v); } delete() { this.op = 'delete'; return this; }
+    async run() {
+      if (this.op === 'select') {   // read the real database, then lay this phone's test changes over it
+        let q = realSb.from(this.t); for (const [n, a] of this.calls) q = q[n](...a);
+        const r = await q; if (r.error) return r;
+        let data = sbxLay(this.t, r.data);
+        const o = SBX[this.t];   // rows made only in the test app
+        if (o && Array.isArray(data) && this.calls.some(([n, a]) => n === 'eq' && a[0] === 'household_id')) { const ids = new Set(data.map(x => x.id)); Object.values(o).forEach(x => { if (x.__new && !ids.has(x.id) && this.f.every(f => f(x))) data.push(Object.assign({}, x)); }); }
+        return { data, error: null };
+      }
+      if (this.t === 'feedback') return realSb.from('feedback').insert(this.v);   // feedback and crash reports still reach you
+      const tbl = this.t === 'households' ? [D.household] : this.t === 'members' ? D.members : (D[this.t] || []);
+      const o = SBX[this.t] = SBX[this.t] || {};
+      let data = [];
+      if (this.op === 'update' || this.op === 'delete') {
+        tbl.filter(r => r && this.f.every(f => f(r))).forEach(r => {
+          const ch = this.op === 'delete' ? { deleted_at: nowIso() } : this.v;
+          o[r.id] = Object.assign(o[r.id] || {}, ch); data.push(Object.assign({}, r, ch));
+        });
+      } else {
+        data = this.v.map(v => { const have = v.id && tbl.find(r => r.id === v.id);
+          if (have) { o[have.id] = Object.assign(o[have.id] || {}, v); return Object.assign({}, have, v); }
+          const r = Object.assign({ id: crypto.randomUUID(), household_id: D.hid, seq: String(Date.now()), updated_at: '1970-01-01T00:00:00Z', __new: true }, v); o[r.id] = r; return Object.assign({}, r); });
+      }
+      sbxSave();
+      return { data: this.one ? (data[0] || null) : data, error: null };
+    }
+    then(ok, bad) { return this.run().then(ok, bad); }
+  }
+  return { from: (t) => new HQ(t), rpc: async () => NO, functions: { invoke: async () => NO }, channel: (...a) => realSb.channel(...a), auth: realSb.auth };
+}
+if (SANDBOX) sb = sandboxClient();
 // opened from a "reset password" email: ask for the new one
 realSb.auth.onAuthStateChange((ev) => {
   if (ev !== 'PASSWORD_RECOVERY') return;
@@ -268,7 +327,7 @@ function listen() {
   if (DEMO || channel || !D.hid) return;
   channel = sb.channel('family-' + D.hid);
   LIVE.forEach(t => channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: 'household_id=eq.' + D.hid }, (p) => {
-    if (p.new && p.new.id) { merge(t, [p.new]); save(); changeCb(t, p.new); }
+    if (p.new && p.new.id) { const row = SANDBOX ? sbxLay(t, p.new) : p.new; merge(t, [row]); save(); changeCb(t, row); }
   }));
   channel.subscribe();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync().then(() => changeCb()).catch(() => {}); });

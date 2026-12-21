@@ -289,6 +289,30 @@ const srv = http.createServer((q, s) => {
   await page.waitForTimeout(800);
   const cr = q("select count(*)||'|'||max(message)||'|'||bool_and(user_id is null and email is null) from feedback where kind='crash' and message like 'boom%'");
   assert(cr === '1|boom on card #|true', 'one anonymous crash report, card number masked: ' + cr);
+  // the test app (…-dev.… address): reads the real data, but its own changes stay on that phone and never reach the database
+  { const hid0 = await page.evaluate(() => window.V2.family().hid);
+    const auth = await page.evaluate(() => localStorage.getItem('v2-auth'));
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const p2 = await ctx2.newPage();
+    p2.on('dialog', d => d.accept()); p2.on('pageerror', e => console.log('P2ERR', String(e))); p2.on('console', m => { if (m.type() === 'error') console.log('P2CON', m.text().slice(0, 200)); });
+    await p2.route('https://cdn.jsdelivr.net/**', r => r.fulfill({ path: SB, contentType: 'text/javascript' }));
+    await p2.route('https://jxkojfpbzsnjumavdvij.supabase.co/**', async r => { const u = r.request().url().replace('https://jxkojfpbzsnjumavdvij.supabase.co', 'http://localhost:8124'); if (/realtime|functions/.test(u)) return r.abort(); r.fulfill({ response: await r.fetch({ url: u }) }); });
+    await p2.addInitScript((a) => { if (!localStorage.getItem('v2-auth')) { localStorage.setItem('v2-auth', a); localStorage.setItem('v2-welcomed', '1'); localStorage.setItem('v2-onboard', 'done'); } }, auth);
+    await p2.goto('http://app-dev.localhost:8123/budget/v2/app/'); await p2.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 });
+    const call2 = (fn, ...args) => p2.evaluate(([fn, args]) => window.V2.call(fn, args), [fn, args]);
+    const live0 = q(`select count(*) from transactions where household_id='${hid0}' and deleted_at is null`);
+    for (let i = 0; i < 40 && !(await call2('apiData')).tx.length; i++) await p2.waitForTimeout(250);   // first open: the copy fills from the real data
+    const d2 = await call2('apiData');
+    const victim = (d2.tx || []).find(x => x.type === 'expense' || x.amount < 0) || (d2.tx || [])[0];
+    await call2('apiDelete', victim.row);
+    const after = q(`select count(*) from transactions where household_id='${hid0}' and deleted_at is null`);
+    const gone = !(await call2('apiData')).tx.some(x => x.id === victim.id);
+    await call('apiAdd', '7 test-from-real', '', '', 0, {});   // a change in the real app…
+    await p2.reload(); await p2.waitForSelector('#v-overview:not([hidden])', { timeout: 15000 }); await p2.waitForTimeout(1500);
+    const d3 = await call2('apiData');
+    const r = { sandbox: await p2.evaluate(() => window.V2.SANDBOX), dbSame: after === live0, goneHere: gone, stillGoneAfterReload: !d3.tx.some(x => x.id === victim.id), realArrives: d3.tx.some(x => /test-from-real/.test(x.where || x.merchant || x.text || '')) || d3.tx.length >= Number(live0), tag: await p2.evaluate(() => (document.getElementById('sbxTag') || {}).textContent) };
+    assert(r.sandbox && r.dbSame && r.goneHere && r.stillGoneAfterReload && r.realArrives && /TEST/.test(r.tag || ''), 'test app: deleting there never touches the real data, real changes still arrive: ' + JSON.stringify(r));
+    await ctx2.close(); }
   const hid = await page.evaluate(() => window.V2.family().hid);
   await call('apiDeleteAccount', 'DELETE');
   const left = q(`select (select count(*) from households where id='${hid}')||'|'||(select count(*) from feedback where message like 'Love it%')||'|'||(select count(*) from feedback where kind='crash' and message like 'boom%')`);
