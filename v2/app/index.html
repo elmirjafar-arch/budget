@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.21-47aded0">
+<meta name="app-version" content="2026.12.21-5edb8ad">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1488,15 +1488,14 @@ button.cc, .trust, .chip-btn { position: relative; } button.cc::after, .trust::a
 .cats-open #aPad, #sheetBody.cats-open .ad-pills { display: none; }
 .cats-open #aCatsAll { max-height: 46vh; }
 
-/* insights: one line each, with its evidence under it and the Month Line when it is about a budget */
-.ins { padding: var(--space-2) var(--space-4) !important; }
-.ins h2 { margin: var(--space-3) var(--space-1) var(--space-1) !important; }
-.ins-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 60px; padding: var(--space-3) var(--space-1); border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+/* the "What changed" sheet: a short note, then one group of rows on the sheet's surface (same rhythm as settings) */
+.ins-sub { margin: var(--space-1) var(--space-5) var(--space-4); font-size: var(--t-2); line-height: var(--lh-body); color: var(--text-2); }
+.ins-list { margin: 0 var(--space-4) var(--space-6); border-radius: var(--r-card); background: var(--sheet-group); overflow: hidden; }
+.ins-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 64px; padding: var(--space-3) var(--space-4); border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .ins-row + .ins-row { border-top: 1px solid var(--divider); }
 .ins-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--ic-bg); color: var(--text); }
-.ins-ic svg { width: 18px; height: 18px; } .ins-ic.over { background: color-mix(in srgb, var(--over) 16%, transparent); color: var(--over); }
-.ins-mid { flex: 1; min-width: 0; } .ins-mid b { display: block; font-weight: 600; font-size: var(--t-2); line-height: 1.3; } .ins-mid small { display: block; margin-top: 2px; font-size: var(--t-meta); color: var(--text-2); line-height: 1.35; }
-.ins-line { margin-top: var(--space-2); }
+.ins-ic svg { width: 18px; height: 18px; } .ins-ic.over { background: color-mix(in srgb, var(--over) 14%, transparent); color: var(--over); }
+.ins-mid { flex: 1; min-width: 0; } .ins-mid b { display: block; font-weight: 600; font-size: var(--t-body); line-height: 1.3; } .ins-mid small { display: block; margin-top: 2px; font-size: var(--t-label); color: var(--text-2); line-height: 1.35; }
 .ins-row .chev { flex: none; stroke: var(--text-3); fill: none; stroke-width: 2; }
 .tx-head { display: none; }
 .wa-lines { display: grid; gap: var(--space-3); padding: var(--space-4) !important; } .wa-ln { display: grid; gap: 6px; text-align: left; font-size: var(--t-label); font-weight: 600; } .wa-ln .mline { display: block; margin: 0; height: 12px; }
@@ -3598,7 +3597,7 @@ function insights() {
 }
 function insightRow(x, i) {
   const ic = { over: 'circle-alert', pace: 'gauge', up: 'trending-up', bills: 'calendar-days' }[x.k];
-  const line = x.line ? `<div class="mbar ml ins-line" role="img" aria-label="${m(x.line[0], false)} of ${m(x.line[1], false)}"><i class="${x.k === 'over' ? 'over' : 'near'}" style="width:${Math.min(100, x.line[0] / x.line[1] * 100)}%"></i></div>` : '';
+  const line = '';
   return `<button type="button" class="ins-row press" data-ins="${i}"><span class="ins-ic ${x.k}">${GLYPHS[ic] ? glyph(ic, 'currentColor') : ''}</span><span class="ins-mid"><b>${esc(x.t)}</b><small>${esc(x.d)}</small>${line}</span><svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
 }
 // Spending only, and quietly: one small line under the header ("· Clothing is ₼96 over its budget · 2 more ›");
@@ -3616,8 +3615,8 @@ function renderInsights() {
 function openInsights() {
   const list = insights(); if (!list.length) return;
   openSheet(`<div class="navbar"><button class="nb" onclick="closeSheet()">Close</button><div class="nt">What changed</div><span class="nb"></span></div>
-    <p class="pg-what" style="margin:4px 4px 8px">This month so far, from your own payments, budgets and bills.</p>
-    <div class="card ins">${list.map(insightRow).join('')}</div>`);
+    <p class="ins-sub">This month so far, from your own payments, budgets and bills.</p>
+    <div class="ins-list">${list.map(insightRow).join('')}</div>`);
   $('sheetBody').onclick = (e) => { const b = e.target.closest('[data-ins]'); if (!b) return; const x = list[+b.dataset.ins]; closeSheet();
     setTimeout(() => { if (x.act === 'cat') catPage(x.cat); else if (x.act === 'cmp') openCompare('last'); else if (x.act === 'bills') openBillsCal(); }, 250); };
 }
