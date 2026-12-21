@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.21-f8d0c42">
+<meta name="app-version" content="2026.12.21-e3afac3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -735,7 +735,9 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s var(--e
 .pg-h { font-size: var(--fs-4xl); font-weight: 800; letter-spacing: -.03em; margin: 4px 2px 0; } .pg-sub { color: var(--text-2); margin: 2px 2px 14px; font-size: var(--fs-md); }
 #pgBody .card { margin-top: 0; margin-bottom: 14px; }
 .uoff { display: none; }
-.edit-home { all: unset; display: block; margin: 18px auto 6px; padding: 10px 20px; border-radius: var(--r-pill); background: var(--fill); color: var(--accent); font-weight: 600; font-size: var(--fs-md); cursor: pointer; }
+/* a quiet text link at the very end of Home (no big "Add a card" box) */
+.edit-home { all: unset; display: flex; align-items: center; justify-content: center; min-height: 44px; margin: var(--space-5) auto 0; padding: 0 var(--space-4); color: var(--text-2); font-weight: 500; font-size: var(--t-label); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--sep); }
+.edit-home:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 8px; }
 .eh-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: .5px solid var(--sep); background: var(--surface); position: relative; transition: box-shadow .2s; touch-action: none; }
 .eh-row:first-child { border-top: 0; } .eh-row .tx { flex: 1; min-width: 0; } .eh-row small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
 .eh-row.off .tx, .eh-row.off .eh-ic { opacity: .45; } .eh-h { font-size: var(--fs-2xl); color: var(--text-3); cursor: grab; padding: 4px; touch-action: none; } .eh-ic { font-size: var(--fs-xl); }
@@ -960,7 +962,7 @@ body.locked #sheet, body.locked #scrim, body.shield #sheet { filter: blur(26px);
   .sheet { max-width: 720px; }
   .dock .wrap { max-width: 680px; }
   /* Home on a wide screen: the money summary and the small tiles sit in the flow of the two columns, not stretched across */
-  #v-overview > #heroCard, #v-overview > #homeMinis, #v-overview > #addCardBtn { column-span: none; }
+  #v-overview > #heroCard, #v-overview > #homeMinis { column-span: none; }
   #v-overview > #heroCard { margin-top: 0 !important; }
   .nh { max-width: none; }
 }
@@ -1143,9 +1145,6 @@ button.cc { border: 0; font-family: inherit; cursor: pointer; } #dnCenter button
 .hmini .mk { display: block; font-size: var(--t-meta); color: var(--text-2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hmini b { display: block; font-size: 24px; font-weight: 600; margin-top: 8px; letter-spacing: -.02em; }
 .hmini small { display: block; font-size: var(--t-meta); color: var(--text-2); margin-top: 2px; }
-.addcard { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; margin-top: 12px; border-radius: 20px; border: 2px dashed color-mix(in srgb, var(--text) 22%, transparent); background: transparent; color: var(--text-2); font-weight: 600; font-size: var(--t-2); cursor: pointer; }
-.addcard svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; }
-#editHome { display: none; }
 
 /* Radar as one question */
 #radarCard.q { background: #16171b; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
@@ -1370,7 +1369,7 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 .view > .card, .view > #dnCard, #feedCard, #budCard, #txList, #v-tx #txList, #txSum, #heroCard, #oweCard, #shopsLink, #goalsCard, #wishCard, #yearlyCard, #tripCard, #chalPlan, #worthCard, #owedCard {
   margin-left: 0 !important; margin-right: 0 !important; border-radius: var(--r-card) !important; }
 .view > .card, #feedCard, #budCard, #heroCard, #oweCard, #goalsCard, #wishCard, #yearlyCard, #tripCard, #chalPlan, #worthCard, #owedCard, #v-trends #dnCard { padding: var(--pad) !important; }
-.view > .card, .view > #dnCard, .view > #homeMinis, .view > #addCardBtn, .view > #txList, .view > #planTools, .view > #shopsLink { margin-top: var(--gap) !important; }
+.view > .card, .view > #dnCard, .view > #homeMinis, .view > #txList, .view > #planTools, .view > #shopsLink { margin-top: var(--gap) !important; }
 #v-tx #txList { background: var(--sheet-group); border-radius: 32px 32px 26px 26px; margin: 14px -8px 0; box-shadow: 0 -12px 40px rgba(20,24,40,.08); padding: 6px 16px 16px; } #txSum { padding: 16px var(--pad) !important; }
 /* one heading style for every card and section */
 .card h2, #v-trends #dnCard .dh-t { font-size: var(--t-card) !important; font-weight: 600; letter-spacing: var(--ls-head); line-height: var(--lh-card); }
@@ -1379,7 +1378,6 @@ body.show-f.v-tx header.wrap > .search { margin-top: 12px; }
 .ex-h { font-family: var(--font-num); font-size: var(--t-section); font-weight: 600; letter-spacing: var(--ls-head); line-height: var(--lh-section); margin: var(--space-7) 0 var(--space-3) !important; }
 /* tiles inside cards */
 #homeMinis { gap: 12px; }
-#addCardBtn { padding: 14px 16px; border-radius: var(--r-tile) !important; }
 /* the smallest text in the app: 11px, only inside the calendar and year grid */
 .cal button small, .yp-r s { font-size: 11px; }
 #storyRow { margin-top: var(--gap); } .view > #planTools, .view > #planTop + * { margin-top: var(--gap); }
@@ -1494,7 +1492,6 @@ button.cc, .trust, .chip-btn { position: relative; } button.cc::after, .trust::a
       <h2>Streaks <a href="#" class="addlink" id="stkAll">Badges</a></h2>
       <div class="stk-row" id="stkRow"></div>
     </div>
-    <button class="addcard press" id="addCardBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add a card</span></button>
     <div class="card" id="feedCard"><h2>Latest <a href="#" class="addlink" id="feedAll">All payments</a></h2><div class="list" id="feedList"></div></div>
     <div class="stats" id="statsBlock">
       <div class="stat"><div class="k"><svg viewBox="0 0 24 24" style="stroke:var(--good)"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Income</div><div class="v num rnd" id="sIncome">—</div></div>
@@ -5882,7 +5879,7 @@ const refreshNow = () => (window.V2 && V2.sync ? V2.sync().catch(() => {}) : Pro
 $('addBtn').onclick = openAdd;
 $('planBudgets').onclick = () => S.data && openBudgets();
 $('reviewBack').onclick = (e) => { e.preventDefault(); showView('overview'); };
-$('trustBtn').onclick = (e) => { e.stopPropagation(); openTrust(); }; $('addCardBtn').onclick = () => openEditHome();
+$('trustBtn').onclick = (e) => { e.stopPropagation(); openTrust(); }; 
 $('grocBack').onclick = (e) => { e.preventDefault(); showView('trends'); };
 $('shopsLink').onclick = () => showView('groceries');
 $('reviewChip').onclick = () => S.data && showView('review');
@@ -7509,7 +7506,6 @@ function applyHome() {
   let btn = $('editHome');
   if (!btn) { btn = document.createElement('button'); btn.id = 'editHome'; btn.className = 'edit-home press'; btn.textContent = 'Edit Home'; btn.onclick = openEditHome; }
   $('v-overview').appendChild(btn);
-  const ac = $('addCardBtn'), fc = $('feedCard'), rc = $('radarCard'), mn = $('homeMinis'); if (ac && mn) { mn.after(ac); if (rc) ac.after(rc); } else if (ac && fc) fc.before(ac);
 }
 function openEditHome() {
   const c = homeCfg();

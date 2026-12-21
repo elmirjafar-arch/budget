@@ -169,8 +169,8 @@ const srv = http.createServer((q, s) => {
   await page.click('#trustBtn'); await page.waitForTimeout(500);
   assert((await page.textContent('#sheetBody')).includes('Who can see your money'), 'Home: the trust line opens the privacy promises');
   await page.evaluate(() => closeSheet()); await page.waitForTimeout(400);
-  await page.click('#addCardBtn'); await page.waitForTimeout(500);
-  assert(await page.$('#sheet.on'), 'Home: “Add a card” opens the card picker'); await page.evaluate(() => closeSheet()); await page.waitForTimeout(400);
+  await page.click('#editHome'); await page.waitForTimeout(500);
+  assert(await page.$('#sheet.on'), 'Home: the small Edit Home link opens the card picker'); await page.evaluate(() => closeSheet()); await page.waitForTimeout(400);
   const chip = await page.$('#reviewChip:not([hidden])');
   if (chip) { await page.click('.tab[data-v="overview"]'); await page.click('#reviewChip'); await page.waitForTimeout(500); assert(await page.$('#v-review:not([hidden])'), 'review opens from the Home chip'); }
   // the Add screen: keypad amount, a category picked by hand, yesterday, saved with that category
