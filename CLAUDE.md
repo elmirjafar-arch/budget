@@ -61,7 +61,9 @@ Elmir uses **Windows** and **Claude Code on his phone** (cloud sessions). Everyt
   python3 nodejs npm git`, clone the repo there, and run Claude Code inside WSL. Plain Windows shells can't run the scripts.
 - **macOS**: `brew install postgresql@16 && brew link postgresql@16 --force`.
 
-**Let Elmir see a change on his phone before it goes live**: push a branch (not `main`). Vercel builds a preview for
+**The test app (default for every change)**: branch `dev` is deployed to **https://budceaz-dev.vercel.app/v2/app/** — Elmir has it on his Home Screen as "Budget TEST" (orange TEST tag). It uses the **same real database** as the live app (his own family data), so be careful with anything that writes. Work on `dev`, push, let him look there; when he says "live", merge `dev` into `main`. Keep `dev` in step with `main` (merge main into dev after any direct fix on main).
+
+Older way, still possible: push a branch (not `main`). Vercel builds a preview for
 every branch and posts its address on the commit/PR (`budce-git-<branch>-elmir7.vercel.app`). Previews are protected by
 Vercel sign-in, so he opens it in a phone browser where he is signed in to Vercel. Merge to `main` only after he says OK.
 Screenshots (`tools/shot.cjs`) are the quick check you can do yourself; send them to him.
