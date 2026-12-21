@@ -296,6 +296,12 @@ const srv = http.createServer((q, s) => {
       groups: [...document.querySelectorAll('#explore .st-sec')].map(x => x.id),
       solid: getComputedStyle(document.querySelector('.card')).backdropFilter }));
     assert(r.labels.length === 4 && r.labels.every(Boolean) && r.jumps === 5 && r.groups.join() === 'exg0,exg1,exg2,exg3,exg4' && (r.solid === 'none' || !r.solid), 'redesign: labelled bottom bar, Explore in five groups, solid cards: ' + JSON.stringify(r)); }
+  // Settings → Text size grows every text together; the edit sheet offers everything a swipe does
+  { const r = await page.evaluate(async () => { const h = () => parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize);
+      const a = h(); setTextSize('xl'); const b = h(); setTextSize(''); const c = h();
+      const t = S.data.tx.find(x => x.type === 'expense'); openEdit(t.row, t.ts); await new Promise(x => setTimeout(x, 500));
+      const oth = !!document.querySelector('#eOth') && !!document.querySelector('#eDel'); closeSheet(); return { a, b, c, oth }; });
+    assert(r.b > r.a * 1.2 && r.c === r.a && r.oth, 'text size setting scales the type; edit sheet has the swipe actions: ' + JSON.stringify(r)); await page.waitForTimeout(400); }
   // the test app (…-dev.… address): reads the real data, but its own changes stay on that phone and never reach the database
   { const hid0 = await page.evaluate(() => window.V2.family().hid);
     const auth = await page.evaluate(() => localStorage.getItem('v2-auth'));
