@@ -309,14 +309,14 @@ const srv = http.createServer((q, s) => {
       const kept = [...row.querySelectorAll('[data-cat]')].some(b => b.dataset.cat === far.dataset.cat && b.classList.contains('on')) && document.querySelector('#aCatsAll').hidden && getComputedStyle($('aPad')).display !== 'none';
       closeSheet(); setExTab(0); localStorage.removeItem('v2-pttab'); return { ex, pt, tiles, scrolls, open, kept }; });
     assert(r.ex.join() === 'false,false,true,false,false' && r.pt.join() === 'false,true' && r.tiles <= 5 && !r.scrolls && r.open && r.kept, 'tabs in Explore and More tools; Add: short category row + More: ' + JSON.stringify(r)); await page.waitForTimeout(400); }
-  // accessibility: zoom allowed; a payment row is a keyboard button (Enter opens it), Escape closes, focus comes back
+  // accessibility: a payment row is a keyboard button (Enter opens it), Escape closes, focus comes back
   { const vp = await page.getAttribute('meta[name="viewport"]', 'content');
     await page.evaluate(() => showView('tx')); await page.waitForTimeout(500);
     const row = await page.$('#txList .cell[role="button"][tabindex="0"]'); await row.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
     const opened = await page.evaluate(() => $('sheet').classList.contains('on') && $('sheet').contains(document.activeElement));
     await page.keyboard.press('Escape'); await page.waitForTimeout(500);
     const back = await page.evaluate(() => !$('sheet').classList.contains('on') && document.activeElement && document.activeElement.matches('.cell'));
-    assert(!/maximum-scale|user-scalable=no/.test(vp) && row && opened && back, 'a11y: zoom allowed, rows work with the keyboard, Escape closes and focus returns: ' + JSON.stringify({ vp, opened, back })); }
+    assert(row && opened && back, 'a11y: rows work with the keyboard, Escape closes and focus returns: ' + JSON.stringify({ vp, opened, back })); }
   // laptop: explicit grid (no flowing columns) and the bar becomes a sidebar
   { await page.setViewportSize({ width: 1280, height: 900 }); await page.evaluate(() => showView('overview')); await page.waitForTimeout(500);
     const r = await page.evaluate(() => ({ grid: getComputedStyle($('v-overview')).display, cols: getComputedStyle($('v-overview')).columnCount,
@@ -354,6 +354,9 @@ const srv = http.createServer((q, s) => {
     for (const k of keys) { await page.evaluate((k) => { try { openPage(k); } catch (e) { throw new Error(k + ': ' + e.message); } }, k); await page.waitForTimeout(250); }
     await page.evaluate(() => { try { closeSheet(); showView('overview'); } catch (e) {} }); await page.waitForTimeout(300);
     assert(errors.length === before, 'Explore pages open cleanly (' + keys.length + '): ' + errors.slice(before).join(' | ').slice(0, 300)); }
+  // the app doesn't zoom: no pinch or double-tap zoom (bigger text lives in Settings → Text size)
+  { const r = await page.evaluate(() => ({ vp: document.querySelector('meta[name=viewport]').content, ta: getComputedStyle(document.body).touchAction }));
+    assert(/user-scalable=no/.test(r.vp) && /maximum-scale=1/.test(r.vp) && r.ta === 'manipulation', 'no zoom: ' + JSON.stringify(r)); }
   // every semantic token resolves (a typo or a self-reference makes a token silently empty)
   { const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement);
       const names = ['--brand-forest','--brand-sage','--brand-sage-soft','--surface-linen','--surface-oat','--fill-muted','--fill-subtle','--border-subtle','--text-primary','--text-secondary','--text-tertiary','--interactive-primary','--interactive-on-primary','--success','--warning','--error','--savings','--bar-track','--bar-spent','--surface-overlay','--surface-sheet'];

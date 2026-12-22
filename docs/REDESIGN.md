@@ -163,3 +163,5 @@ Token names are semantic now (App.html top `:root`, dark overrides below it):
   `--r-btn` 16, `--r-input` 14, `--r-tile` 16; sizes `--h-btn` 54, `--h-input` 52; motion `--d-press/1/2/3/chart`, `--ease`, `--spring`, `--pop`.
 Removed: `--lime`, `--apricot`, `--ink`, `--sand`, `--glass*`, `--accent`, `--crit`, `--warn`, `--over`, `--income`, `--good`, `--fs-*`, `--sp-*`,
 `--r-ctl`, `--r-2xl` and ~25 unused tokens; `.glass` → `.overlay`. A test checks every semantic token resolves.
+
+- Zoom (Dec 2026): the app does not zoom (Elmir: "it is not a photo"). viewport maximum-scale=1, user-scalable=no; Safari pinch blocked via gesturestart; touch-action: manipulation stops double-tap zoom. Bigger text: Settings → Text size (follows the iPhone setting).

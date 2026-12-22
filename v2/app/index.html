@@ -2,8 +2,8 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.22-6bf5f07">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="app-version" content="2026.12.22-c82f378">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1136,7 +1136,7 @@ body.spot-on { overflow: hidden; }
 @font-face{font-family:'Inter Tight';font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-tight-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
 .rnd { font-family: var(--font-num); }
-html, body { margin: 0; color: var(--text-primary); font: var(--t-body)/1.35 var(--font-ui); font-variant-numeric: tabular-nums;   /* every amount and date lines up digit for digit */ -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; font-family: var(--font-ui); letter-spacing: -0.005em; background: var(--surface-linen); }
+html, body { margin: 0; touch-action: manipulation; color: var(--text-primary); font: var(--t-body)/1.35 var(--font-ui); font-variant-numeric: tabular-nums;   /* every amount and date lines up digit for digit */ -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; font-family: var(--font-ui); letter-spacing: -0.005em; background: var(--surface-linen); }
 /* cards: solid surface, a hairline edge, no blur, no shadow (only floating things cast one) */
 .card, .stat, .fixme { background: var(--surface-oat); box-shadow: var(--sh-card); }
 .card { background: var(--surface-oat); padding: 18px; margin-top: 14px; border-radius: var(--r-card); }
@@ -7585,7 +7585,7 @@ function expandSheet() { const sh = $('sheet'); if (sh.classList.contains('half'
   let d0 = 0, scale = 1, on = false;
   const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const hud = (txt, s2) => { let el = $('pinchHud'); if (!el) { el = document.createElement('div'); el.id = 'pinchHud'; document.body.appendChild(el); } el.textContent = txt; el.style.transform = `translate(-50%,-50%) scale(${s2})`; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 650); };
-  // two fingers now zoom the page (accessibility), so pinching no longer changes the period — the period button does that
+  // the app doesn't zoom like a photo (bigger text: Settings → Text size); pinching doesn't change the period either — the period button does that
   const can = () => false;
   document.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && can(e)) { on = true; d0 = dist(e.touches); scale = 1; } }, { passive: true });
   document.addEventListener('touchmove', (e) => {
@@ -7599,8 +7599,8 @@ function expandSheet() { const sh = $('sheet'); if (sh.classList.contains('half'
     const i = ORDER.indexOf(S.range), nx = scale < 0.8 ? ORDER[Math.min(ORDER.length - 1, i + 1)] : scale > 1.25 ? ORDER[Math.max(0, i - 1)] : null;
     if (nx && nx !== S.range) { const b = $('ranges').querySelector(`[data-r="${nx}"]`); if (b) { haptic(); b.click(); } }
   }, { passive: true });
-  // Safari's own pinch would zoom the page: keep it for the period instead
-  document.addEventListener('gesturestart', (e) => { if (can(e)) e.preventDefault(); });
+  // iPhone Safari ignores user-scalable=no, so stop its pinch-zoom here (charts with their own zoom handle it themselves)
+  for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 })();
 
 // L34 amounts: your usual quick adds as chips, and a big keypad
