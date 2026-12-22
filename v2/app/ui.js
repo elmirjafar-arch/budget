@@ -29,8 +29,8 @@ const MARK = (sz = 44) => `<img class="mark" src="../brand/app-icon-rounded.svg"
 // line icons from the app's Lucide set (glyph() lives in App.html)
 const G = (n) => (typeof glyph === 'function' ? glyph(n, 'currentColor') : '');
 const BRAND = `<div class="brand" role="img" aria-label="Budce"><img class="lg-l" src="../brand/logo-light.svg" alt=""><img class="lg-d" src="../brand/logo-dark.svg" alt=""></div>`;
-// category icons look as in the app: an ink line icon on the soft apricot tile
-const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return l ? `<i style="background:var(--ic-bg);color:var(--text)">${String(l[0]).replace(/stroke="#[0-9a-fA-F]{3,8}"/g, 'stroke="currentColor"')}</i>` : '<i></i>'; };
+// category icons look as in the app: a forest line icon on the soft sage tile
+const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return l ? `<i style="background:var(--brand-sage-soft);color:var(--text-primary)">${String(l[0]).replace(/stroke="#[0-9a-fA-F]{3,8}"/g, 'stroke="currentColor"')}</i>` : '<i></i>'; };
 const ROW = (cat, _bg, t, s, a) => `<div class="wa-row">${catIc(cat)}<div><b>${t}</b><small>${s}</small></div><em class="num">${a}</em></div>`;
 // each slide shows a small piece of the real app, animated, instead of a picture
 const WELCOME_ = () => [
@@ -48,7 +48,7 @@ const WELCOME_ = () => [
     `<div class="wa wa-plan"><div class="wa-card wa-lines">${[['Groceries', .62, .1], ['Cafes', .84, 0], ['Transport', .4, .2]].map(([n, p, c]) => `<div class="wa-ln"><span>${n}</span><span class="bar mline"><i style="width:${p * 100}%"></i><s class="ml-commit" style="left:${p * 100}%;width:${c * 100}%"></s></span></div>`).join('')}</div>
      <div class="wa-card wa-jar"><div class="wa-jarv"><i></i></div><div><b>Summer trip</b><small>₼1,240 of ₼2,000</small></div></div></div>`],
   ['Private to your family', 'Only your family sees your numbers. EU servers, no ads, Face ID lock.',
-    `<div class="wa wa-lock"><div class="wa-shield"><svg viewBox="0 0 64 64"><path d="M32 6l20 8v16c0 13-8.6 23.4-20 28C20.6 53.4 12 43 12 30V14z" fill="var(--text)"/><path class="wa-tick" d="M22 32l7 7 13-14" fill="none" stroke="var(--apricot)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    `<div class="wa wa-lock"><div class="wa-shield"><svg viewBox="0 0 64 64"><path d="M32 6l20 8v16c0 13-8.6 23.4-20 28C20.6 53.4 12 43 12 30V14z" fill="var(--text-primary)"/><path class="wa-tick" d="M22 32l7 7 13-14" fill="none" stroke="var(--brand-sage)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
      <div class="wa-tags"><span>🔒 Face ID</span><span>🇪🇺 EU servers</span><span>🚫 No ads</span></div></div>`],
 ];
 function welcomeScreen() {
@@ -211,27 +211,27 @@ async function openFamily() {
   const old = V2.oldSheetConfig();
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Family & shortcuts</div><button id="fmDone">Done</button></div>
     <div class="fm-quick"><button id="fmSpot">${G('search')}<span>Search</span></button><button id="fmRc">${G('receipt-text')}<span>Receipt</span></button><button id="fmTheme">${G('moon')}<span>Light / dark</span></button><button id="fmSync">${G('refresh-cw')}<span>Refresh</span></button></div>
-    <div class="form" style="margin-top:14px"><div class="fr" id="fmSettings" style="cursor:pointer"><span class="fm-l">${G('settings')}<span>Settings</span></span><span style="margin-left:auto;color:var(--text-2);font-size:14px">cards, categories, shop rules</span></div>
-      <div class="fr" id="fmHelp" style="cursor:pointer"><span class="fm-l">${G('circle-help')}<span>Help & FAQ</span></span><span style="margin-left:auto;color:var(--text-2);font-size:14px">how-tos, tour</span></div></div>
+    <div class="form" style="margin-top:14px"><div class="fr" id="fmSettings" style="cursor:pointer"><span class="fm-l">${G('settings')}<span>Settings</span></span><span style="margin-left:auto;color:var(--text-secondary);font-size:14px">cards, categories, shop rules</span></div>
+      <div class="fr" id="fmHelp" style="cursor:pointer"><span class="fm-l">${G('circle-help')}<span>Help & FAQ</span></span><span style="margin-left:auto;color:var(--text-secondary);font-size:14px">how-tos, tour</span></div></div>
     <div class="ghead">Family</div>
-    <div class="form">${(f.members || []).map(m => `<div class="fr"><span>${esc(m.person)}${m.person === f.person ? ' (you)' : ''}</span><span style="margin-left:auto;color:var(--text-2)">${m.role === 'owner' ? 'owner' : 'member'}</span></div>`).join('')}
-      <div class="fr" id="fmInvite" style="color:var(--accent);cursor:pointer">＋ Invite someone</div></div>
+    <div class="form">${(f.members || []).map(m => `<div class="fr"><span>${esc(m.person)}${m.person === f.person ? ' (you)' : ''}</span><span style="margin-left:auto;color:var(--text-secondary)">${m.role === 'owner' ? 'owner' : 'member'}</span></div>`).join('')}
+      <div class="fr" id="fmInvite" style="color:var(--interactive-primary);cursor:pointer">＋ Invite someone</div></div>
     <div class="gfoot">They open this app, create their own account, choose “Someone invited me” and type the code. They see and add to the same budget.</div>
 
     <div class="ghead">Your phone's shortcuts</div>
-    <div class="form">${keys.filter(k => !k.revoked_at).map(k => `<div class="fr"><span>🔑 ${esc(k.label)}<small style="display:block;color:var(--text-2);font-size:12px">${k.last_used_at ? 'last used ' + new Date(k.last_used_at).toLocaleString() : 'not used yet'}</small></span><button data-revoke="${k.id}" style="margin-left:auto;color:var(--bad);background:none;border:0;font-size:15px">Turn off</button></div>`).join('')}
-      ${ANDROID ? '' : `<div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up shortcuts on this iPhone</div>`}
-      <div class="fr" id="fmAndroid" style="color:var(--accent);cursor:pointer">＋ Set up ${ANDROID ? 'this' : 'an'} Android phone</div>
-      ${ANDROID ? `<div class="fr" id="fmKey" style="color:var(--accent);cursor:pointer">＋ Set up an iPhone</div>` : ''}</div>
+    <div class="form">${keys.filter(k => !k.revoked_at).map(k => `<div class="fr"><span>🔑 ${esc(k.label)}<small style="display:block;color:var(--text-secondary);font-size:12px">${k.last_used_at ? 'last used ' + new Date(k.last_used_at).toLocaleString() : 'not used yet'}</small></span><button data-revoke="${k.id}" style="margin-left:auto;color:var(--bad);background:none;border:0;font-size:15px">Turn off</button></div>`).join('')}
+      ${ANDROID ? '' : `<div class="fr" id="fmKey" style="color:var(--interactive-primary);cursor:pointer">＋ Set up shortcuts on this iPhone</div>`}
+      <div class="fr" id="fmAndroid" style="color:var(--interactive-primary);cursor:pointer">＋ Set up ${ANDROID ? 'this' : 'an'} Android phone</div>
+      ${ANDROID ? `<div class="fr" id="fmKey" style="color:var(--interactive-primary);cursor:pointer">＋ Set up an iPhone</div>` : ''}</div>
     <div class="gfoot">Each phone has its own key. A lost phone's key can be turned off here without touching the others.</div>
 
     <div class="ghead">Family shortcuts</div>
     <div class="form">${V2.familyShortcuts().map((x, i) => `<div class="fr"><span>⚡ ${esc(x.name)}</span><button data-scdel="${i}" style="margin-left:auto;color:var(--bad);background:none;border:0;font-size:15px">Remove</button></div>`).join('')}
-      <div class="fr" id="fmScAdd" style="color:var(--accent);cursor:pointer">＋ Add a shortcut link</div><div class="fr" id="fmScHow" style="color:var(--accent);cursor:pointer">How to share a shortcut</div></div>
+      <div class="fr" id="fmScAdd" style="color:var(--interactive-primary);cursor:pointer">＋ Add a shortcut link</div><div class="fr" id="fmScHow" style="color:var(--interactive-primary);cursor:pointer">How to share a shortcut</div></div>
     <div class="gfoot">Shared once, then anyone in the family installs them in one tap from “Set up shortcuts on this phone”, with their own key.</div>
 
     <div class="ghead">History</div>
-    <div class="form"><div class="fr" id="fmImport" style="color:var(--accent);cursor:pointer">⤓ Copy my history from Google Sheets</div></div>
+    <div class="form"><div class="fr" id="fmImport" style="color:var(--interactive-primary);cursor:pointer">⤓ Copy my history from Google Sheets</div></div>
     <div class="gfoot">${old ? 'Uses the Google script this phone already knows.' : 'You will paste the old script address and secret.'} Safe to run again: nothing is copied twice.</div>
 
     <div class="form" style="margin-top:22px"><div class="fr danger" id="fmOut">Sign out</div></div>`);
@@ -339,16 +339,16 @@ function shareHowSheet() {
 }
 function invitedSheet(who, code) {
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Invite ${esc(who)}</div><button id="ivDone">Done</button></div>
-    <div style="padding:24px 16px;text-align:center"><div style="font-size:15px;color:var(--text-2)">Invite code (valid 7 days, works once)</div>
+    <div style="padding:24px 16px;text-align:center"><div style="font-size:15px;color:var(--text-secondary)">Invite code (valid 7 days, works once)</div>
     <div id="ivCode" style="font-size:34px;font-weight:700;letter-spacing:4px;margin:10px 0" class="num">${esc(code)}</div>
-    <button id="ivShare" style="padding:12px 20px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:16px">Send to ${esc(who)}</button></div>`);
+    <button id="ivShare" style="padding:12px 20px;border-radius:12px;border:0;background:var(--interactive-primary);color:#fff;font-weight:600;font-size:16px">Send to ${esc(who)}</button></div>`);
   $('ivDone').onclick = openFamily;
   const text = `Join our family budget 💸\n1. Open ${location.origin + location.pathname} (iPhone: Share → Add to Home Screen · Android: ⋮ → Install app)\n2. Create your account\n3. Choose “Someone invited me” and type the code ${code}`;
   $('ivShare').onclick = () => navigator.share ? navigator.share({ text }).catch(() => {}) : navigator.clipboard.writeText(text).then(() => toast('Copied'));
 }
 function keySheet(key) {
-  const row = (label, val, id) => `<div class="fr" style="flex-direction:column;align-items:stretch;gap:6px"><span style="font-size:13px;color:var(--text-2)">${label}</span>
-    <code style="font-size:13px;word-break:break-all;user-select:all">${esc(val)}</code><button data-copy="${id}" style="align-self:flex-start;border:0;background:none;color:var(--accent);font-size:15px;padding:0">Copy</button></div>`;
+  const row = (label, val, id) => `<div class="fr" style="flex-direction:column;align-items:stretch;gap:6px"><span style="font-size:13px;color:var(--text-secondary)">${label}</span>
+    <code style="font-size:13px;word-break:break-all;user-select:all">${esc(val)}</code><button data-copy="${id}" style="align-self:flex-start;border:0;background:none;color:var(--interactive-primary);font-size:15px;padding:0">Copy</button></div>`;
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Shortcuts on this phone</div><button id="kyDone">Done</button></div>
     <div class="ghead">1 · The two things your shortcuts need</div>
     <div class="form">${row('Address', V2.INBOX_URL, 'u')}${row('Your key (shown only now — copy it)', key, 'k')}</div>
@@ -357,7 +357,7 @@ function keySheet(key) {
       • replace the address with the one above,<br>• put your key in place of the old secret (the field can stay called <b>secret</b>),<br>• the <b>by</b> field is no longer needed — your key already says it's you.<br>
       Everything else, notifications included, stays the same. Your old Google sheet stops receiving new payments from that moment, so switch when you are ready.</div>
     ${V2.familyShortcuts().length ? `<div class="ghead">Or · install the family's shortcuts</div>
-    <div class="form">${V2.familyShortcuts().map((x, i) => `<div class="fr"><span>⚡ ${esc(x.name)}</span><button data-inst="${i}" style="margin-left:auto;border:0;background:var(--accent);color:#fff;border-radius:99px;padding:6px 14px;font-weight:600">Install</button></div>`).join('')}</div>
+    <div class="form">${V2.familyShortcuts().map((x, i) => `<div class="fr"><span>⚡ ${esc(x.name)}</span><button data-inst="${i}" style="margin-left:auto;border:0;background:var(--interactive-primary);color:#fff;border-radius:99px;padding:6px 14px;font-weight:600">Install</button></div>`).join('')}</div>
     <div class="gfoot">Install copies your key first. When Shortcuts asks “Paste your budget key”, paste it. Then come back here for the next one.</div>` : ''}`);
   $('kyDone').onclick = openFamily;
   $('sheetBody').onclick = (ev) => {
@@ -378,7 +378,7 @@ async function importSheet(old) {
   window.openSheet(`<div class="navbar"><span></span><div class="nt">Copying history</div><span></span></div><div style="padding:30px 16px;text-align:center" id="imStep">Asking Google…</div>`);
   try {
     const n = await V2.importFromSheet(cfg, (s) => { const el = $('imStep'); if (el) el.textContent = s; });
-    $('imStep').innerHTML = `✅ Copied ${n.transactions} payments, ${n.receipts} receipts (${n.items} items), ${n.rules} shop rules, ${n.cards} cards.<br><br><button id="imOk" style="padding:12px 20px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-weight:600">Done</button>`;
+    $('imStep').innerHTML = `✅ Copied ${n.transactions} payments, ${n.receipts} receipts (${n.items} items), ${n.rules} shop rules, ${n.cards} cards.<br><br><button id="imOk" style="padding:12px 20px;border-radius:12px;border:0;background:var(--interactive-primary);color:#fff;font-weight:600">Done</button>`;
     $('imOk').onclick = () => { window.closeSheet(); window.load(); };
   } catch (x) { $('imStep').textContent = '⚠ ' + (x && x.message ? x.message : x); }
 }

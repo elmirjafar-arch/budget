@@ -346,8 +346,13 @@ const srv = http.createServer((q, s) => {
       return { home, ok, quiet, drawn, minis: $('homeMinis').offsetWidth }; });
     assert(Object.values(r).every(Boolean), 'insights quiet and evidence-based; Explore pages draw when opened from Home: ' + JSON.stringify(r)); }
   // the Forest & Linen palette: linen page, forest text, sage accent, Inter Tight for amounts
-  { const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return { bg: c.getPropertyValue('--bg').trim(), ac: c.getPropertyValue('--lime').trim(), ink: c.getPropertyValue('--text').trim(), num: c.getPropertyValue('--font-num') }; });
+  { const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return { bg: c.getPropertyValue('--surface-linen').trim(), ac: c.getPropertyValue('--brand-sage').trim(), ink: c.getPropertyValue('--text-primary').trim(), num: c.getPropertyValue('--font-num') }; });
     assert(r.bg === '#f3f1ea' && r.ac === '#a9cba4' && r.ink === '#18342b' && /Inter Tight/.test(r.num), 'premium palette: ' + JSON.stringify(r)); }
+  // every semantic token resolves (a typo or a self-reference makes a token silently empty)
+  { const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement);
+      const names = ['--brand-forest','--brand-sage','--brand-sage-soft','--surface-linen','--surface-oat','--fill-muted','--fill-subtle','--border-subtle','--text-primary','--text-secondary','--text-tertiary','--interactive-primary','--interactive-on-primary','--success','--warning','--error','--savings','--bar-track','--bar-spent','--surface-overlay','--surface-sheet'];
+      return names.filter(n => !c.getPropertyValue(n).trim()); });
+    assert(!r.length, 'tokens that resolve to nothing: ' + r.join(', ')); }
   // the brand: logo, app icon and every manifest icon load from v2/brand/ (one source, no old icons)
   { const r = await page.evaluate(async () => { const man = await (await fetch('manifest.json')).json();
       const urls = ['../brand/logo-light.svg', '../brand/logo-dark.svg', '../brand/app-icon-rounded.svg', '../brand/favicon.svg', ...man.icons.map(i => i.src)];

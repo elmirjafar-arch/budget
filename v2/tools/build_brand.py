@@ -14,7 +14,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 
-INK, LIME, WHITE = '#18342b', '#a9cba4', '#f3f1ea'   # forest, sage (the accent), linen
+FOREST, SAGE, LINEN = '#18342b', '#a9cba4', '#f3f1ea'   # Forest & Linen
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'brand')
 FONT = os.path.join(HERE, '..', 'app', 'fonts', 'inter-tight-latin-wght-normal.woff2')
@@ -61,23 +61,23 @@ def main():
     W = lambda n, t: open(os.path.join(OUT, n), 'w').write(t)
     d, sw = symbol_d(6)
     ds, sws = symbol_d(11)                  # small-size cut: wider gap so it survives 16–32 px
-    W('symbol.svg', svg(sw, H, f'<path fill="{INK}" d="{d}"/>'))
-    W('symbol-small.svg', svg(sws, H, f'<path fill="{INK}" d="{ds}"/>'))
+    W('symbol.svg', svg(sw, H, f'<path fill="{FOREST}" d="{d}"/>'))
+    W('symbol-small.svg', svg(sws, H, f'<path fill="{FOREST}" d="{ds}"/>'))
 
     wd, (x0, y0, x1, y1), asc = wordmark()
     # the b's ascender is 80% of the symbol's height; the word sits on the symbol's baseline
     s = 0.80 * H / asc
     ww, top, bot = (x1 - x0) * s, y0 * s, y1 * s          # y0 is negative (above the baseline)
     word = lambda c, dx=0, dy=0: f'<path fill="{c}" transform="translate({dx - x0 * s:.2f} {dy:.2f}) scale({s:.5f})" d="{wd}"/>'
-    W('wordmark.svg', svg(round(ww, 1), round(bot - top, 1), word(INK, 0, -top)))
+    W('wordmark.svg', svg(round(ww, 1), round(bot - top, 1), word(FOREST, 0, -top)))
 
     # ---- lockups: symbol + wordmark ----
     gap = 0.30 * H; lw = sw + gap + ww; lh = max(H, H + bot)
     lock = lambda cs, cw: f'<path fill="{cs}" d="{d}"/>{word(cw, sw + gap, H)}'
-    W('logo-light.svg', svg(round(lw, 1), round(lh, 1), lock(INK, INK)))          # on light backgrounds
-    W('logo-dark.svg', svg(round(lw, 1), round(lh, 1), lock(LIME, WHITE)))       # on dark backgrounds
-    W('logo-mono-forest.svg', svg(round(lw, 1), round(lh, 1), lock(INK, INK)))
-    W('logo-mono-linen.svg', svg(round(lw, 1), round(lh, 1), lock(WHITE, WHITE)))
+    W('logo-light.svg', svg(round(lw, 1), round(lh, 1), lock(FOREST, FOREST)))          # on light backgrounds
+    W('logo-dark.svg', svg(round(lw, 1), round(lh, 1), lock(SAGE, LINEN)))       # on dark backgrounds
+    W('logo-mono-forest.svg', svg(round(lw, 1), round(lh, 1), lock(FOREST, FOREST)))
+    W('logo-mono-linen.svg', svg(round(lw, 1), round(lh, 1), lock(LINEN, LINEN)))
 
     # ---- app icon: optically centred, the symbol ~54% of the tile height ----
     def icon(bg, fg, size=1024, rx=0, h=0.54, small=False):
@@ -87,17 +87,17 @@ def main():
         ox = (size - ww_ * k) / 2 + 2.6 * k; oy = (size - H * k) / 2 - 3.3 * k
         tile = f'<rect width="{size}" height="{size}" rx="{rx:g}" fill="{bg}"/>'
         return svg(size, size, f'{tile}<path fill="{fg}" transform="translate({ox:.2f} {oy:.2f}) scale({k:.5f})" d="{dd}"/>')
-    W('app-icon.svg', icon(INK, LIME))                       # the icon: sage b on forest (square — iOS/Android round it)
-    W('app-icon-sage.svg', icon(LIME, INK))               # alternate: forest b on sage
-    W('app-icon-rounded.svg', icon(INK, LIME, rx=230))       # for showing the icon inside the app / pages
-    W('favicon.svg', icon(INK, LIME, size=64, rx=14, h=0.62, small=True))
+    W('app-icon.svg', icon(FOREST, SAGE))                       # the icon: sage b on forest (square — iOS/Android round it)
+    W('app-icon-sage.svg', icon(SAGE, FOREST))               # alternate: forest b on sage
+    W('app-icon-rounded.svg', icon(FOREST, SAGE, rx=230))       # for showing the icon inside the app / pages
+    W('favicon.svg', icon(FOREST, SAGE, size=64, rx=14, h=0.62, small=True))
     W('badge.svg', svg(96, 96, f'<path fill="#ffffff" transform="translate({(96 - sws * 0.8) / 2:.2f} {(96 - H * 0.8) / 2:.2f}) scale(.8)" d="{ds}"/>'))
 
     png = lambda src, px, out: subprocess.run(['rsvg-convert', '-w', str(px), '-h', str(px), os.path.join(OUT, src), '-o', os.path.join(OUT, out)], check=True)
     png('app-icon.svg', 180, 'apple-touch-icon.png')
     png('app-icon.svg', 192, 'icon-192.png')
     png('app-icon.svg', 512, 'icon-512.png')
-    W('_maskable.svg', icon(INK, LIME, h=0.50))              # Android may cut to a circle: a little more room
+    W('_maskable.svg', icon(FOREST, SAGE, h=0.50))              # Android may cut to a circle: a little more room
     png('_maskable.svg', 512, 'icon-maskable-512.png'); os.remove(os.path.join(OUT, '_maskable.svg'))
     png('favicon.svg', 32, 'favicon-32.png')
     png('badge.svg', 96, 'badge-96.png')
