@@ -148,3 +148,4 @@ value, ten questions.
 - Fraunces (OFL, soft serif) for amounts and headings via `--font-num`; Latin + Azerbaijani covered, ₼ comes from Inter Tight,
   Cyrillic falls back to Inter Tight. Inter stays for text.
 - Logo: the same two-part b; wordmark in Fraunces 600; app icon sage b on forest.
+- Font (later the same day): Fraunces dropped ("looks like every other site"); amounts, headings and the wordmark are Inter Tight again, text Inter.

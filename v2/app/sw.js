@@ -1,8 +1,8 @@
 // Keeps the app on the phone so it opens instantly and offline: shows the saved copy at once, checks for a newer
 // version in the background, and tells the app when there is one (the app then reloads itself once).
 // The family's data does not go through here (the app keeps it and syncs it with the database).
-const CACHE = 'budget-v2-shell-8';
-const SHELL = ['./', './index.html', './manifest.json', './backend.js', './ui.js', '../shared/readers.js', '../shared/logic.js', '../shared/import.js', '../brand/logo-light.svg', '../brand/logo-dark.svg', '../brand/app-icon-rounded.svg', '../brand/favicon.svg', '../brand/icon-192.png', './fonts/inter-latin-wght-normal.woff2', './fonts/inter-latin-ext-wght-normal.woff2', './fonts/inter-cyrillic-wght-normal.woff2', './fonts/inter-tight-latin-wght-normal.woff2', './fonts/inter-tight-latin-ext-wght-normal.woff2', './fonts/inter-tight-cyrillic-wght-normal.woff2', './fonts/fraunces-latin-wght-normal.woff2', './fonts/fraunces-latin-ext-wght-normal.woff2'];
+const CACHE = 'budget-v2-shell-9';
+const SHELL = ['./', './index.html', './manifest.json', './backend.js', './ui.js', '../shared/readers.js', '../shared/logic.js', '../shared/import.js', '../brand/logo-light.svg', '../brand/logo-dark.svg', '../brand/app-icon-rounded.svg', '../brand/favicon.svg', '../brand/icon-192.png', './fonts/inter-latin-wght-normal.woff2', './fonts/inter-latin-ext-wght-normal.woff2', './fonts/inter-cyrillic-wght-normal.woff2', './fonts/inter-tight-latin-wght-normal.woff2', './fonts/inter-tight-latin-ext-wght-normal.woff2', './fonts/inter-tight-cyrillic-wght-normal.woff2'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('budget-v2-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

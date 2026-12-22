@@ -345,9 +345,9 @@ const srv = http.createServer((q, s) => {
       showView('overview'); await w(300); openPage('trends'); await w(900); const drawn = !!document.querySelector('#pgBody svg'); closePage(); showView('overview'); await w(300); render(); await w(300);
       return { home, ok, quiet, drawn, minis: $('homeMinis').offsetWidth }; });
     assert(Object.values(r).every(Boolean), 'insights quiet and evidence-based; Explore pages draw when opened from Home: ' + JSON.stringify(r)); }
-  // the Forest & Linen palette: linen page, forest text, sage accent, Fraunces for amounts
+  // the Forest & Linen palette: linen page, forest text, sage accent, Inter Tight for amounts
   { const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return { bg: c.getPropertyValue('--bg').trim(), ac: c.getPropertyValue('--lime').trim(), ink: c.getPropertyValue('--text').trim(), num: c.getPropertyValue('--font-num') }; });
-    assert(r.bg === '#f3f1ea' && r.ac === '#a9cba4' && r.ink === '#18342b' && /Fraunces/.test(r.num), 'premium palette: ' + JSON.stringify(r)); }
+    assert(r.bg === '#f3f1ea' && r.ac === '#a9cba4' && r.ink === '#18342b' && /Inter Tight/.test(r.num), 'premium palette: ' + JSON.stringify(r)); }
   // the brand: logo, app icon and every manifest icon load from v2/brand/ (one source, no old icons)
   { const r = await page.evaluate(async () => { const man = await (await fetch('manifest.json')).json();
       const urls = ['../brand/logo-light.svg', '../brand/logo-dark.svg', '../brand/app-icon-rounded.svg', '../brand/favicon.svg', ...man.icons.map(i => i.src)];

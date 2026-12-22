@@ -11,7 +11,7 @@ logo in CSS or JS; point at these files.
 | `logo-light.svg` / `logo-dark.svg` | Primary logo (symbol + wordmark) on light / dark backgrounds. The app swaps them with the theme. |
 | `logo-mono-forest.svg` / `logo-mono-linen.svg` | One-colour versions (on sage, on photos, print). |
 | `symbol.svg` | The symbol alone. `symbol-small.svg`: wider gap for 16–32 px. |
-| `wordmark.svg` | "budce", Fraunces 600, tracking −1%, as outlines (matches the serif amounts and headings). |
+| `wordmark.svg` | "budce", Inter Tight 620, tracking −2.2%, as outlines (the same face as the amounts and headings). |
 | `app-icon.svg` | The app icon: sage b on forest, square (iOS/Android round it). `app-icon-sage.svg`: forest b on sage alternate. `app-icon-rounded.svg`: for showing the icon inside pages. |
 | `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Home Screen / PWA icons. |
 | `favicon.svg`, `favicon-32.png` | Browser tab. `badge.svg` / `badge-96.png`: Android notification badge (white on transparent). |

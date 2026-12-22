@@ -17,7 +17,7 @@ from fontTools.pens.boundsPen import BoundsPen
 INK, LIME, WHITE = '#18342b', '#a9cba4', '#f3f1ea'   # forest, sage (the accent), linen
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'brand')
-FONT = os.path.join(HERE, '..', 'app', 'fonts', 'fraunces-latin-wght-normal.woff2')
+FONT = os.path.join(HERE, '..', 'app', 'fonts', 'inter-tight-latin-wght-normal.woff2')
 
 # ---- the symbol, in its own units: 84 tall ----
 H = 84            # height of the stem
@@ -38,8 +38,8 @@ def svg(w, h, body, vb=None):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb or f"0 0 {w:g} {h:g}"}" width="{w:g}" height="{h:g}">{body}</svg>\n'
 
 
-# ---- the wordmark: "budce" in Fraunces 600, as outlines (no font needed to show it) ----
-WORD_W, TRACK = 600, -0.01
+# ---- the wordmark: "budce" in Inter Tight 620, as outlines (no font needed to show it) ----
+WORD_W, TRACK = 620, -0.022
 
 
 def wordmark():
