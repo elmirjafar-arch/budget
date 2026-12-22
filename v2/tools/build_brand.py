@@ -14,10 +14,10 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 
-INK, LIME, WHITE = '#1c1815', '#eea07a', '#f4efe8'   # espresso, apricot (the accent), ivory
+INK, LIME, WHITE = '#18342b', '#a9cba4', '#f3f1ea'   # forest, sage (the accent), linen
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'brand')
-FONT = os.path.join(HERE, '..', 'app', 'fonts', 'inter-tight-latin-wght-normal.woff2')
+FONT = os.path.join(HERE, '..', 'app', 'fonts', 'fraunces-latin-wght-normal.woff2')
 
 # ---- the symbol, in its own units: 84 tall ----
 H = 84            # height of the stem
@@ -38,8 +38,8 @@ def svg(w, h, body, vb=None):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb or f"0 0 {w:g} {h:g}"}" width="{w:g}" height="{h:g}">{body}</svg>\n'
 
 
-# ---- the wordmark: "budce" in Inter Tight 600, as outlines (no font needed to show it) ----
-WORD_W, TRACK = 620, -0.022
+# ---- the wordmark: "budce" in Fraunces 600, as outlines (no font needed to show it) ----
+WORD_W, TRACK = 600, -0.01
 
 
 def wordmark():
@@ -76,8 +76,8 @@ def main():
     lock = lambda cs, cw: f'<path fill="{cs}" d="{d}"/>{word(cw, sw + gap, H)}'
     W('logo-light.svg', svg(round(lw, 1), round(lh, 1), lock(INK, INK)))          # on light backgrounds
     W('logo-dark.svg', svg(round(lw, 1), round(lh, 1), lock(LIME, WHITE)))       # on dark backgrounds
-    W('logo-mono-espresso.svg', svg(round(lw, 1), round(lh, 1), lock(INK, INK)))
-    W('logo-mono-ivory.svg', svg(round(lw, 1), round(lh, 1), lock(WHITE, WHITE)))
+    W('logo-mono-forest.svg', svg(round(lw, 1), round(lh, 1), lock(INK, INK)))
+    W('logo-mono-linen.svg', svg(round(lw, 1), round(lh, 1), lock(WHITE, WHITE)))
 
     # ---- app icon: optically centred, the symbol ~54% of the tile height ----
     def icon(bg, fg, size=1024, rx=0, h=0.54, small=False):
@@ -87,8 +87,8 @@ def main():
         ox = (size - ww_ * k) / 2 + 2.6 * k; oy = (size - H * k) / 2 - 3.3 * k
         tile = f'<rect width="{size}" height="{size}" rx="{rx:g}" fill="{bg}"/>'
         return svg(size, size, f'{tile}<path fill="{fg}" transform="translate({ox:.2f} {oy:.2f}) scale({k:.5f})" d="{dd}"/>')
-    W('app-icon.svg', icon(INK, LIME))                       # the icon: apricot b on espresso (square — iOS/Android round it)
-    W('app-icon-apricot.svg', icon(LIME, INK))               # alternate: espresso b on apricot
+    W('app-icon.svg', icon(INK, LIME))                       # the icon: sage b on forest (square — iOS/Android round it)
+    W('app-icon-sage.svg', icon(LIME, INK))               # alternate: forest b on sage
     W('app-icon-rounded.svg', icon(INK, LIME, rx=230))       # for showing the icon inside the app / pages
     W('favicon.svg', icon(INK, LIME, size=64, rx=14, h=0.62, small=True))
     W('badge.svg', svg(96, 96, f'<path fill="#ffffff" transform="translate({(96 - sws * 0.8) / 2:.2f} {(96 - H * 0.8) / 2:.2f}) scale(.8)" d="{ds}"/>'))

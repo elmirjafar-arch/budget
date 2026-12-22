@@ -26,7 +26,7 @@ head = """<meta name="app-version" content="%VER%">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Budce">
-<meta name="theme-color" id="themeColor" content="#f4efe8">
+<meta name="theme-color" id="themeColor" content="#f3f1ea">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="../brand/favicon.svg">

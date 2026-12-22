@@ -140,3 +140,11 @@ value, ten questions.
   (your initial in a tall pill, your partner's in a half-disc); empty states show the mark (sand stem, apricot bowl).
 - Category colours: the same fixed map, softened (less saturated) to sit with the warm palette.
 - Brand kit with tokens and components: the "Budce" Design System artifact.
+
+## Forest & Linen (Dec 2026, replaces Warm Ivory)
+- Linen page #f3f1ea, oat cards #fdfcf8, flax fills #e6e2d6, forest text and main buttons #18342b, moss #5f6b62; sage
+  #a9cba4 is the brand accent (+ button, app icon, spent bar and main button in dark); fern #2f6b4f for links and "under
+  budget". Dark: #0e1814 page, #1a2a23 cards. Token names `--lime`/`--apricot` are kept and hold sage.
+- Fraunces (OFL, soft serif) for amounts and headings via `--font-num`; Latin + Azerbaijani covered, ₼ comes from Inter Tight,
+  Cyrillic falls back to Inter Tight. Inter stays for text.
+- Logo: the same two-part b; wordmark in Fraunces 600; app icon sage b on forest.

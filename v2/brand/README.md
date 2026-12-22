@@ -9,13 +9,13 @@ logo in CSS or JS; point at these files.
 | File | Use |
 |---|---|
 | `logo-light.svg` / `logo-dark.svg` | Primary logo (symbol + wordmark) on light / dark backgrounds. The app swaps them with the theme. |
-| `logo-mono-espresso.svg` / `logo-mono-ivory.svg` | One-colour versions (on apricot, on photos, print). |
+| `logo-mono-forest.svg` / `logo-mono-linen.svg` | One-colour versions (on sage, on photos, print). |
 | `symbol.svg` | The symbol alone. `symbol-small.svg`: wider gap for 16–32 px. |
-| `wordmark.svg` | "budce", Inter Tight 620, tracking −2.2%, as outlines. |
-| `app-icon.svg` | The app icon: apricot b on espresso, square (iOS/Android round it). `app-icon-apricot.svg`: espresso b on apricot alternate. `app-icon-rounded.svg`: for showing the icon inside pages. |
+| `wordmark.svg` | "budce", Fraunces 600, tracking −1%, as outlines (matches the serif amounts and headings). |
+| `app-icon.svg` | The app icon: sage b on forest, square (iOS/Android round it). `app-icon-sage.svg`: forest b on sage alternate. `app-icon-rounded.svg`: for showing the icon inside pages. |
 | `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Home Screen / PWA icons. |
 | `favicon.svg`, `favicon-32.png` | Browser tab. `badge.svg` / `badge-96.png`: Android notification badge (white on transparent). |
 
-Colours: espresso `#1c1815`, apricot `#eea07a`, ivory `#f4efe8` (the full palette is in the Budce brand kit and App.html tokens). Flat only: no gradients, shadows or 3D.
+Colours (Forest & Linen): forest `#18342b`, sage `#a9cba4`, linen `#f3f1ea` (the full palette is in the Budce brand kit and App.html tokens). Flat only: no gradients, shadows or 3D.
 Clear space around the logo: at least the width of the stem. Minimum size: symbol 16 px (small cut), logo 80 px wide.
-Apricot never carries the symbol on a light background (too little contrast): use espresso there, or the app icon tile.
+Sage never carries the symbol on a light background (too little contrast): use forest there, or the app icon tile.
