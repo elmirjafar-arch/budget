@@ -49,7 +49,7 @@ const WELCOME_ = () => [
      <div class="wa-card wa-jar"><div class="wa-jarv"><i></i></div><div><b>Summer trip</b><small>₼1,240 of ₼2,000</small></div></div></div>`],
   ['Private to your family', 'Only your family sees your numbers. EU servers, no ads, Face ID lock.',
     `<div class="wa wa-lock"><div class="wa-shield"><svg viewBox="0 0 64 64"><path d="M32 6l20 8v16c0 13-8.6 23.4-20 28C20.6 53.4 12 43 12 30V14z" fill="var(--text-primary)"/><path class="wa-tick" d="M22 32l7 7 13-14" fill="none" stroke="var(--brand-sage)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-     <div class="wa-tags"><span>🔒 Face ID</span><span>🇪🇺 EU servers</span><span>🚫 No ads</span></div></div>`],
+     <div class="wa-tags">${[['lock', 'Face ID'], ['globe', 'EU servers'], ['ban', 'No ads']].map(([g, t]) => `<span>${window.glyph ? window.glyph(g, 'currentColor') : ''}<b>${t}</b></span>`).join('')}</div></div>`],
 ];
 function welcomeScreen() {
   const WELCOME = WELCOME_();
