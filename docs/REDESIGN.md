@@ -32,6 +32,15 @@ The app always sets `data-theme="light" | "dark"`, so there are no `prefers-colo
 - Insights (insights()): only with evidence — over budget, ahead of budget pace (≥70% used and 15 points ahead of the
   month), the biggest rise against the same days last month (only if it also had ≥₼20 then), bills due within 7 days.
   Quiet by request: none on Home; on Spending one small line under the header (+n), tap → "What changed" sheet.
+- Category colours: CAT_COLORS in App.html gives every built-in category one permanent colour (Groceries is always
+  lime); a family's own categories get one from CHART by a hash of the name. catColor(name) is the only way charts,
+  legends, budget rows, trends, Money flow and the race pick a colour. Never by rank. Inside one category the
+  subcategories take CHART in order. Category icons stay ink on the soft lime circle (Elmir's choice).
+- Motion tokens: --d-press .12s · --d-1 .15s · --d-2 .25s · --d-3 .4s · --d-chart .75s; --ease (sheets, bars),
+  --ease-nav (screen to screen), --spring, --pop (small confirmation), --pop-strong (milestones). Chart entrances play
+  only when the data changes (period, filter), not on tab switches or live refresh.
+- Controls: one segmented control (.seg2: soft pill track, chosen = raised white pill, 36px), one secondary button
+  (.chip-btn: soft fill, ink text, 36px), one primary button (54px, 16px corners, ink in light / lime in dark).
 - Shared family: every payment row shows who paid (initial on the icon); the add screen shows the payer; family setup
   says plainly that all payments are shared and there are no private payments.
 

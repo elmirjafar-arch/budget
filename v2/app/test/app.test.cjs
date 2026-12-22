@@ -345,6 +345,10 @@ const srv = http.createServer((q, s) => {
       showView('overview'); await w(300); openPage('trends'); await w(900); const drawn = !!document.querySelector('#pgBody svg'); closePage(); showView('overview'); await w(300); render(); await w(300);
       return { home, ok, quiet, drawn, minis: $('homeMinis').offsetWidth }; });
     assert(Object.values(r).every(Boolean), 'insights quiet and evidence-based; Explore pages draw when opened from Home: ' + JSON.stringify(r)); }
+  // a category keeps its colour: the same in every chart and in every month (not by rank)
+  { const r = await page.evaluate(() => { const a = catColor('Groceries'), b = catColor('Childcare'); const m0 = S.month; S.month = addMonths(S.month, -1); const a2 = catColor('Groceries'); S.month = m0;
+      return { a, a2, b, custom: catColor('My own thing') === catColor('My own thing') }; });
+    assert(r.a === r.a2 && r.a !== r.b && r.custom, 'stable category colours: ' + JSON.stringify(r)); }
   // Settings → Text size grows every text together; the edit sheet offers everything a swipe does
   { const r = await page.evaluate(async () => { const h = () => parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize);
       const a = h(); setTextSize('xl'); const b = h(); setTextSize(''); const c = h();
