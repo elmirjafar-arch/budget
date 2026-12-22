@@ -348,6 +348,12 @@ const srv = http.createServer((q, s) => {
   // the Forest & Linen palette: linen page, forest text, sage accent, Inter Tight for amounts
   { const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return { bg: c.getPropertyValue('--surface-linen').trim(), ac: c.getPropertyValue('--brand-sage').trim(), ink: c.getPropertyValue('--text-primary').trim(), num: c.getPropertyValue('--font-num') }; });
     assert(r.bg === '#f3f1ea' && r.ac === '#a9cba4' && r.ink === '#18342b' && /Inter Tight/.test(r.num), 'premium palette: ' + JSON.stringify(r)); }
+  // every Explore page opens without a script error (charts, colours, category looks)
+  { const before = errors.length;
+    const keys = await page.evaluate(() => Object.keys(PAGE_IC));
+    for (const k of keys) { await page.evaluate((k) => { try { openPage(k); } catch (e) { throw new Error(k + ': ' + e.message); } }, k); await page.waitForTimeout(250); }
+    await page.evaluate(() => { try { closeSheet(); showView('overview'); } catch (e) {} }); await page.waitForTimeout(300);
+    assert(errors.length === before, 'Explore pages open cleanly (' + keys.length + '): ' + errors.slice(before).join(' | ').slice(0, 300)); }
   // every semantic token resolves (a typo or a self-reference makes a token silently empty)
   { const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement);
       const names = ['--brand-forest','--brand-sage','--brand-sage-soft','--surface-linen','--surface-oat','--fill-muted','--fill-subtle','--border-subtle','--text-primary','--text-secondary','--text-tertiary','--interactive-primary','--interactive-on-primary','--success','--warning','--error','--savings','--bar-track','--bar-spent','--surface-overlay','--surface-sheet'];
