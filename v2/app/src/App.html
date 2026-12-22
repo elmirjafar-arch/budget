@@ -237,17 +237,17 @@ body.scrolled .topbar .small { opacity: 1; }
   border: .5px solid var(--border-overlay); box-shadow: var(--sh-2); }
 .dock { position: fixed; left: 0; right: 0; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 12; pointer-events: none; }
 .dock .wrap { display: flex; justify-content: center; }
-.tabs { display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: var(--r-pill); pointer-events: auto; touch-action: pan-y;
+.tabs { display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: var(--r-pill); pointer-events: auto; touch-action: pan-y;
   background: var(--surface-inverse); box-shadow: 0 12px 32px rgba(24,52,43,.24); }
 :root[data-theme="dark"] .tabs { background: var(--surface-inverse); box-shadow: 0 12px 32px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.06); }
 .tabs .lens { display: none; } .tabs.overlay { border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 .tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tab[aria-selected="true"] { color: var(--brand-sage); background: rgba(169,203,164,.12); }
-.tab .badge { position: absolute; top: 3px; right: calc(50% - 20px); font-size: var(--t-meta); }
-.fab { flex: none; width: 52px; height: 52px; margin: 0 4px; border-radius: 50%; border: 0; background: var(--brand-sage); cursor: pointer; pointer-events: auto; display: grid; place-items: center;
+.tab .badge { position: absolute; top: 2px; right: calc(50% - 19px); font-size: var(--t-meta); }
+.fab { flex: none; width: 46px; height: 46px; margin: 0 4px; border-radius: 50%; border: 0; background: var(--brand-sage); cursor: pointer; pointer-events: auto; display: grid; place-items: center;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-sage) 40%, transparent); transition: transform var(--d-3) var(--spring); }
-.fab svg { width: 26px; height: 26px; stroke: var(--on-accent); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.fab svg { width: 24px; height: 24px; stroke: var(--on-accent); stroke-width: 2.4; stroke-linecap: round; fill: none; }
 .tab:focus-visible, .fab:focus-visible { outline: 2px solid var(--brand-sage); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .tab, .fab { transition: none; } }
 
@@ -299,7 +299,8 @@ body.scrolled .topbar .small { opacity: 1; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 .view[hidden], .loading[hidden] { display: none; }
-.tab { flex: none; width: min(68px, 17.5vw); height: 54px; padding: 0; border: 0; border-radius: 22px; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: rgba(255,255,255,.6); font: 600 12px/1 var(--font-ui); letter-spacing: 0; white-space: nowrap; transition: color var(--d-2), background var(--d-2); position: relative; }
+/* compact floating bar (iOS-sized): 48pt-tall items (44pt minimum touch target), 22pt icons, 11pt labels (Apple uses 10pt) */
+.tab { flex: none; width: min(62px, 16vw); height: 48px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: color-mix(in srgb, var(--on-inverse) 62%, transparent); font: 600 11px/1 var(--font-ui); letter-spacing: 0; white-space: nowrap; transition: color var(--d-2), background var(--d-2); position: relative; }
 .badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: var(--r-pill); background: var(--error); color: #fff; font-size: var(--t-meta); font-weight: 700; line-height: 17px; text-align: center; }
 .badge[hidden] { display: none; }
 .alert { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 12px 14px; border-radius: var(--r-xl); background: color-mix(in srgb, var(--warning) 14%, var(--surface-oat)); font-size: var(--t-small); cursor: pointer; border: 0; width: 100%; text-align: left; }
@@ -360,7 +361,7 @@ body.v-home header .search, body.v-home header .pills, body.v-home header .seg {
 .swa.r { right: 0; } .swa.l { left: 0; }
 
 .swa button span { font-size: var(--t-body); line-height: 1; } .swa button span svg { width: 20px; height: 20px; display: block; }
-.ic.lic { background: var(--brand-sage-soft) !important; color: var(--text-primary); } .ic.lic svg { width: 20px; height: 20px; }
+.ic.lic { background: var(--brand-sage-soft); color: var(--text-primary); } .ic.lic svg { width: 20px; height: 20px; }
 .swa .spl { background: var(--caution-fill); }
 .swr.full-r .swa.r { left: 0; } .swr.full-r .swa.r button:not(.del) { width: 0; overflow: hidden; padding: 0; font-size: 0; }
 .swr.full-r .swa.r .del { flex: 1; align-items: flex-end; padding-right: 22px; } .swr.full-l .swa.l { right: 0; }
@@ -1419,7 +1420,7 @@ textarea.st-in { padding: var(--space-3) var(--space-4); line-height: var(--lh-b
 
 /* add payment, fresher: flat keys, quiet details, more air */
 
-.ad-pill { flex: none; border: 0; border-radius: var(--r-pill); font: 500 var(--t-label) var(--font-ui); white-space: nowrap; box-shadow: none; background: var(--fill-subtle) !important; color: var(--text-primary); font-weight: 600; font-size: var(--t-label); padding: 7px 14px; }
+.ad-pill { flex: none; border: 0; border-radius: var(--r-pill); font: 500 var(--t-label) var(--font-ui); white-space: nowrap; box-shadow: none; background: var(--fill-subtle); color: var(--text-primary); font-weight: 600; font-size: var(--t-label); padding: 7px 14px; }
 .ad-pill.on { box-shadow: none; background: var(--text-primary) !important; color: var(--surface-linen) !important; }
 .ad-more { letter-spacing: 1px; color: var(--text-secondary); }
 
@@ -1430,7 +1431,7 @@ textarea.st-in { padding: var(--space-3) var(--space-4); line-height: var(--lh-b
 .ad-pad .ad-go:disabled { opacity: .25; }
 .ad-what { display: block; width: calc(100% - 64px); border: 0; background: none; text-align: center; font: 500 var(--t-body) var(--font-ui); padding: 6px 0; outline: none; color: var(--text-primary); margin-bottom: 8px; font-size: var(--t-body); margin: 2px auto 14px; }
 .ad-amt { display: flex; justify-content: center; align-items: baseline; gap: 6px; font-weight: 700; letter-spacing: -.02em; padding: 14px 16px 0; padding-top: 22px; }
-#aCats .ad-ic { background: var(--fill-subtle) !important; } #aCats .ad-ic .g, #aCatsAll .ad-ic .g { width: 20px; height: 20px; }
+#aCats .ad-ic { background: var(--fill-subtle); } #aCats .ad-ic .g, #aCatsAll .ad-ic .g { width: 20px; height: 20px; }
 .ad-cat.on .ad-ic { transform: scale(1.06); background: color-mix(in srgb, var(--c) 22%, transparent) !important; box-shadow: 0 0 0 2px var(--text-primary); }
 .ad-cn { text-align: center; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; max-width: 72px; font-size: var(--t-meta); line-height: 1.15; -webkit-line-clamp: 2; min-height: 2.3em; color: var(--text-secondary); }
 /* icons: one style everywhere · a forest line icon on a soft sage tile; the chosen one is solid sage */
@@ -1444,15 +1445,15 @@ textarea.st-in { padding: var(--space-3) var(--space-4); line-height: var(--lh-b
 /* ===== one spacing & type system (Dec 2026) · edge 16 · card padding 20 · gap 16 · section 32 · card titles 18 · section titles 22 · page titles 30 · tokens at the top ===== */
 /* every card and white sheet starts and ends at the same edge, same corners */
 .view > .card, .view > #dnCard, #feedCard, #budCard, #txList, #v-tx #txList, #txSum, #heroCard, #oweCard, #shopsLink, #goalsCard, #wishCard, #yearlyCard, #tripCard, #chalPlan, #worthCard, #owedCard {
-  margin-left: 0 !important; margin-right: 0 !important; border-radius: var(--r-card) !important; }
-.view > .card, #feedCard, #budCard, #heroCard, #oweCard, #goalsCard, #wishCard, #yearlyCard, #tripCard, #chalPlan, #worthCard, #owedCard, #v-trends #dnCard { padding: var(--pad) !important; }
+  margin-left: 0 !important; margin-right: 0 !important; border-radius: var(--r-card); }
+.view > .card, #feedCard, #budCard, #heroCard, #oweCard, #goalsCard, #wishCard, #yearlyCard, #tripCard, #chalPlan, #worthCard, #owedCard, #v-trends #dnCard { padding: var(--pad); }
 .view > .card, .view > #dnCard, .view > #homeMinis, .view > #txList, .view > #planTools, .view > #shopsLink { margin-top: var(--gap) !important; }
-#v-tx #txList { background: var(--surface-oat); border-radius: var(--r-card); margin: 14px -8px 0; box-shadow: 0 -12px 40px rgba(20,24,40,.08); padding: 6px 16px 16px; } #txSum { padding: 16px var(--pad) !important; }
+#v-tx #txList { background: var(--surface-oat); border-radius: var(--r-card); margin: 14px -8px 0; box-shadow: 0 -12px 40px rgba(20,24,40,.08); padding: 6px 16px 16px; } #txSum { padding: 16px var(--pad); }
 /* one heading style for every card and section */
 .card h2, #v-trends #dnCard .dh-t { font-size: var(--t-card) !important; font-weight: 600; letter-spacing: var(--ls-head); line-height: var(--lh-card); }
 
 .card h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; font-family: var(--font-num); font-weight: 600; font-size: var(--t-card); line-height: var(--lh-card); letter-spacing: var(--ls-head); margin: 0 0 var(--space-3) !important; }
-.ex-h { font-family: var(--font-num); font-size: var(--t-section); font-weight: 600; letter-spacing: var(--ls-head); line-height: var(--lh-section); margin: var(--space-7) 0 var(--space-3) !important; }
+.ex-h { font-family: var(--font-num); font-size: var(--t-section); font-weight: 600; letter-spacing: var(--ls-head); line-height: var(--lh-section); margin: var(--space-7) 0 var(--space-3); }
 /* tiles inside cards */
 #homeMinis { gap: 12px; }
 /* the smallest text in the app: 11px, only inside the calendar and year grid */
@@ -1463,8 +1464,8 @@ textarea.st-in { padding: var(--space-3) var(--space-4); line-height: var(--lh-b
 /* add payment: details → keypad 16, keypad → Add 16, Add clear of the home bar */
 .ad-pad { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 10px calc(22px + env(safe-area-inset-bottom)); z-index: 3; margin-top: 6px; background: transparent; border-top: 0; box-shadow: none; gap: 8px; padding-top: 10px; }
 /* the primary button: 54px, 16px corners, 16px semibold — forest (light) / sage (dark) */
-.ad-pad .ad-go { grid-column: 1 / -1; font-weight: 600; background: var(--interactive-primary) !important; color: var(--interactive-on-primary); height: var(--h-btn); border-radius: var(--r-btn); font-size: var(--t-body); margin-top: 8px; }
-#v-overview > #heroCard { margin-top: 24px !important; } #v-plan > #planTop { margin-top: 16px; }
+.ad-pad .ad-go { grid-column: 1 / -1; font-weight: 600; background: var(--interactive-primary); color: var(--interactive-on-primary); height: var(--h-btn); border-radius: var(--r-btn); font-size: var(--t-body); margin-top: 8px; }
+#v-overview > #heroCard { margin-top: 24px; } #v-plan > #planTop { margin-top: 16px; }
 #v-tx > #txSum, #v-trends > #dnCard { margin-top: 16px; }
 .ad-pills { display: flex; overflow-x: auto; scrollbar-width: none; justify-content: center; gap: 8px; padding: 10px 16px 4px; padding-bottom: 10px; }
 
