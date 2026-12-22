@@ -125,3 +125,9 @@ Only your family sees it · Data in the EU". Remember the last email.
 Take: one question per screen; segmented progress; big tappable choices; Skip; a reacting voice; the live
 consequence of an answer; a "your plan" payoff screen. Don't take: photos of people / gym look, paywall before any
 value, ten questions.
+
+## Brand (Dec 2026)
+- Name shown everywhere: **Budce** (Home Screen label, title, welcome, sign-in, notifications, share card, public pages).
+- Mark: lowercase b from two parts that never touch (pill + half-disc) — "two parts, one budget". Ink on lime app icon.
+- Source of truth: `v2/brand/` + `tools/build_brand.py`. Rejected: nested pair (read "lo"), Month Line bar (a toggle),
+  ledger b (a list icon), ring b (the old gauge/pie). The old blue-gradient donut-and-manat icon is retired from v2.

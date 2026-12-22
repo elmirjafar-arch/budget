@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.22-f30a03c">
+<meta name="app-version" content="2026.12.22-4f62ff2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Budget">
+<meta name="apple-mobile-web-app-title" content="Budce">
 <meta name="theme-color" id="themeColor" content="#eceef1">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-<link rel="icon" type="image/png" href="../../icon-192.png">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="../brand/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../brand/favicon-32.png">
 <link rel="modulepreload" href="backend.js">
-<title>Budget</title>
-<script>/* the test copy (budceaz-dev.vercel.app) calls itself "Budget TEST" on the Home Screen and wears an orange TEST tag */
-if (/-dev[.]/.test(location.hostname)) { document.title = 'Budget TEST'; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Budget TEST';
+<title>Budce</title>
+<script>/* the test copy (budceaz-dev.vercel.app) calls itself "Budce TEST" on the Home Screen and wears an orange TEST tag */
+if (/-dev[.]/.test(location.hostname)) { document.title = 'Budce TEST'; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Budce TEST';
   document.documentElement.classList.add('is-dev'); }</script>
 <style>.is-dev body::after { content: none !important; } .is-dev-x body::after { content: 'TEST'; position: fixed; z-index: 9999; top: calc(env(safe-area-inset-top) + 2px); left: 50%; transform: translateX(-50%); background: #ff8a00; color: #fff; font: 700 10px/1 -apple-system, sans-serif; letter-spacing: .08em; padding: 4px 8px; border-radius: 99px; pointer-events: none; }</style>
 <style>
@@ -798,8 +799,11 @@ main.anim .bar > i { transform-origin: left center; animation: barIn .9s var(--e
 
 /* ---------- welcome, sign-up steps, family choice ---------- */
 /* first visit (D1): brand, live mini-screens of the app, buttons at the bottom */
-.brand { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; font-size: var(--fs-xl); letter-spacing: -.02em; }
-.brand .mark { border-radius: 9px; box-shadow: 0 4px 14px rgba(10,92,255,.28); }
+/* the Budce logo: the files in v2/brand/ are the only source; light/dark versions swap with the theme */
+.brand { display: flex; align-items: center; justify-content: center; }
+.brand img { height: 30px; width: auto; display: block; }
+:root[data-theme="dark"] .brand .lg-l, :root:not([data-theme="dark"]) .brand .lg-d { display: none; }
+.mark { display: block; border-radius: 22.5%; }
 .wel { min-height: calc(100dvh - 8vh); display: flex; flex-direction: column; text-align: center; margin-top: -4vh; padding-top: max(10px, env(safe-area-inset-top)); box-sizing: border-box; }
 .wel .brand { margin: 8px 0 0; }
 .wel-track { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -20px; }
@@ -1519,7 +1523,7 @@ button.cc, .trust, .chip-btn { position: relative; } button.cc::after, .trust::a
 <body>
 <div class="topbar">
   <div class="wrap">
-    <div class="small" id="smallTitle">Budget</div>
+    <div class="small" id="smallTitle">Budce</div>
     <button class="circle press" id="spotBtn" aria-label="Search everything"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     <button class="circle press" id="rcBtn" aria-label="Add a receipt"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></button>
     <button class="circle press" id="privBtn" aria-label="Hide amounts"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -5706,14 +5710,15 @@ function closeWrapped() { if (WR) clearTimeout(WR.t); WR = null; $('wrap').hidde
 // the share card: a 1080×1350 picture of the month
 async function shareWrapped() {
   const d = WR.d, cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const c = cv.getContext('2d');
-  const g = c.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#ff375f'); g.addColorStop(1, '#5e17eb'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
-  c.fillStyle = '#fff'; c.font = '600 44px -apple-system, system-ui, sans-serif'; c.fillText(d.kicker || 'MONEY WRAPPED', 90, 160);
-  c.font = '800 120px -apple-system, system-ui, sans-serif'; c.fillText(d.label || MONTHS_LONG[d.mo.getMonth()], 90, 300);
+  c.fillStyle = '#111214'; c.fillRect(0, 0, 1080, 1350);   // the brand: ink card, lime kicker, the logo file at the bottom
+  c.fillStyle = '#c6f432'; c.font = '600 44px -apple-system, system-ui, sans-serif'; c.fillText(d.kicker || 'MONEY WRAPPED', 90, 160);
+  c.fillStyle = '#fff'; c.font = '800 120px -apple-system, system-ui, sans-serif'; c.fillText(d.label || MONTHS_LONG[d.mo.getMonth()], 90, 300);
   c.font = '800 150px -apple-system, system-ui, sans-serif'; c.fillText(m(d.total, false), 90, 500);
   c.font = '500 46px -apple-system, system-ui, sans-serif'; c.globalAlpha = .9; c.fillText('spent' + (d.bud ? (d.total <= d.bud ? ' · ' + m(d.bud - d.total, false) + ' under budget' : ' · ' + m(d.total - d.bud, false) + ' over budget') : ''), 90, 580);
   const rows = [d.cats[0] && ['Top category', d.cats[0].k], d.shops[0] && ['Favourite place', d.shops[0].k], d.big && ['Biggest payment', m(d.big.amount, false)], d.wd[0] && ['Big days', d.wd[0].k]].filter(Boolean);
   rows.forEach((r, i) => { const y = 740 + i * 130; c.globalAlpha = .7; c.font = '500 40px -apple-system, system-ui, sans-serif'; c.fillText(r[0], 90, y); c.globalAlpha = 1; c.font = '700 58px -apple-system, system-ui, sans-serif'; c.fillText(String(r[1]).slice(0, 26), 90, y + 64); });
-  c.globalAlpha = .6; c.font = '500 34px -apple-system, system-ui, sans-serif'; c.fillText('Budget · budceaz.vercel.app', 90, 1290);
+  try { const lg = new Image(); lg.src = '../brand/logo-dark.svg'; await lg.decode(); c.globalAlpha = 1; c.drawImage(lg, 90, 1244, 52 * lg.width / lg.height, 52); } catch (e) {}
+  c.globalAlpha = .6; c.font = '500 34px -apple-system, system-ui, sans-serif'; c.textAlign = 'right'; c.fillText('budceaz.vercel.app', 990, 1284); c.textAlign = 'left';
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
   const file = new File([blob], d.label ? 'year-in-review-' + d.label + '.png' : 'money-wrapped-' + MONTHS[d.mo.getMonth()].toLowerCase() + '.png', { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Money Wrapped' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
@@ -6296,7 +6301,7 @@ async function lockAvailable() {
 async function lockEnable(after) {
   if (!(await lockAvailable())) throw 'Face ID isn\'t available here — open the app from the Home Screen on your iPhone';
   const cred = await navigator.credentials.create({ publicKey: {
-    challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Budget', id: location.hostname },
+    challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Budce', id: location.hostname },
     user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Budget app lock', displayName: 'Budget app lock' },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
     authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
@@ -7836,7 +7841,7 @@ function setupScreen(msg) {
   document.body.classList.add('setup-mode');
   $('loading').hidden = false;
   $('loading').className = '';
-  $('loading').innerHTML = `<div class="setup"><h2>Budget</h2><p>${msg || 'Open your Budget app from the Google link once and tap <b>Home-screen app</b> — it fills this in for you. Or paste the two values here.'}</p>
+  $('loading').innerHTML = `<div class="setup"><h2>Budce</h2><p>${msg || 'Open your Budget app from the Google link once and tap <b>Home-screen app</b> — it fills this in for you. Or paste the two values here.'}</p>
     <label>Script web address (ends with /exec)</label><input id="suU" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://script.google.com/macros/s/…/exec">
     <label>Secret</label><input id="suK" type="password" autocapitalize="off" autocorrect="off">
     <button id="suGo">Connect</button></div>`;

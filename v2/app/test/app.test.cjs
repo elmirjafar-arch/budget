@@ -345,6 +345,12 @@ const srv = http.createServer((q, s) => {
       showView('overview'); await w(300); openPage('trends'); await w(900); const drawn = !!document.querySelector('#pgBody svg'); closePage(); showView('overview'); await w(300); render(); await w(300);
       return { home, ok, quiet, drawn, minis: $('homeMinis').offsetWidth }; });
     assert(Object.values(r).every(Boolean), 'insights quiet and evidence-based; Explore pages draw when opened from Home: ' + JSON.stringify(r)); }
+  // the brand: logo, app icon and every manifest icon load from v2/brand/ (one source, no old icons)
+  { const r = await page.evaluate(async () => { const man = await (await fetch('manifest.json')).json();
+      const urls = ['../brand/logo-light.svg', '../brand/logo-dark.svg', '../brand/app-icon-rounded.svg', '../brand/favicon.svg', ...man.icons.map(i => i.src)];
+      const bad = []; for (const u of urls) { const x = await fetch(u); if (!x.ok) bad.push(u); }
+      return { bad, old: man.icons.some(i => !/brand\//.test(i.src)), name: man.name }; });
+    assert(!r.bad.length && !r.old && r.name === 'Budce', 'brand files: ' + JSON.stringify(r)); }
   // a category keeps its colour: the same in every chart and in every month (not by rank)
   { const r = await page.evaluate(() => { const a = catColor('Groceries'), b = catColor('Childcare'); const m0 = S.month; S.month = addMonths(S.month, -1); const a2 = catColor('Groceries'); S.month = m0;
       return { a, a2, b, custom: catColor('My own thing') === catColor('My own thing') }; });

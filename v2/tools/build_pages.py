@@ -2,7 +2,7 @@
 #   python3 v2/tools/build_pages.py      → writes <repo>/privacy/index.html etc.
 # Fill in the three settings below once; every page uses them.
 import os, re, sys, html, importlib.util, datetime
-APP = 'Budget'                      # the app's name (parked: placeholder)
+APP = 'Budce'                       # the app's name
 DEV = 'Elmir'                       # who publishes the app — use the name the store accounts will show
 EMAIL = ''                          # the support inbox — empty shows a placeholder; fill in before launch
 SITE = 'https://budceaz.vercel.app'
@@ -39,8 +39,8 @@ for page in C['en'].PAGES:
         out.append('<footer><a href="/v2/app/">%s</a> %s</footer></article>' % (C[l].UI['back'], links))
         blocks.append('\n'.join(out))
     doc = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>%s · %s</title><meta name="description" content="%s"><link rel="icon" type="image/png" href="/icon-192.png"><style>%s</style></head>
-<body><main><header><img src="/apple-touch-icon.png" alt=""><span class="ap">%s</span><nav class="lg">%s</nav></header>
+<title>%s · %s</title><meta name="description" content="%s"><link rel="icon" type="image/svg+xml" href="/v2/brand/favicon.svg"><style>%s</style></head>
+<body><main><header><img src="/v2/brand/app-icon-rounded.svg" alt=""><span class="ap">%s</span><nav class="lg">%s</nav></header>
 %s
 </main><script>
 (function(){var q=new URLSearchParams(location.search).get('lang'),n=(navigator.language||'en').slice(0,2),l=['en','az','ru'].indexOf(q)>=0?q:(['az','ru'].indexOf(n)>=0?n:'en');

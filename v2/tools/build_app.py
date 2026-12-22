@@ -25,21 +25,22 @@ head = """<meta name="app-version" content="%VER%">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Budget">
+<meta name="apple-mobile-web-app-title" content="Budce">
 <meta name="theme-color" id="themeColor" content="#eceef1">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-<link rel="icon" type="image/png" href="../../icon-192.png">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="../brand/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../brand/favicon-32.png">
 <link rel="modulepreload" href="backend.js">
-<title>Budget</title>
-<script>/* the test copy (budceaz-dev.vercel.app) calls itself "Budget TEST" on the Home Screen and wears an orange TEST tag */
-if (/-dev[.]/.test(location.hostname)) { document.title = 'Budget TEST'; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Budget TEST';
+<title>Budce</title>
+<script>/* the test copy (budceaz-dev.vercel.app) calls itself "Budce TEST" on the Home Screen and wears an orange TEST tag */
+if (/-dev[.]/.test(location.hostname)) { document.title = 'Budce TEST'; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Budce TEST';
   document.documentElement.classList.add('is-dev'); }</script>
 <style>.is-dev body::after { content: none !important; } .is-dev-x body::after { content: 'TEST'; position: fixed; z-index: 9999; top: calc(env(safe-area-inset-top) + 2px); left: 50%; transform: translateX(-50%); background: #ff8a00; color: #fff; font: 700 10px/1 -apple-system, sans-serif; letter-spacing: .08em; padding: 4px 8px; border-radius: 99px; pointer-events: none; }</style>"""
 import datetime, subprocess
 try: sha = subprocess.run(['git', '-C', here, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 except Exception: sha = ''
-out = out.replace('<title>Budget</title>', head.replace('%VER%', datetime.datetime.now(datetime.timezone.utc).strftime('%Y.%m.%d') + ('-' + sha if sha else '')), 1)
+out = out.replace('<title>Budce</title>', head.replace('%VER%', datetime.datetime.now(datetime.timezone.utc).strftime('%Y.%m.%d') + ('-' + sha if sha else '')), 1)
 out = out.replace('</body>', """<script type="module" src="ui.js"></script>
 <script>setTimeout(() => { if (!window.V2) document.getElementById('loading').innerHTML = 'Could not start the app<br><small>Check the internet connection, then open it again</small>'; }, 15000);</script>
 <script>

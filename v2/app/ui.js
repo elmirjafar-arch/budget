@@ -24,11 +24,11 @@ function screen(html) {
 
 // ---------- first visit: a short walkthrough of what the app does ----------
 const STEPS = (n) => `<div class="stp">${['Account', 'Family', 'Your phone'].map((t, i) => `<span class="${i < n ? 'on' : ''} ${i === n - 1 ? 'cur' : ''}"><b>${i + 1}</b>${t}</span>`).join('<i></i>')}</div>`;
-// the app's mark: a budget ring closing, in a rounded tile
-const MARK = (sz = 44) => `<svg class="mark" width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111214"/><circle cx="32" cy="32" r="17" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7"/><circle cx="32" cy="32" r="17" fill="none" stroke="#c6f432" stroke-width="7" stroke-linecap="round" stroke-dasharray="80 107" transform="rotate(-90 32 32)"/><circle cx="32" cy="32" r="4.5" fill="#fff"/></svg>`;
+// the app icon (v2/brand/, made by tools/build_brand.py — never redrawn here)
+const MARK = (sz = 44) => `<img class="mark" src="../brand/app-icon-rounded.svg" width="${sz}" height="${sz}" alt="">`;
 // line icons from the app's Lucide set (glyph() lives in App.html)
 const G = (n) => (typeof glyph === 'function' ? glyph(n, 'currentColor') : '');
-const BRAND = `<div class="brand">${MARK(34)}<span>Budget</span></div>`;
+const BRAND = `<div class="brand" role="img" aria-label="Budce"><img class="lg-l" src="../brand/logo-light.svg" alt=""><img class="lg-d" src="../brand/logo-dark.svg" alt=""></div>`;
 const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return l ? `<i style="background:color-mix(in srgb, ${l[1]} 18%, transparent)">${l[0]}</i>` : '<i></i>'; };
 const ROW = (cat, _bg, t, s, a) => `<div class="wa-row">${catIc(cat)}<div><b>${t}</b><small>${s}</small></div><em class="num">${a}</em></div>`;
 // each slide shows a small piece of the real app, animated, instead of a picture
