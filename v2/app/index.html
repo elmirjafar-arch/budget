@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="2026.12.22-920418f">
+<meta name="app-version" content="2026.12.22-c0f1ca9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -3396,7 +3396,8 @@ function rebalanceData() {
   const m0 = startOfMonth(new Date()), first = Math.min(...S.data.tx.map(t => t.ts));
   const months = [1, 2, 3].map(i => [addMonths(m0, -i).getTime(), addMonths(m0, -i + 1).getTime()]).filter(([a, b]) => b > first + 20 * 864e5);
   if (!months.length) return { months: 0, rows: [] };
-  const rows = S.data.budget.filter(b => ['Fixed', 'Flexible', 'Repayment'].includes(b.type) && b.cat !== 'Uncategorized').map(b => {
+  const hasSubs = (c) => (S.data.subBudget || []).some(x => x.cat === c && x.amount > 0);   // set through its subcategories, not here
+  const rows = S.data.budget.filter(b => ['Fixed', 'Flexible', 'Repayment'].includes(b.type) && b.cat !== 'Uncategorized' && !hasSubs(b.cat)).map(b => {
     const per = months.map(([a, z]) => S.data.tx.filter(t => t.cat === b.cat && t.type === 'expense' && t.cur === 'AZN' && !t.oneoff && t.ts >= a && t.ts < z).reduce((s2, t) => s2 + t.amount, 0));
     const avg = per.reduce((s2, v) => s2 + v, 0) / per.length;
     const sug = avg < 1 ? 0 : Math.ceil(avg / 10) * 10;                        // rounded up to the next ₼10

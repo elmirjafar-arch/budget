@@ -74,7 +74,8 @@ const srv = http.createServer((q, s) => {
   await call('apiSaveBudget', [{ cat: 'Groceries', amount: 550, type: 'Flexible' }]);
   await call('apiSaveSubBudgets', [{ cat: 'Groceries', sub: 'Fruits & vegetables', amount: 120 }]);
   d = await call('apiData');
-  assert(d.budget.find(b => b.cat === 'Groceries').amount === 550 && d.subBudget.some(b => b.sub === 'Fruits & vegetables' && b.amount === 120), 'budgets saved');
+  // once a category has subcategory budgets, its budget is their sum (Elmir, Dec 2026)
+  assert(d.budget.find(b => b.cat === 'Groceries').amount === 120 && d.subBudget.some(b => b.sub === 'Fruits & vegetables' && b.amount === 120), 'budgets saved; category = sum of its subcategories');
   let items = await call('apiAddItems', { shop: 'bravo', ts: Date.now(), row: t2.row, items: [{ name: 'Süd 1L', qty: 2, price: 1.9 }, { name: 'Alma', qty: 1.5, unit: 'kq', price: 2 }] });
   assert(items.length === 2 && items[0].row === t2.row && items.some(i => i.group === 'Dairy'), 'grocery items without a receipt (Dairy, Fruit…)');
   items = await call('apiSetItemType', 'Alma', 'Snacks & nuts');
@@ -361,11 +362,10 @@ const srv = http.createServer((q, s) => {
   { const r = await page.evaluate(async () => { const plan = safePlan().bud; openBudgets(); await new Promise(r => setTimeout(r, 400));
       const shown = Number(document.getElementById('bTotal').textContent.replace(/[^0-9.]/g, '')); closeSheet();
       const sub = (c) => (S.data.subBudget || []).filter(x => x.cat === c).reduce((a, x) => a + (Number(x.amount) || 0), 0);
-      const odd = S.data.budget.filter(b => b.amount || sub(b.cat)).filter(b => b.cat === 'Uncategorized' || (sub(b.cat) > 0 && Math.abs(sub(b.cat) - b.amount) > .01)).map(b => [b.cat, b.type, b.amount, sub(b.cat)]);
+      const odd = S.data.budget.filter(b => sub(b.cat) > 0 && Math.abs(sub(b.cat) - b.amount) > .01).map(b => [b.cat, b.type, b.amount, sub(b.cat)]);
       return { plan, shown, odd }; });
-    // a category whose subcategory budgets don't add up to its own budget is shown as the subcategory sum on the Budgets screen (open question for Elmir)
-    const gap = r.odd.filter(o => !['Saving', 'Reimbursable', 'Transfer'].includes(o[1]) && o[0] !== 'Uncategorized').reduce((a, o) => a + o[2] - o[3], 0);
-    assert(Math.abs(r.plan - gap - r.shown) < 1, 'Budgets total matches Plan (repayment counted): ' + JSON.stringify(r)); }
+    // and a category with subcategory budgets is exactly their sum (no "odd" ones)
+    assert(Math.abs(r.plan - r.shown) < 1 && !r.odd.length, 'Budgets total = Plan; category budget = sum of its subcategories: ' + JSON.stringify(r)); }
   // every semantic token resolves (a typo or a self-reference makes a token silently empty)
   { const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement);
       const names = ['--brand-forest','--brand-sage','--brand-sage-soft','--surface-linen','--surface-oat','--fill-muted','--fill-subtle','--border-subtle','--text-primary','--text-secondary','--text-tertiary','--interactive-primary','--interactive-on-primary','--success','--warning','--error','--savings','--bar-track','--bar-spent','--surface-overlay','--surface-sheet'];

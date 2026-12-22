@@ -37,6 +37,8 @@ inner SVG of `lucide-static`'s `icons/<name>.svg` into `GLYPHS`.
 
 `OTHER()` / `byName('Wife')` = the other family member's real name (`'Wife'` in data just means "the other person").
 
+Budget rules: debt repayment (and taksit) count as spending — Saving, Reimbursable and Transfer don't (`notSpending`). A category with subcategory budgets has a budget equal to their sum, on every screen (`apiData` in backend.js; `apiSaveBudget` won't overwrite it).
+
 ## Commands (run from `v2/`)
 
 ```sh

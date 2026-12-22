@@ -453,9 +453,11 @@ const API = {
   async apiData() {
     const cats = byId('categories'), subs = byId('subcategories');
     const tx = live('transactions').map(t => rec(t, cats, subs)).sort((a, b) => a.ts - b.ts);
+    // a category with subcategory budgets: its budget IS their sum (one number on every screen)
+    const subTotal = (cid) => live('budgets').filter(x => x.category_id === cid && x.subcategory_id && !x.month).reduce((a, x) => a + (Number(x.amount) || 0), 0);
     const budget = live('categories').slice().sort((a, b) => a.sort - b.sort).map(c => {
-      const b = live('budgets').find(x => x.category_id === c.id && !x.subcategory_id && !x.month);
-      return { cat: c.name, amount: b ? Number(b.amount) : 0, type: c.kind };
+      const b = live('budgets').find(x => x.category_id === c.id && !x.subcategory_id && !x.month), st = subTotal(c.id);
+      return { cat: c.name, amount: st > 0 ? Math.round(st * 100) / 100 : b ? Number(b.amount) : 0, type: c.kind };
     });
     const subBudget = live('budgets').filter(b => b.subcategory_id && !b.month && Number(b.amount) > 0).map(b => ({ cat: (cats.get(b.category_id) || {}).name, sub: (subs.get(b.subcategory_id) || {}).name, amount: Number(b.amount) })).filter(x => x.cat && x.sub);
     const subMap = {};
@@ -785,7 +787,9 @@ const API = {
       const cat = String(x.cat || '').trim(); if (!cat) continue;
       const kinds = ['Fixed', 'Flexible', 'Saving', 'Repayment', 'Reimbursable', 'Transfer'];
       const c = await ensureCategory(cat, kinds.includes(x.type) ? x.type : 'Flexible');
-      await setBudget(c.id, null, Math.max(0, Number(x.amount) || 0));
+      // with subcategory budgets the category's amount is their sum: keep it so (only the type can change here)
+      const st = live('budgets').filter(b => b.category_id === c.id && b.subcategory_id && !b.month).reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      await setBudget(c.id, null, st > 0 ? st : Math.max(0, Number(x.amount) || 0));
     }
     return (await API.apiData()).budget;
   },
