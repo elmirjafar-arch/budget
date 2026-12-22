@@ -90,7 +90,9 @@ def main():
     W('app-icon.svg', icon(FOREST, SAGE))                       # the icon: sage b on forest (square — iOS/Android round it)
     W('app-icon-sage.svg', icon(SAGE, FOREST))               # alternate: forest b on sage
     W('app-icon-rounded.svg', icon(FOREST, SAGE, rx=230))       # for showing the icon inside the app / pages
-    W('favicon.svg', icon(FOREST, SAGE, size=64, rx=14, h=0.62, small=True))
+    # favicon: a larger small-cut b; in a dark browser the tile turns sage so it doesn't vanish on a dark tab
+    fav = icon(FOREST, SAGE, size=64, rx=14, h=0.70, small=True).replace(f'fill="{FOREST}"', f'class="t" fill="{FOREST}"', 1).replace(f'fill="{SAGE}"', f'class="b" fill="{SAGE}"', 1)
+    W('favicon.svg', fav.replace('<rect', f'<style>@media (prefers-color-scheme: dark){{.t{{fill:{SAGE}}}.b{{fill:{FOREST}}}}}</style><rect', 1))
     W('badge.svg', svg(96, 96, f'<path fill="#ffffff" transform="translate({(96 - sws * 0.8) / 2:.2f} {(96 - H * 0.8) / 2:.2f}) scale(.8)" d="{ds}"/>'))
 
     png = lambda src, px, out: subprocess.run(['rsvg-convert', '-w', str(px), '-h', str(px), os.path.join(OUT, src), '-o', os.path.join(OUT, out)], check=True)

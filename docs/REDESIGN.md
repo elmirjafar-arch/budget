@@ -149,3 +149,17 @@ value, ten questions.
   Cyrillic falls back to Inter Tight. Inter stays for text.
 - Logo: the same two-part b; wordmark in Fraunces 600; app icon sage b on forest.
 - Font (later the same day): Fraunces dropped ("looks like every other site"); amounts, headings and the wordmark are Inter Tight again, text Inter.
+
+## Design system clean-up (Dec 2026)
+Token names are semantic now (App.html top `:root`, dark overrides below it):
+- brand: `--brand-forest`, `--brand-sage`, `--brand-sage-soft`, `--on-accent` (text on sage/light fills)
+- surfaces: `--surface-linen` (page), `--surface-oat` (cards), `--surface-soft`, `--fill-muted` (flax: tracks, chips, inputs),
+  `--fill-subtle`, `--surface-overlay`, `--surface-sheet`, `--surface-inverse` + `--on-inverse` (tab bar, undo bar, chosen options)
+- text: `--text-primary`, `--text-secondary`, `--text-tertiary`; lines: `--border-subtle`, `--border-overlay`
+- actions: `--interactive-primary`, `--interactive-on-primary`; controls: `--control-selected`, `--control-off`
+- status/money: `--success`, `--warning`, `--error`, `--savings`; fixed fills with light labels: `--danger-fill`, `--caution-fill`, `--slate-fill`
+- data: `--bar-track`, `--bar-spent`, `--series-1`, `--ml-p2` (partner part, clay rose), category colours in `CAT_COLORS`
+- type: `--t-hero/title/section/card/body/small/label/meta`, `--t-amount` (56px); corners: `--r-xs/sm/md/lg/xl/card/pill` + roles
+  `--r-btn` 16, `--r-input` 14, `--r-tile` 16; sizes `--h-btn` 54, `--h-input` 52; motion `--d-press/1/2/3/chart`, `--ease`, `--spring`, `--pop`.
+Removed: `--lime`, `--apricot`, `--ink`, `--sand`, `--glass*`, `--accent`, `--crit`, `--warn`, `--over`, `--income`, `--good`, `--fs-*`, `--sp-*`,
+`--r-ctl`, `--r-2xl` and ~25 unused tokens; `.glass` → `.overlay`. A test checks every semantic token resolves.
