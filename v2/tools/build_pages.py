@@ -17,8 +17,8 @@ def fmt(s, l):
     s = s.replace('{EMAIL}', '<a href="mailto:%s">%s</a>' % (EMAIL, EMAIL) if EMAIL else '[support email]')
     s = re.sub(r'\{SITE\}(/[\w/-]*)', lambda m: '<a href="%s">%s</a>' % (m.group(1), SITE.replace('https://', '') + m.group(1)), s)
     return re.sub(r'\*(.+?)\*', r'<b>\1</b>', s)
-CSS = """:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--acc:#0a84ff;--line:rgba(60,60,67,.14)}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--sub:#98989f;--line:rgba(235,235,245,.14)}}
+CSS = """:root{color-scheme:light dark;--bg:#f4efe8;--card:#fffcf8;--ink:#1c1815;--sub:#6e655c;--acc:#a94f2b;--line:#e2d9cc}
+@media (prefers-color-scheme:dark){:root{--bg:#13110f;--card:#221e1b;--ink:#f4efe8;--sub:#b3a99e;--acc:#f3ad88;--line:#3a342f}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 main{max-width:720px;margin:0 auto;padding:28px 18px 64px}header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 header img{width:40px;height:40px;border-radius:10px}header .ap{font-weight:600}nav.lg{margin-left:auto;display:flex;gap:4px}

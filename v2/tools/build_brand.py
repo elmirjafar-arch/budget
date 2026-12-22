@@ -14,7 +14,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 
-INK, LIME, WHITE = '#111214', '#c6f432', '#ffffff'
+INK, LIME, WHITE = '#1c1815', '#eea07a', '#f4efe8'   # espresso, apricot (the accent), ivory
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'brand')
 FONT = os.path.join(HERE, '..', 'app', 'fonts', 'inter-tight-latin-wght-normal.woff2')
@@ -76,8 +76,8 @@ def main():
     lock = lambda cs, cw: f'<path fill="{cs}" d="{d}"/>{word(cw, sw + gap, H)}'
     W('logo-light.svg', svg(round(lw, 1), round(lh, 1), lock(INK, INK)))          # on light backgrounds
     W('logo-dark.svg', svg(round(lw, 1), round(lh, 1), lock(LIME, WHITE)))       # on dark backgrounds
-    W('logo-mono-black.svg', svg(round(lw, 1), round(lh, 1), lock(INK, INK)))
-    W('logo-mono-white.svg', svg(round(lw, 1), round(lh, 1), lock(WHITE, WHITE)))
+    W('logo-mono-espresso.svg', svg(round(lw, 1), round(lh, 1), lock(INK, INK)))
+    W('logo-mono-ivory.svg', svg(round(lw, 1), round(lh, 1), lock(WHITE, WHITE)))
 
     # ---- app icon: optically centred, the symbol ~54% of the tile height ----
     def icon(bg, fg, size=1024, rx=0, h=0.54, small=False):
@@ -87,17 +87,17 @@ def main():
         ox = (size - ww_ * k) / 2 + 2.6 * k; oy = (size - H * k) / 2 - 3.3 * k
         tile = f'<rect width="{size}" height="{size}" rx="{rx:g}" fill="{bg}"/>'
         return svg(size, size, f'{tile}<path fill="{fg}" transform="translate({ox:.2f} {oy:.2f}) scale({k:.5f})" d="{dd}"/>')
-    W('app-icon.svg', icon(LIME, INK))                       # the icon: ink b on lime (square — iOS/Android round it)
-    W('app-icon-dark.svg', icon(INK, LIME))                  # alternate: lime b on ink
-    W('app-icon-rounded.svg', icon(LIME, INK, rx=230))       # for showing the icon inside the app / pages
-    W('favicon.svg', icon(LIME, INK, size=64, rx=14, h=0.62, small=True))
-    W('badge.svg', svg(96, 96, f'<path fill="{WHITE}" transform="translate({(96 - sws * 0.8) / 2:.2f} {(96 - H * 0.8) / 2:.2f}) scale(.8)" d="{ds}"/>'))
+    W('app-icon.svg', icon(INK, LIME))                       # the icon: apricot b on espresso (square — iOS/Android round it)
+    W('app-icon-apricot.svg', icon(LIME, INK))               # alternate: espresso b on apricot
+    W('app-icon-rounded.svg', icon(INK, LIME, rx=230))       # for showing the icon inside the app / pages
+    W('favicon.svg', icon(INK, LIME, size=64, rx=14, h=0.62, small=True))
+    W('badge.svg', svg(96, 96, f'<path fill="#ffffff" transform="translate({(96 - sws * 0.8) / 2:.2f} {(96 - H * 0.8) / 2:.2f}) scale(.8)" d="{ds}"/>'))
 
     png = lambda src, px, out: subprocess.run(['rsvg-convert', '-w', str(px), '-h', str(px), os.path.join(OUT, src), '-o', os.path.join(OUT, out)], check=True)
     png('app-icon.svg', 180, 'apple-touch-icon.png')
     png('app-icon.svg', 192, 'icon-192.png')
     png('app-icon.svg', 512, 'icon-512.png')
-    W('_maskable.svg', icon(LIME, INK, h=0.50))              # Android may cut to a circle: a little more room
+    W('_maskable.svg', icon(INK, LIME, h=0.50))              # Android may cut to a circle: a little more room
     png('_maskable.svg', 512, 'icon-maskable-512.png'); os.remove(os.path.join(OUT, '_maskable.svg'))
     png('favicon.svg', 32, 'favicon-32.png')
     png('badge.svg', 96, 'badge-96.png')

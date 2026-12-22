@@ -131,3 +131,12 @@ value, ten questions.
 - Mark: lowercase b from two parts that never touch (pill + half-disc) — "two parts, one budget". Ink on lime app icon.
 - Source of truth: `v2/brand/` + `tools/build_brand.py`. Rejected: nested pair (read "lo"), Month Line bar (a toggle),
   ledger b (a list icon), ring b (the old gauge/pie). The old blue-gradient donut-and-manat icon is retired from v2.
+
+## Premium palette (Dec 2026)
+- Ivory page #f4efe8, paper cards #fffcf8, sand fills #ebe4d9, espresso text #1c1815, stone #6e655c; apricot #eea07a is the
+  brand accent (fills only: + button, app icon, spent bar in dark); terracotta #a94f2b for links; sage/amber/garnet/slate for
+  meaning. Dark: night #13110f, cards #221e1b, main button apricot. `--lime` keeps its name but now holds apricot.
+- Signature "two parts": the budget bar's spent and left parts are separated by a 4px gap; Home avatar is the family pair
+  (your initial in a tall pill, your partner's in a half-disc); empty states show the mark (sand stem, apricot bowl).
+- Category colours: the same fixed map, softened (less saturated) to sit with the warm palette.
+- Brand kit with tokens and components: the "Budce" Design System artifact.

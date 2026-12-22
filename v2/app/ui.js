@@ -29,7 +29,8 @@ const MARK = (sz = 44) => `<img class="mark" src="../brand/app-icon-rounded.svg"
 // line icons from the app's Lucide set (glyph() lives in App.html)
 const G = (n) => (typeof glyph === 'function' ? glyph(n, 'currentColor') : '');
 const BRAND = `<div class="brand" role="img" aria-label="Budce"><img class="lg-l" src="../brand/logo-light.svg" alt=""><img class="lg-d" src="../brand/logo-dark.svg" alt=""></div>`;
-const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return l ? `<i style="background:color-mix(in srgb, ${l[1]} 18%, transparent)">${l[0]}</i>` : '<i></i>'; };
+// category icons look as in the app: an ink line icon on the soft apricot tile
+const catIc = (cat) => { const l = window.catLook && window.catLook(cat); return l ? `<i style="background:var(--ic-bg);color:var(--text)">${String(l[0]).replace(/stroke="#[0-9a-fA-F]{3,8}"/g, 'stroke="currentColor"')}</i>` : '<i></i>'; };
 const ROW = (cat, _bg, t, s, a) => `<div class="wa-row">${catIc(cat)}<div><b>${t}</b><small>${s}</small></div><em class="num">${a}</em></div>`;
 // each slide shows a small piece of the real app, animated, instead of a picture
 const WELCOME_ = () => [
@@ -37,7 +38,7 @@ const WELCOME_ = () => [
     `<div class="wa wa-pay"><div class="wa-note"><i>${MARK(22)}</i><div><b>Apple Pay · Bazarstore</b><small>₼23.40 · Groceries</small></div><span>now</span></div>
      <div class="wa-card">${ROW('Groceries', '', 'Bazarstore', 'Groceries · just now', '−₼23.40')}${ROW('Transport', '', 'Bolt', 'Transport · 9:12', '−₼4.80')}${ROW('Cafes & restaurants', '', 'Gloria Jean\'s', 'Cafes · yesterday', '−₼6.50')}</div></div>`],
   ['One budget for the family', 'Everyone adds from their own phone. You see who paid, for what, live.',
-    `<div class="wa wa-fam"><div class="wa-av"><span style="--c:#ff9f0a">L</span><span style="--c:#0a84ff">A</span></div>
+    `<div class="wa wa-fam"><div class="wa-av"><span>L</span><span>A</span></div>
      <div class="wa-card">${ROW('Kids', '', 'Kids · Leyla', 'Toy store · 10:40', '−₼18.00')}${ROW('Car', '', 'Fuel · Ali', 'SOCAR · 8:05', '−₼40.00')}${ROW('Groceries', '', 'Groceries · Leyla', 'Araz · yesterday', '−₼31.20')}</div></div>`],
   ['Every receipt, every item', 'Paste an e-kassa receipt. See what each item costs and what got pricier.',
     `<div class="wa wa-rc"><div class="wa-card wa-paper"><div class="wa-rch"><b>Bazarstore</b><small>e-kassa · 7 Dec</small></div>
@@ -47,7 +48,7 @@ const WELCOME_ = () => [
     `<div class="wa wa-plan"><div class="wa-card wa-lines">${[['Groceries', .62, .1], ['Cafes', .84, 0], ['Transport', .4, .2]].map(([n, p, c]) => `<div class="wa-ln"><span>${n}</span><span class="bar mline"><i style="width:${p * 100}%"></i><s class="ml-commit" style="left:${p * 100}%;width:${c * 100}%"></s></span></div>`).join('')}</div>
      <div class="wa-card wa-jar"><div class="wa-jarv"><i></i></div><div><b>Summer trip</b><small>₼1,240 of ₼2,000</small></div></div></div>`],
   ['Private to your family', 'Only your family sees your numbers. EU servers, no ads, Face ID lock.',
-    `<div class="wa wa-lock"><div class="wa-shield"><svg viewBox="0 0 64 64"><path d="M32 6l20 8v16c0 13-8.6 23.4-20 28C20.6 53.4 12 43 12 30V14z" fill="url(#shG)"/><defs><linearGradient id="shG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c77dff"/><stop offset="1" stop-color="#8a3ffc"/></linearGradient></defs><path class="wa-tick" d="M22 32l7 7 13-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    `<div class="wa wa-lock"><div class="wa-shield"><svg viewBox="0 0 64 64"><path d="M32 6l20 8v16c0 13-8.6 23.4-20 28C20.6 53.4 12 43 12 30V14z" fill="var(--text)"/><path class="wa-tick" d="M22 32l7 7 13-14" fill="none" stroke="var(--apricot)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
      <div class="wa-tags"><span>🔒 Face ID</span><span>🇪🇺 EU servers</span><span>🚫 No ads</span></div></div>`],
 ];
 function welcomeScreen() {
