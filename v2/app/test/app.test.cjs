@@ -357,6 +357,15 @@ const srv = http.createServer((q, s) => {
   // the app doesn't zoom: no pinch or double-tap zoom (bigger text lives in Settings → Text size)
   { const r = await page.evaluate(() => ({ vp: document.querySelector('meta[name=viewport]').content, ta: getComputedStyle(document.body).touchAction }));
     assert(/user-scalable=no/.test(r.vp) && /maximum-scale=1/.test(r.vp) && r.ta === 'manipulation', 'no zoom: ' + JSON.stringify(r)); }
+  // the Budgets screen's total is the same month budget as Plan and Home (debt repayment counts as spending)
+  { const r = await page.evaluate(async () => { const plan = safePlan().bud; openBudgets(); await new Promise(r => setTimeout(r, 400));
+      const shown = Number(document.getElementById('bTotal').textContent.replace(/[^0-9.]/g, '')); closeSheet();
+      const sub = (c) => (S.data.subBudget || []).filter(x => x.cat === c).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+      const odd = S.data.budget.filter(b => b.amount || sub(b.cat)).filter(b => b.cat === 'Uncategorized' || (sub(b.cat) > 0 && Math.abs(sub(b.cat) - b.amount) > .01)).map(b => [b.cat, b.type, b.amount, sub(b.cat)]);
+      return { plan, shown, odd }; });
+    // a category whose subcategory budgets don't add up to its own budget is shown as the subcategory sum on the Budgets screen (open question for Elmir)
+    const gap = r.odd.filter(o => !['Saving', 'Reimbursable', 'Transfer'].includes(o[1]) && o[0] !== 'Uncategorized').reduce((a, o) => a + o[2] - o[3], 0);
+    assert(Math.abs(r.plan - gap - r.shown) < 1, 'Budgets total matches Plan (repayment counted): ' + JSON.stringify(r)); }
   // every semantic token resolves (a typo or a self-reference makes a token silently empty)
   { const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement);
       const names = ['--brand-forest','--brand-sage','--brand-sage-soft','--surface-linen','--surface-oat','--fill-muted','--fill-subtle','--border-subtle','--text-primary','--text-secondary','--text-tertiary','--interactive-primary','--interactive-on-primary','--success','--warning','--error','--savings','--bar-track','--bar-spent','--surface-overlay','--surface-sheet'];
