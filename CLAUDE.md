@@ -100,7 +100,7 @@ Screenshots (`tools/shot.cjs`) are the quick check you can do yourself; send the
 
 - The deployed `inbox` edge function loads `v2/supabase/functions/inbox/lib/*.js` from jsDelivr pinned to a commit
   (`cdn.jsdelivr.net/gh/elmirjafar-arch/budget@<sha>/...`). To update it: `sync_shared.sh`, commit + push, then redeploy
-  `index.ts` with the new sha (Supabase MCP `deploy_edge_function`, verify_jwt false). Since 27 Dec 2026: commit 67a4304.
+  `index.ts` with the new sha (Supabase MCP `deploy_edge_function`, verify_jwt false). Since 27 Dec 2026: commit ae61201.
 - Feedback and crash reports: Supabase table `feedback` (write-only from the app; read in the dashboard).
 - Nightly jobs (pg_cron): budget alerts/reports, `forget-old-messages` (raw bank text > 90 days).
 - Open items waiting on Elmir: support email for the public pages; leaked-password protection in Supabase Auth;
