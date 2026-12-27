@@ -132,6 +132,12 @@ const srv = http.createServer((q, s) => {
     else { await page.click('.tab[data-v="' + v + '"]'); await page.waitForTimeout(700); }
     await page.screenshot({ path: '/tmp/v2_tab_' + v + '.png', fullPage: v === 'overview' || v === 'trends' });
   }
+  { const r = await page.evaluate(() => { const keep = [S.data.tx, S.data.items]; const now = Date.now();
+      const T = (row, where, amount) => ({ row, where, what: '', amount, ts: now, type: 'expense', cur: 'AZN', cat: 'Groceries' });
+      S.data.tx = [T(1, '2116 Bazarstore 46273 2', 10), T(2, 'Bazarstore 3', 5), T(3, 'Corner Shop', 4), T(4, 'Corner Shop', 6), T(5, 'Rossmann 28 May', 3)];
+      S.data.items = [{ row: 1, ts: now, total: 10 }, { row: 3, ts: now, total: 4 }];
+      const c = rcCover(now - 864e5); S.data.tx = keep[0]; S.data.items = keep[1]; return [c.pays.length, c.has.length, c.covered, c.total, c.miss.map(t => t.row).join()]; });
+    assert(r.join('|') === '4|2|14|25|4,2', 'supermarket receipts: chains + shops that gave a receipt, coverage by money: ' + r.join('|')); }
   await page.click('.tab[data-v="trends"]'); await page.waitForTimeout(700);
   { const n = await page.$$eval('#dnSvg path[data-dn]', l => l.length); assert(n >= 3, 'Spending: categories shown as a donut (' + n + ')');
     await page.click('#dnLegend .dnrow'); await page.waitForTimeout(500); assert(await page.evaluate(() => !!S.dn), 'Spending: tapping the biggest category opens it'); await page.evaluate(() => { S.dn = ''; render(); }); }
