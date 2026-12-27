@@ -125,6 +125,12 @@ if (process.env.PARTS) {
   const a = head + it('Pecenye sokoladli boyuk paket', '2.20') + it('Sneki kartof duzlu orta', '1.40');
   const b = '09:48 LTE\nCamera\n' + it('Pecenye sokoladll boyuk pakct', '2.20') + it('Sneki kartof duzlu orta', '1.40') + it('Sire alma tebii', '1.00') + 'Cəmi 4.60\nNağdsız: 4.60\n';
   const s1 = receiptStep(null, { text: a }, 1000), s2 = receiptStep({ text: s1.text, n: s1.n, ts: 1000 }, { text: b }, 2000);
+  const four = it('Yoqurt yunan sade boyuk', '1.80') + it('Kesmik albali kicik qab', '2.25') + it('Pudinq vanil protein qab', '3.99') + it('Market torba kicik olcu', '0.05');
+  p = receiptStep(null, { text: head + four + 'ız bd\nQ VANIL\n*ƏDV: 18%\nCəmi 8.09\nNağdsız: 8.09\n' }).parsed;
+  ok(!p.missing && p.items.length === 4, 'a repeated name end with no price is not an extra item: ' + p.items.length);
+  const bad = four.replace('2.25 2.25', '2.25 21.25');
+  p = receiptStep(null, { text: head + bad + '-—\nSs...1i1i 1111\n' + four + 'Cəmi 8.09\nNağdsız: 8.09\n' }).parsed;
+  ok(!p.missing && p.items.length === 4 && p.total === 8.09, 'the list read twice is kept once, the readable copy wins: ' + p.items.length);
   ok(s2.parsed && s2.parsed.items.length === 3 && s2.parsed.total === 4.6, 'overlap found past the status bar, no doubled items: ' + (s2.parsed && s2.parsed.items.length));
 }
 // revoked key

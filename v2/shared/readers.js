@@ -429,7 +429,23 @@ function parseReceipt_(text) {
       }
     }
   }
-  if (out.items.length < chunks.length) out.missing = chunks.length - out.items.length;
+  // Screenshot leftovers: the same items read twice (a long page, or two screenshots in one text), or the end of a
+  // name repeated on its own with no price. Tidied only when what is left adds up exactly to the receipt total.
+  let nChunks = chunks.length;
+  if (out.total && out.items.length < chunks.length) {
+    const fine = (it) => it && it.total > 0 && near_(it.qty * it.price, it.total, 0.011 + it.price * 0.0051);
+    const key = (ch) => recLine_(ch.lines.find(l => UNIT_RE.test(l)) || ch.lines[0] || '').replace(/\(?(adad|aded|ad|kq|kg)\)?.*$/, '');
+    const same = (a, b) => a === b || (a.length >= 10 && b.length >= 10 && lev2_(a, b));
+    let keep = chunks.map((ch, i) => ({ ch, it: perChunk[i], k: key(ch) }));
+    for (let i = 0; i < keep.length; i++) for (let j = i + 3; j < keep.length; j++) {
+      let r = 0; while (j + r < keep.length && i + r < j && same(keep[i + r].k, keep[j + r].k)) r++;
+      if (r >= 3 && i + r === j) { for (let x = 0; x < r; x++) if (!fine(keep[i + x].it) && fine(keep[j + x].it)) keep[i + x] = keep[j + x]; keep.splice(j, r); }
+    }
+    keep = keep.filter(x => x.it || /\d+[.,]\d{2}/.test(x.ch.lines.join(' ')));
+    const tot = Math.round(keep.reduce((s2, x) => s2 + (x.it ? x.it.total : 0), 0) * 100) / 100;
+    if (keep.length && keep.every(x => fine(x.it)) && near_(tot, out.total, 0.011)) { out.items = keep.map(x => x.it); nChunks = keep.length; out.tidied = true; }
+  }
+  if (out.items.length < nChunks) out.missing = nChunks - out.items.length;
   const sum = Math.round(out.items.reduce((s2, x) => s2 + x.total, 0) * 100) / 100;
   if (!out.total && sum) out.total = sum;
   out.ok = out.items.length > 0 && !out.missing && (!out.total || near_(sum, out.total, 0.05 + 0.01 * out.items.length));
@@ -575,6 +591,17 @@ function itemKey_(name) {
 
 const titleCase_ = (s2) => s2.split(' ').map(w => w.length > 2 ? w.charAt(0).toUpperCase() + w.slice(1) : w).join(' ');
 
+// at most 2 letters changed, added or dropped
+function lev2_(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); low = Math.min(low, cur[j]); }
+    if (low > 2) return false; prev = cur;
+  }
+  return prev[b.length] <= 2;
+}
 const recLine_ = (l) => String(l).toLowerCase().replace(/[əәа]/g, 'a').replace(/[^a-z0-9.,]/g, '');
 
 function mergeReceiptText_(a, b) {
