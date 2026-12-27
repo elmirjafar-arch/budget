@@ -98,9 +98,9 @@ Screenshots (`tools/shot.cjs`) are the quick check you can do yourself; send the
 
 ## Production notes
 
-- The deployed `inbox` edge function is older than `v2/shared/inbox.js` (the "places off" check). The database trigger
-  `drop_place_if_off` (migration 0019) enforces it anyway; redeploy `inbox` with `sync_shared.sh` + Supabase when
-  convenient (Supabase CLI: `supabase functions deploy inbox --project-ref jxkojfpbzsnjumavdvij --no-verify-jwt`).
+- The deployed `inbox` edge function loads `v2/supabase/functions/inbox/lib/*.js` from jsDelivr pinned to a commit
+  (`cdn.jsdelivr.net/gh/elmirjafar-arch/budget@<sha>/...`). To update it: `sync_shared.sh`, commit + push, then redeploy
+  `index.ts` with the new sha (Supabase MCP `deploy_edge_function`, verify_jwt false). Since 27 Dec 2026: commit 67a4304.
 - Feedback and crash reports: Supabase table `feedback` (write-only from the app; read in the dashboard).
 - Nightly jobs (pg_cron): budget alerts/reports, `forget-old-messages` (raw bank text > 90 days).
 - Open items waiting on Elmir: support email for the public pages; leaked-password protection in Supabase Auth;
