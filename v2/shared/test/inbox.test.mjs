@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import postgres from 'postgres';
 import { handleInbox, sha256 } from '../inbox.js';
+import { receiptStep } from '../logic.js';
 const sql = postgres({ host: process.env.PGHOST || '/tmp', port: Number(process.env.PGPORT || 5433), user: 'postgres', database: 'budget_test', onnotice: () => {} });
 let clock = new Date('2026-12-01T08:00:00Z');
 const at = (min) => { clock = new Date(clock.getTime() + min * 60000); };
@@ -113,6 +114,18 @@ if (process.env.PARTS) {
   const f = fs.readFileSync(process.env.PARTS + '/full_tabbed.txt', 'utf8');
   at(30); r = await send({ key: A.key, source: 'receipt-full', text: f });
   ok(r.result === 'duplicate', 'Safari full page of the same receipt is a duplicate: ' + r.message);
+}
+// receipt reading: Baku time, a misread "Cəmi", and a second screenshot that starts with the phone's status bar
+{
+  const head = 'Vergi ödəyicisinin adı: "TEST MARKET"\nSatış çeki N: 900001\nTarix: 05.01.2027\nVaxt: 21:10:00\nMəhsulun adı Say QiymətCəmi\n';
+  const it = (n, p) => n + ' (ədəd) 1 ' + p + ' ' + p + '\n*ƏDV: 18%\n';
+  let p = receiptStep(null, { text: head + it('Alma qirmizi yerli', '1.50') + it('Corek tendir adi', '0.80') + 'Cəmi 1.30\nNağdsız: 2.30\nNağd: 0.00\n' }).parsed;
+  ok(p.total === 2.3, 'misread "Cəmi" corrected by the amount paid: ' + p.total);
+  ok(p.date.toISOString() === '2027-01-05T17:10:00.000Z', 'receipt time is Baku time on a UTC server: ' + p.date.toISOString());
+  const a = head + it('Pecenye sokoladli boyuk paket', '2.20') + it('Sneki kartof duzlu orta', '1.40');
+  const b = '09:48 LTE\nCamera\n' + it('Pecenye sokoladll boyuk pakct', '2.20') + it('Sneki kartof duzlu orta', '1.40') + it('Sire alma tebii', '1.00') + 'Cəmi 4.60\nNağdsız: 4.60\n';
+  const s1 = receiptStep(null, { text: a }, 1000), s2 = receiptStep({ text: s1.text, n: s1.n, ts: 1000 }, { text: b }, 2000);
+  ok(s2.parsed && s2.parsed.items.length === 3 && s2.parsed.total === 4.6, 'overlap found past the status bar, no doubled items: ' + (s2.parsed && s2.parsed.items.length));
 }
 // revoked key
 await sql`update ingest_keys set revoked_at = now() where key_hash = ${await sha256(A.key)}`;

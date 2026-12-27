@@ -357,7 +357,8 @@ function parseReceipt_(text) {
   const d = all.match(/(\d{2})\.(\d{2})\.(\d{4})/);
   // the receipt's time sits right after its date; the first time on a screenshot is the phone's clock
   const tm = all.match(/\d{2}\.\d{2}\.\d{4}\s*(\d{2}):(\d{2})(?::(\d{2}))?/) || all.match(/vaxt\s*:?\s*(\d{2}):(\d{2})(?::(\d{2}))?/i);
-  if (d) out.date = new Date(Number(d[3]), Number(d[2]) - 1, Number(d[1]), tm ? Number(tm[1]) : 12, tm ? Number(tm[2]) : 0, tm && tm[3] ? Number(tm[3]) : 0);
+  // the printed time is Baku time (UTC+4, no summer time), wherever this runs: the server's clock is UTC
+  if (d) out.date = new Date(Date.UTC(Number(d[3]), Number(d[2]) - 1, Number(d[1]), (tm ? Number(tm[1]) : 12) - 4, tm ? Number(tm[2]) : 0, tm && tm[3] ? Number(tm[3]) : 0));
   // Total: "Cəmi 12.99" (same line or the next number)
   for (let i = 0; i < lines.length; i++) {
     if (/^c\S?mi\b/i.test(lines[i]) && !/hsul|\bsay\b|qiym/i.test(lines[i])) {
@@ -399,6 +400,14 @@ function parseReceipt_(text) {
     if (bySum.length) out.total = bySum[0];
     else if (rep2.length) out.total = rep2[0];
     else if (vals.length) out.total = Math.max.apply(null, vals);
+  }
+  // "Cəmi" misread ("8.54" as "5.54"): when the items add up to what was paid (Nağdsız + Nağd + Bonus), that is the total
+  if (out.total && out.items.length) {
+    const s1 = Math.round(out.items.reduce((s2, x) => s2 + x.total, 0) * 100) / 100;
+    let paid = 0;
+    lines.slice(end + 1).forEach(l => { const m = l.match(/^(na[ğg]ds[ıi]z|na[ğg]d|bonus)\s*:?\s*(\d+[.,]\d{2})\b/i); if (m) paid += toNum_(m[2]); });
+    paid = Math.round(paid * 100) / 100;
+    if (paid > 0 && !near_(s1, out.total, 0.05) && near_(s1, paid, 0.011)) { out.total = paid; out.totalFixed = true; }
   }
   // iPhone screenshot text often splits the table: names, units and numbers land on different lines,
   // and a number cut by the narrow column ("0.6" … "9") arrives in pieces. Solve the numbers as a whole.

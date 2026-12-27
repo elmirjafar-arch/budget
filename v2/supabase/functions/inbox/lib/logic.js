@@ -204,15 +204,31 @@ export const isSpending = (kind) => NOT_SPENDING.indexOf(kind) === -1;
 // Only product lines count as "already seen": the VAT lines ("*ƏDV: 18%"), units and prices repeat on every item,
 // so matching them would throw away the new items in B.
 const itemLine_ = (l) => { const k = recLine_(l).replace(/\(?(adad|aded|ad|kq|kg)\)?.*$/, ''); return /^\*?[a-z]?dv|ticar|^cami|^say|^qiym|mahsulun/.test(k) ? '' : (/[a-z]{4,}/.test(k) ? k : ''); };
+const STATUS_BAR_ = /\blte\b|\bcamera\b|^\W{0,3}\d{1,2}:\d{2}(\s|$)|monitoring\.e-kassa/i;
+// at most 2 letters changed, added or dropped
+const near2_ = (a, b) => {
+  if (Math.abs(a.length - b.length) > 2) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); low = Math.min(low, cur[j]); }
+    if (low > 2) return false; prev = cur;
+  }
+  return prev[b.length] <= 2;
+};
 export function mergeParts_(a, b) {
   const A = String(a).split('\n').map(x => x.trim()).filter(Boolean), B = String(b).split('\n').map(x => x.trim()).filter(Boolean);
   for (let k = Math.min(A.length, B.length); k >= 2; k--) if (A.slice(A.length - k).join('\n') === B.slice(0, k).join('\n')) return A.concat(B.slice(k)).join('\n');
   const seen = new Set(A.map(itemLine_).filter(Boolean));
-  // the overlap is at the top of B: walk down while B's products are ones A already has; stop at the first run of new ones
+  // the same product read twice can differ by a letter or two ("Suveet" / "Svveet")
+  const has = (k) => seen.has(k) || (k.length >= 10 && [...seen].some(x => near2_(x, k)));
+  // the overlap is at the top of B: walk down while B's products are ones A already has; stop at the first run of new ones.
+  // The phone's status bar ("LTE", "Camera", the clock) is not a product.
   let cut = 0, fresh = 0;
   for (let i = 0; i < B.length; i++) {
+    if (STATUS_BAR_.test(B[i])) continue;
     const k = itemLine_(B[i]); if (!k) continue;
-    if (seen.has(k)) { cut = i + 1; fresh = 0; } else if (++fresh >= 2) break;
+    if (has(k)) { cut = i + 1; fresh = 0; } else if (++fresh >= 2) break;
   }
   let tail = B.slice(cut);
   // no shared product: drop the phone's clock and the page title, and header lines A already has
